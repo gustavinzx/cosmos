@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 28" width="144" height="28" fill="none">
+  <g transform="translate(2 2)">
+    <path
+      d="M20.25 9.94A8.5 8.5 0 1 1 15.46 4.23"
+      stroke="#EEF2F6"
+      stroke-width="1.85"
+      stroke-linecap="round"
+    />
+    <circle cx="12" cy="12" r="2.6" fill="#EEF2F6" />
+    <circle cx="18.51" cy="6.54" r="2.1" fill="#E5953A" />
+  </g>
+  <text
+    x="36"
+    y="19.5"
+    fill="#EEF2F6"
+    font-family="IBM Plex Sans, system-ui, -apple-system, sans-serif"
+    font-size="16"
+    font-weight="600"
+    letter-spacing="0.06em"
+  >
+    COSMOS
+  </text>
+</svg>

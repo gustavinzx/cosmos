@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Cosmos — protótipo vivo</title>
+    <meta
+      name="claude:search"
+      content="Protótipo interativo do hero do Cosmos, um observatório educativo em português. Um planeta Terra renderizado por shader WebGL com dia, noite com luzes de cidades, nuvens e atmosfera, que reage ao mouse e à rolagem, com cursor em forma de retícula de observação e relógio UTC."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Martian+Mono:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --void: #05070a;
+        --line: #1e2630;
+        --text: #eef2f6;
+        --mute: #b7c2cd;
+        --dim: #8a96a3;
+        --sun: #f2a23a;
+        --ink: #14110d;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--void);
+        color: var(--text);
+      }
+      body {
+        font-family: Newsreader, Georgia, serif;
+        overflow-x: hidden;
+      }
+      #gl {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #spacer {
+        height: 280vh;
+      }
+      .ui {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        padding: calc(env(safe-area-inset-top, 0px) + 20px) 32px
+          calc(env(safe-area-inset-bottom, 0px) + 20px);
+      }
+      .mono {
+        font-family: "Martian Mono", ui-monospace, monospace;
+        font-size: 12px;
+      }
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 14px;
+        color: var(--mute);
+        pointer-events: auto;
+        gap: 16px;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: Unbounded, sans-serif;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: 0.12em;
+        color: var(--text);
+      }
+      nav .links {
+        display: flex;
+        gap: 28px;
+        flex-wrap: wrap;
+      }
+      nav a {
+        color: var(--mute);
+        text-decoration: none;
+        padding-bottom: 6px;
+        border-bottom: 1px solid transparent;
+      }
+      nav a:first-child {
+        color: var(--text);
+        border-color: var(--sun);
+      }
+      .ch {
+        position: absolute;
+        left: 32px;
+        top: 26vh;
+        max-width: min(760px, 86vw);
+        transition: opacity 0.15s;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font-family: Unbounded, sans-serif;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.04;
+        font-size: clamp(34px, 6vw, 76px);
+      }
+      .ch p {
+        margin: 24px 0 0;
+        max-width: 540px;
+        font-style: italic;
+        font-size: clamp(18px, 2.2vw, 24px);
+        line-height: 1.4;
+        color: var(--mute);
+      }
+      .cta {
+        margin-top: 36px;
+        display: flex;
+        gap: 28px;
+        align-items: center;
+        flex-wrap: wrap;
+        pointer-events: auto;
+      }
+      .btn {
+        background: var(--sun);
+        color: var(--ink);
+        padding: 15px 26px;
+        text-decoration: none;
+      }
+      .lnk {
+        color: var(--text);
+        border-bottom: 1px solid var(--dim);
+        padding-bottom: 4px;
+        text-decoration: none;
+      }
+      .tele {
+        position: absolute;
+        left: 32px;
+        right: 32px;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        display: flex;
+        gap: 28px;
+        flex-wrap: wrap;
+        color: var(--dim);
+        pointer-events: auto;
+      }
+      .tele button {
+        all: unset;
+        cursor: pointer;
+        color: var(--sun);
+        border-bottom: 1px solid var(--sun);
+      }
+      .tele button:focus-visible {
+        outline: 2px solid var(--sun);
+        outline-offset: 3px;
+      }
+      .rule {
+        position: absolute;
+        right: 12px;
+        top: 18vh;
+        bottom: 18vh;
+        width: 12px;
+        background: repeating-linear-gradient(
+          to bottom,
+          #2c3643 0 1px,
+          transparent 1px 12px
+        );
+      }
+      .mark {
+        position: absolute;
+        right: 12px;
+        width: 12px;
+        height: 2px;
+        background: var(--sun);
+      }
+      #ret {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 44px;
+        height: 44px;
+        pointer-events: none;
+        z-index: 5;
+        will-change: transform;
+      }
+      #ret i {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border: 1px solid var(--sun);
+      }
+      #ret i:nth-child(1) {
+        left: 0;
+        top: 0;
+        border-width: 1px 0 0 1px;
+      }
+      #ret i:nth-child(2) {
+        right: 0;
+        top: 0;
+        border-width: 1px 1px 0 0;
+      }
+      #ret i:nth-child(3) {
+        left: 0;
+        bottom: 0;
+        border-width: 0 0 1px 1px;
+      }
+      #ret i:nth-child(4) {
+        right: 0;
+        bottom: 0;
+        border-width: 0 1px 1px 0;
+      }
+      #ret span {
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 0;
+        white-space: nowrap;
+        color: var(--sun);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      #ret.lock span {
+        opacity: 1;
+      }
+      @media (max-width: 640px) {
+        .ui {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+        .ch {
+          left: 18px;
+        }
+        .tele {
+          left: 18px;
+          right: 18px;
+        }
+        nav .links {
+          display: none;
+        }
+        .rule,
+        .mark {
+          display: none;
+        }
+      }
+      @media (hover: none) {
+        #ret {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas
+      id="gl"
+      aria-label="Planeta Terra renderizado em tempo real, com dia, noite e nuvens"
+    ></canvas>
+    <div id="spacer"></div>
+    <div class="ui">
+      <nav class="mono">
+        <div class="logo">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            role="img"
+            aria-label="Cosmos"
+          >
+            <circle
+              cx="14"
+              cy="14"
+              r="9"
+              fill="none"
+              stroke="#EEF2F6"
+              stroke-width="1.5"
+            />
+            <circle cx="14" cy="14" r="2" fill="#EEF2F6" />
+            <circle cx="22" cy="8" r="2.4" fill="#F2A23A" /></svg
+          >COSMOS
+        </div>
+        <div class="links">
+          <a href="#">Início</a><a href="#">Hoje no espaço</a
+          ><a href="#">Exoplanetas</a><a href="#">Universo</a
+          ><a href="#">Quiz</a>
+        </div>
+      </nav>
+      <div class="ch" id="c1">
+        <h1>O universo, a partir de medições reais.</h1>
+        <p>
+          Um observatório educativo com dados abertos da NASA. Mova o mouse
+          sobre o planeta e role a página.
+        </p>
+        <div class="cta mono">
+          <a class="btn" href="#">Começar a jornada →</a
+          ><a class="lnk" href="#">Ver o Sistema Solar</a>
+        </div>
+      </div>
+      <div class="ch" id="c2" style="opacity: 0">
+        <h2>Cada ponto de luz é um mundo medido.</h2>
+        <p>
+          As luzes da noite, as nuvens e a atmosfera aqui são geradas por shader
+          em tempo real. No site final, os dados da NASA comandam a cena.
+        </p>
+        <div class="cta mono">
+          <span style="color: var(--dim)">Fig. 1 — Terra, dia e noite</span>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <div class="mark" id="mk"></div>
+      <div class="tele mono">
+        <span id="clk">UTC</span><span>TERRA 12 756 km · 1,00 UA</span
+        ><span>FONTE NASA · JPL</span
+        ><button id="lite" aria-pressed="false">Modo leve: desligado</button>
+      </div>
+    </div>
+    <div id="ret" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><span class="mono">TERRA · 12 756 km</span>
+    </div>
+    <script>
+      (function () {
+        var cv = document.getElementById("gl"),
+          gl = cv.getContext("webgl", { antialias: false });
+        var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!gl) {
+          document
+            .getElementById("c1")
+            .insertAdjacentHTML(
+              "beforeend",
+              "<p>Seu navegador não suporta WebGL. No site final, esta cena tem uma versão estática.</p>"
+            );
+          return;
+        }
+        var fs =
+          "precision highp float;uniform vec2 R;uniform float T,S;uniform vec2 M;" +
+          "float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}" +
+          "float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}" +
+          "float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}" +
+          "vec3 stars(vec2 uv){vec2 g=floor(uv*190.);float r=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);vec2 c=fract(uv*190.)-.5;float s=step(.985,r)*(1.-smoothstep(0.,.13,length(c)))*(.55+.45*sin(T*2.+r*60.));return vec3(s)*vec3(1.,.95,.9);}" +
+          "void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;vec2 par=(M-.5)*.03;vec3 col=vec3(.012,.018,.028);" +
+          "float neb=fbm(vec3((uv+par)*2.4,T*.015));col+=mix(vec3(.10,.05,.01),vec3(.02,.05,.09),smoothstep(.3,.8,fbm(vec3(uv*1.7+4.,1.))))*smoothstep(.45,.9,neb)*.5;col+=stars(uv+par*2.);" +
+          "vec2 c=vec2(.34-.34*S,-.06+.06*S);float rad=.44+.42*S;vec2 p=(uv-c)/rad;float d=dot(p,p);" +
+          "vec3 L=normalize(vec3(-.75+(M.x-.5)*.9,.5+(M.y-.5)*.7,.6));" +
+          "if(d<1.){vec3 N=vec3(p,sqrt(1.-d));float a=T*.035;mat2 rt=mat2(cos(a),-sin(a),sin(a),cos(a));vec3 q=N;q.xz=rt*q.xz;" +
+          "float land=fbm(q*2.6+3.);float ice=smoothstep(.78,.9,abs(q.y)+.08*fbm(q*5.));" +
+          "vec3 ocean=mix(vec3(.01,.06,.16),vec3(.03,.2,.4),fbm(q*8.)*.6);vec3 gr=mix(vec3(.10,.22,.08),vec3(.38,.30,.2),smoothstep(.5,.75,land));" +
+          "vec3 sf=mix(ocean,gr,smoothstep(.5,.54,land));sf=mix(sf,vec3(.9),ice);" +
+          "float cl=smoothstep(.52,.75,fbm(q*3.2+vec3(T*.02,0.,0.)+9.));sf=mix(sf,vec3(1.),cl*.85);" +
+          "float df=clamp(dot(N,L),0.,1.);float night=1.-smoothstep(-.15,.15,dot(N,L));" +
+          "vec3 city=vec3(1.,.62,.2)*smoothstep(.72,.9,n(q*40.))*step(.54,land)*(1.-cl)*night*1.6;" +
+          "float sp=pow(max(dot(reflect(-L,N),vec3(0,0,1)),0.),40.)*(1.-smoothstep(.5,.54,land))*(1.-cl)*.6;" +
+          "vec3 pc=sf*(.02+df*1.15)+city+sp*vec3(.8,.9,1.);float fr=pow(1.-N.z,3.);pc+=vec3(.25,.55,1.)*fr*(.25+df*1.2);col=pc;}" +
+          "else{float g=pow(max(1.-(sqrt(d)-1.)*2.2,0.),3.);float lit=clamp(dot(normalize(p),L.xy)*.5+.6,.1,1.);col+=vec3(.2,.45,1.)*g*.35*lit;}" +
+          "gl_FragColor=vec4(pow(col,vec3(.92)),1.);}";
+        function sh(t, s) {
+          var o = gl.createShader(t);
+          gl.shaderSource(o, s);
+          gl.compileShader(o);
+          return o;
+        }
+        var pr = gl.createProgram();
+        gl.attachShader(
+          pr,
+          sh(
+            gl.VERTEX_SHADER,
+            "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"
+          )
+        );
+        gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(pr);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+          document
+            .getElementById("c1")
+            .insertAdjacentHTML(
+              "beforeend",
+              "<p>Não foi possível iniciar o shader neste dispositivo.</p>"
+            );
+          return;
+        }
+        gl.useProgram(pr);
+        var b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 3, -1, -1, 3]),
+          gl.STATIC_DRAW
+        );
+        var la = gl.getAttribLocation(pr, "a");
+        gl.enableVertexAttribArray(la);
+        gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
+        var uR = gl.getUniformLocation(pr, "R"),
+          uT = gl.getUniformLocation(pr, "T"),
+          uS = gl.getUniformLocation(pr, "S"),
+          uM = gl.getUniformLocation(pr, "M");
+        var lite = false,
+          mx = 0.62,
+          my = 0.62,
+          tx = 0.62,
+          ty = 0.62,
+          P = 0,
+          ret = document.getElementById("ret"),
+          rx = -100,
+          ry = -100,
+          lk = 0;
+        function size() {
+          var q = lite ? 0.5 : Math.min(devicePixelRatio || 1, 1.5);
+          cv.width = innerWidth * q;
+          cv.height = innerHeight * q;
+          gl.viewport(0, 0, cv.width, cv.height);
+        }
+        addEventListener("resize", size);
+        size();
+        function ease(x) {
+          x = Math.max(0, Math.min(1, x));
+          return x * x * (3 - 2 * x);
+        }
+        function scroll() {
+          P = ease(scrollY / (innerHeight * 1.7));
+          document.getElementById("c1").style.opacity = 1 - ease(P / 0.35);
+          document.getElementById("c2").style.opacity = ease((P - 0.5) / 0.3);
+          document.getElementById("mk").style.top = 18 + P * 64 + "vh";
+        }
+        addEventListener(
+          "scroll",
+          function () {
+            scroll();
+            if (reduce) frame(performance.now());
+          },
+          { passive: true }
+        );
+        scroll();
+        addEventListener("pointermove", function (e) {
+          tx = e.clientX / innerWidth;
+          ty = 1 - e.clientY / innerHeight;
+          rx = e.clientX;
+          ry = e.clientY;
+          if (reduce) frame(performance.now());
+        });
+        document.getElementById("lite").onclick = function () {
+          lite = !lite;
+          this.textContent = "Modo leve: " + (lite ? "ligado" : "desligado");
+          this.setAttribute("aria-pressed", lite);
+          size();
+        };
+        var rcx = -100,
+          rcy = -100,
+          rsz = 44;
+        function frame(t) {
+          mx += (tx - mx) * 0.06;
+          my += (ty - my) * 0.06;
+          var T = reduce ? 24 : t / 1000;
+          gl.uniform2f(uR, cv.width, cv.height);
+          gl.uniform1f(uT, T);
+          gl.uniform1f(uS, P);
+          gl.uniform2f(uM, mx, my);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          var ih = innerHeight,
+            iw = innerWidth,
+            cx = iw / 2 + (0.34 - 0.34 * P) * ih,
+            cy = ih / 2 - (-0.06 + 0.06 * P) * ih,
+            r = (0.44 + 0.42 * P) * ih;
+          var inside = Math.hypot(rx - cx, ry - cy) < r;
+          lk += ((inside ? 1 : 0) - lk) * 0.15;
+          var tsz = 44 + lk * (2 * r * 1.06 - 44),
+            tcx = rx + (cx - rx) * lk,
+            tcy = ry + (cy - ry) * lk;
+          rcx += (tcx - rcx) * 0.25;
+          rcy += (tcy - rcy) * 0.25;
+          rsz += (tsz - rsz) * 0.25;
+          ret.style.width = ret.style.height = rsz + "px";
+          ret.style.transform =
+            "translate(" + (rcx - rsz / 2) + "px," + (rcy - rsz / 2) + "px)";
+          ret.classList.toggle("lock", lk > 0.5);
+          if (!reduce) requestAnimationFrame(frame);
+        }
+        function clock() {
+          var d = new Date(),
+            p = function (n) {
+              return String(n).padStart(2, "0");
+            };
+          document.getElementById("clk").textContent =
+            "UTC " +
+            d.getUTCFullYear() +
+            "-" +
+            p(d.getUTCMonth() + 1) +
+            "-" +
+            p(d.getUTCDate()) +
+            " " +
+            p(d.getUTCHours()) +
+            ":" +
+            p(d.getUTCMinutes()) +
+            ":" +
+            p(d.getUTCSeconds());
+        }
+        clock();
+        setInterval(clock, 1000);
+        if (reduce) frame(0);
+        else requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
