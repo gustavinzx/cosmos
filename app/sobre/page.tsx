@@ -82,14 +82,18 @@ export default function SobrePage() {
         <header className="cosmos-glass overflow-hidden rounded-card">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="space-y-5 p-6 sm:p-10 lg:col-span-7">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-cosmos-cyan">
+              <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
                 Observatório educacional independente
               </p>
-              <div className="space-y-2">
-                <h1 className="text-3xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
+              <div className="space-y-2.5">
+                <h1 className="font-display text-4xl font-normal tracking-[0.02em] text-white sm:text-5xl">
                   Sobre o Cosmos
                 </h1>
-                <p className="text-lg font-medium text-cosmos-sky sm:text-xl">
+                <div
+                  aria-hidden="true"
+                  className="h-[2px] w-11 bg-cosmos-cyan"
+                />
+                <p className="pt-1 text-lg font-normal text-cosmos-sky sm:text-xl">
                   Conheça nosso projeto
                 </p>
               </div>
@@ -127,16 +131,16 @@ export default function SobrePage() {
                 ))}
               </ul>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
                 <Link
                   href="/explorar"
-                  className="inline-flex h-11 items-center justify-center rounded-full bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] px-6 text-sm font-medium text-white shadow-[0_8px_24px_-6px_rgba(59,139,255,0.5)] transition-all hover:brightness-110"
+                  className="inline-flex h-11 items-center justify-center rounded-full bg-white px-7 text-xs font-semibold uppercase tracking-[0.14em] text-[#071020] shadow-[0_0_26px_rgba(255,255,255,0.28)] transition-all hover:bg-[#f0f7ff] hover:shadow-[0_0_34px_rgba(255,255,255,0.44)]"
                 >
-                  Explorar em 3D →
+                  Explorar em 3D
                 </Link>
                 <a
                   href="#sobre-fontes"
-                  className="inline-flex h-11 items-center justify-center rounded-full border border-cosmos-border-strong bg-cosmos-surface/75 px-5 text-sm font-medium text-cosmos-text transition-colors hover:border-cosmos-sky/50 hover:bg-cosmos-elevated"
+                  className="inline-flex h-11 items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-6 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:border-cosmos-cyan/60 hover:bg-white/[0.08]"
                 >
                   Ver fontes e APIs
                 </a>

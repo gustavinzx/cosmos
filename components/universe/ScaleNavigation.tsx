@@ -62,7 +62,7 @@ export function ScaleNavigation({ current, className }: ScaleNavigationProps) {
                 className={cn(
                   "inline-flex items-baseline gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-all",
                   active
-                    ? "bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] text-white shadow-[0_6px_18px_-8px_rgba(59,139,255,0.75)]"
+                    ? "bg-white text-[#071020] font-semibold shadow-[0_0_20px_rgba(255,255,255,0.28)]"
                     : "text-cosmos-text-muted hover:bg-white/[0.05] hover:text-cosmos-text"
                 )}
               >
@@ -70,7 +70,7 @@ export function ScaleNavigation({ current, className }: ScaleNavigationProps) {
                 <span
                   className={cn(
                     "font-mono text-[10px]",
-                    active ? "text-white/80" : "text-cosmos-text-subtle"
+                    active ? "text-[#071020]/70" : "text-cosmos-text-subtle"
                   )}
                 >
                   {step.scale}

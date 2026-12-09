@@ -178,13 +178,13 @@ export const EARTH_ATMO_FRAGMENT_SHADER = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPosition);
     vec3 L = normalize(uSunDir);
 
-    // Casca renderizada em BackSide: intensidade cresce próximo à borda tangencial
+    // Casca renderizada em BackSide: brilho azul-ciano suave sem borda dura externa
     float viewDot = dot(-N, V);
-    float rim = pow(clamp(0.68 - viewDot, 0.0, 1.0), 3.2);
-    float sunSide = clamp(dot(N, L) * 0.55 + 0.55, 0.08, 1.0);
-    vec3 col = mix(vec3(0.16, 0.42, 0.92), vec3(0.36, 0.68, 1.0), sunSide);
+    float rim = pow(clamp(0.58 - viewDot, 0.0, 1.0), 3.4);
+    float sunSide = smoothstep(-0.22, 0.85, dot(N, L));
+    vec3 col = mix(vec3(0.14, 0.56, 1.0), vec3(0.45, 0.9, 1.0), sunSide);
 
-    gl_FragColor = vec4(col, rim * sunSide * 0.62);
+    gl_FragColor = vec4(col, rim * (0.04 + sunSide * 0.94) * 1.15);
   }
 `;
 
@@ -266,48 +266,48 @@ export const EARTH_REAL_FRAGMENT_SHADER = /* glsl */ `
     float cloudShadow = texture2D(uCloudMap, shadowUv).r;
     float clouds = smoothstep(0.18, 0.82, cloudVal);
 
-    // Termos de iluminação solar realistas + crepúsculo no terminador
+    // Termos de iluminação solar cinematográfica com sombra profunda no lado oposto
     float ndotl = dot(N, L);
-    float diffuse = smoothstep(-0.08, 0.88, ndotl);
-    float nightMask = 1.0 - smoothstep(-0.18, 0.12, ndotl);
-    float twilight = smoothstep(-0.16, 0.02, ndotl) * (1.0 - smoothstep(0.02, 0.24, ndotl));
+    float diffuse = smoothstep(-0.1, 0.86, ndotl);
+    float nightMask = 1.0 - smoothstep(-0.18, 0.08, ndotl);
+    float twilight = smoothstep(-0.14, 0.02, ndotl) * (1.0 - smoothstep(0.02, 0.22, ndotl));
 
-    // Realce de contraste natural nos continentes e oceanos profundos
+    // Realce de contraste natural nos continentes e oceanos azul-safira profundos
     vec3 surface = dayTex;
-    surface = mix(surface, surface * vec3(0.84, 0.94, 1.12), oceanMask * 0.45);
-    surface *= (1.0 - cloudShadow * 0.24 * diffuse);
+    surface = mix(surface, surface * vec3(0.76, 0.92, 1.24), oceanMask * 0.58);
+    surface *= (1.0 - cloudShadow * 0.26 * diffuse);
 
-    // Lado diurno com ambiente sutil azulado (luz refletida) + nuvens brancas
-    vec3 ambientTint = vec3(0.032, 0.052, 0.095);
-    vec3 litSurface = surface * (ambientTint + vec3(1.06, 1.04, 1.0) * diffuse);
-    vec3 litClouds = vec3(0.95, 0.97, 1.0) * (0.045 + diffuse * 1.04);
-    vec3 color = mix(litSurface, litClouds, clouds * 0.86);
+    // Lado diurno luminoso + lado noturno profundo integrando-se ao espaço azul-marinho
+    vec3 ambientTint = vec3(0.012, 0.025, 0.058);
+    vec3 litSurface = surface * (ambientTint + vec3(1.06, 1.08, 1.14) * diffuse);
+    vec3 litClouds = vec3(0.94, 0.98, 1.0) * (0.018 + diffuse * 1.12);
+    vec3 color = mix(litSurface, litClouds, clouds * 0.88);
 
     // Reflexo especular do Sol sobre oceanos reais sem nuvens
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 54.0);
-    float oceanGlint = spec * oceanMask * (1.0 - clouds * 0.92) * smoothstep(0.0, 0.25, ndotl) * 0.58;
-    color += oceanGlint * vec3(0.88, 0.94, 1.0);
+    float spec = pow(max(dot(N, H), 0.0), 48.0);
+    float oceanGlint = spec * oceanMask * (1.0 - clouds * 0.92) * smoothstep(0.0, 0.25, ndotl) * 0.62;
+    color += oceanGlint * vec3(0.84, 0.95, 1.0);
 
-    // Luzes urbanas douradas nítidas sobre continentes reais no lado noturno (fiel à estética espacial de referência)
+    // Luzes urbanas discretas sobre continentes reais no lado noturno
     float cityCluster = noise2(vUv * vec2(220.0, 110.0)) * noise2(vUv * vec2(74.0, 37.0));
     float citySparks = noise2(vUv * vec2(440.0, 220.0));
     float cities =
-      (smoothstep(0.24, 0.56, cityCluster) * 0.8 +
-        smoothstep(0.58, 0.86, cityCluster * citySparks * 1.45) * 1.2) *
+      (smoothstep(0.28, 0.58, cityCluster) * 0.7 +
+        smoothstep(0.6, 0.86, cityCluster * citySparks * 1.4) * 1.0) *
       landMask *
       (1.0 - polarMask) *
-      (1.0 - clouds * 0.72) *
+      (1.0 - clouds * 0.75) *
       nightMask;
-    color += vec3(1.0, 0.72, 0.28) * cities * 2.35;
+    color += vec3(0.98, 0.74, 0.34) * cities * 1.35;
 
-    // Crepúsculo suave e espalhamento atmosférico Rayleigh azul-celeste (#73BFFF) intenso na borda
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.85);
-    vec3 rayleighDay = vec3(0.42, 0.74, 1.0);
-    vec3 rayleighSunset = vec3(0.98, 0.56, 0.24);
-    vec3 atmoRim = mix(rayleighDay, rayleighSunset, twilight * 0.52);
-    color += atmoRim * fresnel * (0.28 + diffuse * 1.15);
-    color += vec3(0.26, 0.85, 0.91) * fresnel * uHighlight * 0.35;
+    // Espalhamento atmosférico Rayleigh azul-ciano intenso na borda iluminada (estilo cinematográfico)
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.55);
+    vec3 rayleighDay = vec3(0.28, 0.76, 1.0);
+    vec3 rayleighSunset = vec3(0.45, 0.86, 1.0);
+    vec3 atmoRim = mix(rayleighDay, rayleighSunset, twilight * 0.4);
+    color += atmoRim * fresnel * (0.12 + diffuse * 1.55);
+    color += vec3(0.22, 0.85, 0.96) * fresnel * uHighlight * 0.35;
 
     gl_FragColor = vec4(color, 1.0);
   }

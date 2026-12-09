@@ -177,7 +177,7 @@ export function CosmosExplorerHub() {
                     className={cn(
                       "rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150",
                       active
-                        ? "bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] text-white shadow-[0_6px_20px_-8px_rgba(59,139,255,0.75)]"
+                        ? "bg-white font-semibold text-[#071020] shadow-[0_0_20px_rgba(255,255,255,0.28)]"
                         : "text-cosmos-text-muted hover:text-cosmos-text"
                     )}
                   >
@@ -319,7 +319,7 @@ export function CosmosExplorerHub() {
                 <button
                   type="button"
                   onClick={() => setMode(activeBeacon.targetMode!)}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] text-sm font-medium text-white shadow-cosmos-cta transition-all hover:from-[#3D8BFF] hover:to-[#56B8FF]"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-white text-xs font-semibold uppercase tracking-[0.14em] text-[#071020] shadow-[0_0_24px_rgba(255,255,255,0.28)] transition-all hover:bg-[#f0f7ff] hover:shadow-[0_0_32px_rgba(255,255,255,0.44)]"
                 >
                   Abrir {activeBeacon.label} →
                 </button>

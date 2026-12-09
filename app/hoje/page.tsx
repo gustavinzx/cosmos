@@ -120,17 +120,14 @@ export default function HojePage() {
       <Container as="section" className="pt-8 pb-8 sm:pt-12 sm:pb-10">
         <div className="flex flex-col justify-between gap-6 border-b border-cosmos-border pb-8 lg:flex-row lg:items-end">
           <div className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cosmos-border bg-cosmos-surface/75 px-3 py-1 font-mono text-[11px] text-cosmos-cyan">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-cosmos-cyan"
-              />
-              <span>Boletim diário · NASA APOD · NeoWs · DONKI &amp; NOAA</span>
-            </div>
-            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
+            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
+              Boletim diário · NASA APOD · NeoWs · DONKI &amp; NOAA
+            </p>
+            <h1 className="font-display text-4xl font-normal tracking-[0.02em] text-white sm:text-5xl">
               Hoje no Espaço
             </h1>
-            <p className="text-base leading-relaxed text-cosmos-text-muted">
+            <div aria-hidden="true" className="h-[2px] w-11 bg-cosmos-cyan" />
+            <p className="pt-1 text-base leading-relaxed text-cosmos-text-muted">
               As últimas imagens astronômicas, aproximações de asteroides e
               atividade solar capturadas em tempo real pelas missões e
               observatórios espaciais.

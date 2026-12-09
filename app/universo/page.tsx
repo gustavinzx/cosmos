@@ -84,16 +84,16 @@ export default function UniversePage() {
   return (
     <div className="flex flex-1 flex-col pb-20">
       <Container as="section" className="space-y-10 py-10 sm:py-14">
-        {/* Cabeçalho fiel ao painel 7 da referência */}
-        <header className="max-w-3xl space-y-4">
-          <p className="font-mono text-xs text-cosmos-cyan">
+        <header className="max-w-3xl space-y-3.5">
+          <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
             {stats.totalObjects} objetos catalogados · {stats.totalFacts} fatos
             com fonte oficial
           </p>
-          <h1 className="font-display text-3xl leading-[1.06] font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
+          <h1 className="font-display text-4xl leading-[1.08] font-normal tracking-[0.02em] text-white sm:text-5xl">
             Universo e Enciclopédia Espacial
           </h1>
-          <p className="text-base leading-relaxed text-cosmos-text-muted">
+          <div aria-hidden="true" className="h-[2px] w-11 bg-cosmos-cyan" />
+          <p className="pt-1 text-base leading-relaxed text-cosmos-text-muted">
             Aprenda sobre o cosmos em detalhes: navegue pelas escalas do
             universo, abra nossos laboratórios 3D ou consulte as fichas
             científicas verificadas.

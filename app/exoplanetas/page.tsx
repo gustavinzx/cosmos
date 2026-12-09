@@ -214,13 +214,14 @@ export default function ExoplanetasPage({
     <div className="flex flex-1 flex-col pb-20">
       <Container as="section" className="space-y-8 py-10 sm:py-14">
         <header className="max-w-3xl space-y-3">
-          <p className="font-mono text-xs text-cosmos-cyan">
+          <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
             NASA Exoplanet Archive · pscomppars
           </p>
-          <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
+          <h1 className="font-display text-4xl font-normal tracking-[0.02em] text-white sm:text-5xl">
             Exoplanetas
           </h1>
-          <p className="text-base leading-relaxed text-cosmos-text-muted">
+          <div aria-hidden="true" className="h-[2px] w-11 bg-cosmos-cyan" />
+          <p className="pt-1 text-base leading-relaxed text-cosmos-text-muted">
             Descubra mundos além do nosso Sistema Solar. Explore os destaques
             científicos abaixo ou filtre todo o catálogo confirmado da NASA com
             visualização 3D procedural.

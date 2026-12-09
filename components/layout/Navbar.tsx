@@ -25,12 +25,12 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Início", href: "/" },
-  { label: "Explorar 3D", href: "/explorar" },
+  { label: "Planetas", href: "/" },
   { label: "Hoje no Espaço", href: "/hoje" },
   { label: "Universo", href: "/universo" },
   { label: "Exoplanetas", href: "/exoplanetas" },
   { label: "Quiz 3D", href: "/quiz" },
+  { label: "Sobre", href: "/sobre" },
 ];
 
 export interface NavbarProps {
@@ -126,71 +126,71 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
           }
         }}
         className={cn(
-          "fixed inset-x-0 top-0 z-50 border-b border-cosmos-border transition-colors duration-200",
+          "fixed inset-x-0 top-0 z-50 transition-colors duration-200",
           scrolled || pathname !== "/"
-            ? "bg-cosmos-bg/85 backdrop-blur-xl shadow-cosmos-nav"
-            : "bg-cosmos-bg/62 backdrop-blur-md"
+            ? "bg-[#071020]/88 backdrop-blur-xl shadow-cosmos-nav"
+            : "bg-transparent"
         )}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-[4.25rem] sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between border-b border-white/12 px-4 sm:h-[4.75rem] sm:px-6 lg:px-8">
           <Link
             href="/"
             className="flex items-center rounded-control py-1 text-cosmos-text transition-opacity hover:opacity-90"
             aria-label="Cosmos — Ir para o início"
           >
-            <CosmosLogo size={24} customSrc={customLogoSrc} />
+            <CosmosLogo size={22} customSrc={customLogoSrc} />
           </Link>
 
-          <nav aria-label="Navegação principal" className="hidden md:block">
-            <ul className="flex items-center gap-1 lg:gap-2">
-              {NAV_ITEMS.map((item) => {
-                const active = isActiveRoute(item.href);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "relative inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150",
-                        active
-                          ? "text-white"
-                          : "text-cosmos-text-muted hover:text-cosmos-text"
-                      )}
-                    >
-                      {item.label}
-                      {active &&
-                        (prefersReducedMotion ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-gradient-to-r from-cosmos-sky to-cosmos-cyan"
-                          />
-                        ) : (
-                          <motion.span
-                            layoutId="cosmos-nav-active-line"
-                            aria-hidden="true"
-                            transition={COSMOS_LINE_TRANSITION}
-                            className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-gradient-to-r from-cosmos-sky to-cosmos-cyan"
-                          />
-                        ))}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+          <div className="hidden items-center gap-7 md:flex lg:gap-8">
+            <nav aria-label="Navegação principal">
+              <ul className="flex items-center gap-5 lg:gap-7">
+                {NAV_ITEMS.map((item) => {
+                  const active = isActiveRoute(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative inline-flex h-[4.75rem] items-center text-[13px] font-normal tracking-[0.02em] transition-colors duration-150",
+                          active
+                            ? "text-white"
+                            : "text-cosmos-text-muted hover:text-white"
+                        )}
+                      >
+                        {item.label}
+                        {active &&
+                          (prefersReducedMotion ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-cosmos-cyan"
+                            />
+                          ) : (
+                            <motion.span
+                              layoutId="cosmos-nav-active-line"
+                              aria-hidden="true"
+                              transition={COSMOS_LINE_TRANSITION}
+                              className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-cosmos-cyan"
+                            />
+                          ))}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
 
-          {/* Ação discreta à direita (Sobre / Fontes) */}
-          <div className="hidden items-center gap-3 md:flex">
             <Link
-              href="/sobre"
+              href="/explorar"
+              aria-current={isActiveRoute("/explorar") ? "page" : undefined}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
-                pathname === "/sobre"
-                  ? "border-cosmos-sky/50 bg-cosmos-deep/70 text-cosmos-sky"
-                  : "border-cosmos-border bg-cosmos-surface/60 text-cosmos-text-muted hover:border-cosmos-sky/40 hover:text-cosmos-text"
+                "inline-flex h-9 items-center justify-center rounded-full px-5 text-xs font-semibold tracking-[0.04em] transition-all duration-200",
+                isActiveRoute("/explorar")
+                  ? "bg-cosmos-cyan text-[#071020] shadow-[0_0_24px_rgba(56,217,245,0.45)]"
+                  : "bg-white text-[#071020] shadow-[0_0_22px_rgba(255,255,255,0.22)] hover:bg-[#eef6ff] hover:shadow-[0_0_30px_rgba(255,255,255,0.38)]"
               )}
             >
-              Sobre & Fontes
+              Explorar 3D
             </Link>
           </div>
 
@@ -283,7 +283,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 <ul className="flex flex-col gap-1">
                   {[
                     ...NAV_ITEMS,
-                    { label: "Sobre & Fontes", href: "/sobre" },
+                    { label: "Explorar 3D", href: "/explorar" },
                   ].map((item) => {
                     const active = isActiveRoute(item.href);
                     return (

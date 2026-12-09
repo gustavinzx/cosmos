@@ -205,7 +205,7 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
               <button
                 type="button"
                 onClick={handleToday}
-                className="rounded-full bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] px-4 py-1.5 font-mono text-xs font-medium text-white shadow-cosmos-cta transition-all hover:from-[#3D8BFF] hover:to-[#56B8FF]"
+                className="rounded-full bg-white px-4 py-1.5 font-mono text-xs font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.26)] transition-all hover:bg-[#f0f7ff]"
               >
                 Hoje
               </button>

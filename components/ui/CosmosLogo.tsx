@@ -64,17 +64,17 @@ export interface CosmosLogoProps {
 }
 
 export function CosmosLogo({
-  size = 24,
+  size = 22,
   customSrc,
   showSubtitle = false,
   className,
 }: CosmosLogoProps) {
   return (
-    <span className={cn("inline-flex items-center gap-3", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
       <CosmosMark size={size} customSrc={customSrc} />
       <span className="flex items-baseline gap-2.5">
-        <span className="font-display text-[15px] font-semibold tracking-[0.14em] text-cosmos-text">
-          COSMOS
+        <span className="font-sans text-[17px] font-medium tracking-[-0.01em] text-white">
+          cos<span className="text-cosmos-cyan">mos</span>
         </span>
         {showSubtitle && (
           <span className="hidden font-mono text-[10px] tracking-[0.08em] text-cosmos-text-subtle sm:inline">

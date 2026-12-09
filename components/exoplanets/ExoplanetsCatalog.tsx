@@ -123,8 +123,8 @@ export function ExoplanetsCatalog({
             className={cn(
               "rounded-full border px-3.5 py-1 text-xs font-medium transition-all",
               filters.size === ""
-                ? "border-cosmos-sky/60 bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] text-white"
-                : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-sky/40 hover:text-white"
+                ? "border-white bg-white font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.24)]"
+                : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-cyan/45 hover:text-white"
             )}
           >
             Todos
@@ -146,8 +146,8 @@ export function ExoplanetsCatalog({
                 className={cn(
                   "rounded-full border px-3.5 py-1 text-xs font-medium transition-all",
                   active
-                    ? "border-cosmos-sky/60 bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] text-white"
-                    : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-sky/40 hover:text-white"
+                    ? "border-white bg-white font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.24)]"
+                    : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-cyan/45 hover:text-white"
                 )}
               >
                 {label}
