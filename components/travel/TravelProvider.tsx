@@ -43,6 +43,12 @@ export function useTravel() {
  * Retorna null em rotas que não representam mudança de destino (evita disparo indevido).
  */
 function resolveDestinationFromPath(pathname: string): TravelTelemetry | null {
+  if (pathname === "/explorar") {
+    return {
+      destination: "Explorador 3D do Cosmos",
+      telemetry: "Sistema Solar · Camadas 3D · Constelações · Astronauta",
+    };
+  }
   if (pathname === "/universo/vizinhanca") {
     return {
       destination: "Vizinhança estelar",

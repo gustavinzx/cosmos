@@ -1,9 +1,9 @@
-import { SolarSystemHero } from "@/components/solar/SolarSystemHero";
+import { AtmosphericAscentHero } from "@/components/home/AtmosphericAscentHero";
 
 export default function HomePage() {
   return (
     <div className="flex flex-1 flex-col">
-      <SolarSystemHero />
+      <AtmosphericAscentHero />
     </div>
   );
 }

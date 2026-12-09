@@ -10,11 +10,11 @@ const BASE_CLASSES =
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-cosmos-accent text-[#14110D] font-medium border border-transparent hover:bg-cosmos-accent-hover",
+    "bg-cosmos-accent text-[#060A14] font-semibold border border-transparent hover:bg-cosmos-accent-hover",
   secondary:
-    "bg-cosmos-surface/90 text-cosmos-text border border-cosmos-border-strong hover:bg-cosmos-elevated hover:border-cosmos-text-subtle",
+    "bg-cosmos-surface/90 text-cosmos-text border border-cosmos-border-strong hover:bg-cosmos-elevated hover:border-cosmos-cyan/60 hover:text-white",
   ghost:
-    "bg-transparent text-cosmos-text-muted border border-transparent hover:bg-white/[0.05] hover:text-cosmos-text",
+    "bg-transparent text-cosmos-text-muted border border-transparent hover:bg-white/[0.06] hover:text-cosmos-text",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

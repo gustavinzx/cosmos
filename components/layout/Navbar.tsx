@@ -26,10 +26,11 @@ interface NavItem {
 
 const NAV_ITEMS: readonly NavItem[] = [
   { label: "Início", href: "/" },
+  { label: "Explorar 3D", href: "/explorar" },
   { label: "Hoje no espaço", href: "/hoje" },
   { label: "Universo", href: "/universo" },
   { label: "Exoplanetas", href: "/exoplanetas" },
-  { label: "Quiz", href: "/quiz" },
+  { label: "Quiz 3D", href: "/quiz" },
 ];
 
 export interface NavbarProps {

@@ -111,7 +111,7 @@ export function PlanetDetailPanel({
               ? { duration: 0 }
               : { duration: 0.26, ease: COSMOS_EASE }
           }
-          className="fixed inset-x-4 bottom-4 z-40 max-h-[78dvh] overflow-y-auto rounded-card border border-cosmos-border-strong bg-cosmos-surface/95 p-5 shadow-cosmos-nav backdrop-blur-md sm:inset-x-auto sm:top-24 sm:right-6 sm:bottom-auto sm:max-h-[calc(100dvh-7.5rem)] sm:w-[24rem] sm:p-6"
+          className="fixed inset-x-4 bottom-4 z-50 max-h-[76dvh] overflow-y-auto rounded-card border border-cosmos-border-strong bg-cosmos-surface/95 p-5 shadow-cosmos-panel backdrop-blur-md sm:inset-x-auto sm:top-20 sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-6.5rem)] sm:w-[24rem] sm:p-6"
         >
           {/* Cabeçalho */}
           <div className="flex items-start justify-between gap-4 border-b border-cosmos-border pb-4">

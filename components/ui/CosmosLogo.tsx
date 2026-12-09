@@ -17,16 +17,20 @@ export function CosmosMark({
   className,
 }: CosmosMarkProps) {
   if (customSrc) {
+    const badgeSize = Math.max(size + 8, 32);
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={customSrc}
-        width={size}
-        height={size}
+        width={badgeSize}
+        height={badgeSize}
         alt=""
         aria-hidden="true"
-        className={cn("shrink-0 object-contain", className)}
-        style={{ width: size, height: size }}
+        className={cn(
+          "shrink-0 rounded-full object-cover ring-1 ring-cosmos-cyan/35",
+          className
+        )}
+        style={{ width: badgeSize, height: badgeSize }}
       />
     );
   }

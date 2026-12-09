@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LeaderboardEntry } from "@/app/api/quiz/leaderboard/route";
 import { ExoplanetFallbackSvg } from "@/components/exoplanets/ExoplanetFallbackSvg";
+import { ExoplanetViewport } from "@/components/exoplanets/ExoplanetViewport";
+import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import {
   QuizAuthPanel,
   type QuizUserSnapshot,
@@ -53,6 +55,7 @@ export function HabitabilityQuiz({
   supabaseEnabled,
   authCallbackError = false,
 }: HabitabilityQuizProps) {
+  const { liteMode } = useObservatory();
   const [planets, setPlanets] = useState<Exoplanet[]>(initialPlanets);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<AnsweredRecord[]>([]);
@@ -400,20 +403,37 @@ export function HabitabilityQuiz({
       {/* Área principal do quiz ou resumo final */}
       {!finished && currentPlanet ? (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Coluna esquerda: ilustração SVG leve + dados medidos em mono */}
+          {/* Coluna esquerda: planeta interativo em 3D (ou fallback SVG no Modo leve) + dados medidos */}
           <div className="flex flex-col gap-5 lg:col-span-6">
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-control border border-cosmos-border bg-cosmos-bg">
-              <ExoplanetFallbackSvg planet={currentPlanet} />
-              <div className="pointer-events-none absolute top-3 left-3 font-mono text-xs text-cosmos-text">
-                {currentPlanet.name}
+            {liteMode ? (
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-card border border-cosmos-border bg-cosmos-bg">
+                <ExoplanetFallbackSvg planet={currentPlanet} />
+                <div className="pointer-events-none absolute top-3 left-3 font-mono text-xs text-cosmos-text">
+                  {currentPlanet.name}
+                </div>
+                <div className="pointer-events-none absolute top-3 right-3 font-mono text-[11px] text-cosmos-text-subtle">
+                  Modo leve · 2D
+                </div>
+                <div className="pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] text-cosmos-text-subtle">
+                  Estrela {currentPlanet.hostStar} · Ilustração didática
+                </div>
               </div>
-              <div className="pointer-events-none absolute top-3 right-3 font-mono text-[11px] text-cosmos-text-subtle">
-                Ilustração
+            ) : (
+              <div className="overflow-hidden rounded-card border border-cosmos-border-strong bg-cosmos-bg">
+                <div className="flex items-center justify-between border-b border-cosmos-border bg-cosmos-surface/85 px-3.5 py-2 font-mono text-[11px]">
+                  <span className="font-medium text-cosmos-text">
+                    {currentPlanet.name}
+                  </span>
+                  <span className="text-cosmos-cyan">
+                    3D interativo · arraste para girar
+                  </span>
+                </div>
+                <ExoplanetViewport
+                  key={currentPlanet.slug}
+                  planet={currentPlanet}
+                />
               </div>
-              <div className="pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] text-cosmos-text-subtle">
-                Estrela {currentPlanet.hostStar} · Nenhuma imagem real existe
-              </div>
-            </div>
+            )}
 
             <div>
               <div className="flex items-baseline justify-between font-mono text-[11px] text-cosmos-text-subtle">

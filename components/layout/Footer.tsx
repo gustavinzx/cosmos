@@ -41,13 +41,14 @@ const DATA_SOURCES = [
 ] as const;
 
 const INTERNAL_LINKS = [
-  { label: "Início", href: "/" },
+  { label: "Início (Camadas da Terra)", href: "/" },
+  { label: "Explorar 3D", href: "/explorar" },
   { label: "Hoje no espaço", href: "/hoje" },
   { label: "Universo", href: "/universo" },
   { label: "Orrery em data real", href: "/universo/orrery" },
   { label: "Missões em 3D", href: "/universo/missoes" },
   { label: "Exoplanetas", href: "/exoplanetas" },
-  { label: "Quizzes", href: "/quiz" },
+  { label: "Quiz 3D", href: "/quiz" },
   { label: "Sobre e fontes", href: "/sobre" },
 ] as const;
 

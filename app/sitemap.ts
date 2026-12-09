@@ -8,6 +8,7 @@ const SITE_URL =
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE_URL}/explorar`, changeFrequency: "weekly", priority: 0.95 },
     { url: `${SITE_URL}/hoje`, changeFrequency: "hourly", priority: 0.9 },
     { url: `${SITE_URL}/universo`, changeFrequency: "weekly", priority: 0.9 },
     {
