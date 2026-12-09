@@ -253,7 +253,7 @@ export function CosmosExplorerHub() {
                 <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan">
                   {inspectedUniverseObject.classificationLabel}
                 </p>
-                <h2 className="mt-1 font-display text-2xl font-bold text-cosmos-text">
+                <h2 className="mt-1 font-display text-2xl font-medium tracking-[-0.03em] text-cosmos-text">
                   {inspectedUniverseObject.namePt}
                 </h2>
               </div>
@@ -360,7 +360,7 @@ export function CosmosExplorerHub() {
                   </button>
                 </div>
               </div>
-              <h2 className="mt-1 font-display text-2xl font-bold text-cosmos-text">
+              <h2 className="mt-1 font-display text-2xl font-medium tracking-[-0.03em] text-cosmos-text">
                 {activeCutawaySpec.namePt}
               </h2>
               <p className="mt-1 text-xs text-cosmos-text-muted">
@@ -452,7 +452,7 @@ export function CosmosExplorerHub() {
               <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan">
                 Constelações IAU · {activeConstellation.latinName}
               </p>
-              <h2 className="mt-1 font-display text-2xl font-bold text-cosmos-text">
+              <h2 className="mt-1 font-display text-2xl font-medium tracking-[-0.03em] text-cosmos-text">
                 {activeConstellation.namePt}
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -548,7 +548,7 @@ export function CosmosExplorerHub() {
               <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan">
                 Astronauta 3D · Navegação livre
               </p>
-              <h2 className="mt-1 font-display text-2xl font-bold text-cosmos-text">
+              <h2 className="mt-1 font-display text-2xl font-medium tracking-[-0.03em] text-cosmos-text">
                 {activeBeacon.label}
               </h2>
               <p className="mt-1.5 text-sm text-cosmos-text-muted">

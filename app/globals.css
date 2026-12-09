@@ -64,12 +64,16 @@ body {
   overflow-x: clip;
 }
 
-/* Hierarquia espacial contemporânea: títulos em Sora, corpo em Instrument Sans */
+/* Tipografia ultra-limpa estilo Apple / Vercel: Geist leve e precisa */
 h1,
 h2,
 h3 {
-  font-family: var(--font-display), system-ui, sans-serif;
-  letter-spacing: -0.022em;
+  font-family:
+    var(--font-display),
+    system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.032em;
   text-wrap: balance;
 }
 

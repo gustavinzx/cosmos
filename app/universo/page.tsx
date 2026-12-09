@@ -75,7 +75,7 @@ export default function UniversePage() {
             {stats.totalObjects} objetos catalogados · {stats.totalFacts} fatos
             com fonte oficial
           </p>
-          <h1 className="font-display text-3xl leading-[1.06] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
+          <h1 className="font-display text-3xl leading-[1.06] font-medium tracking-[-0.035em] text-cosmos-text sm:text-5xl">
             Universo e Enciclopédia Espacial
           </h1>
           <p className="text-base leading-relaxed text-cosmos-text-muted">

@@ -139,7 +139,7 @@ export default function QuizPage({ searchParams }: QuizPageProps) {
         <p className="font-mono text-xs text-cosmos-cyan">
           Habitabilidade · 10 rodadas · Dados reais NASA
         </p>
-        <h1 className="font-display text-2xl leading-[1.1] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-4xl">
+        <h1 className="font-display text-2xl leading-[1.1] font-medium tracking-[-0.035em] text-cosmos-text sm:text-4xl">
           Esse planeta é habitável?
         </h1>
         <p className="text-sm leading-relaxed text-cosmos-text-muted">
