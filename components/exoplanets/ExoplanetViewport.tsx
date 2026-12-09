@@ -26,7 +26,13 @@ const ProceduralExoplanetCanvas = dynamic(
 const subscribeNoop = () => () => {};
 const getServerProfile = () => null;
 
-export function ExoplanetViewport({ planet }: { planet: Exoplanet }) {
+export function ExoplanetViewport({
+  planet,
+  compact = false,
+}: {
+  planet: Exoplanet;
+  compact?: boolean;
+}) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -78,10 +84,14 @@ export function ExoplanetViewport({ planet }: { planet: Exoplanet }) {
   const classification = useMemo(() => classifyPlanet(planet), [planet]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <div
         ref={wrapperRef}
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-control border border-cosmos-border bg-cosmos-bg sm:aspect-[16/10]"
+        className={
+          compact
+            ? "relative h-[220px] w-full overflow-hidden bg-cosmos-bg sm:h-[245px]"
+            : "relative aspect-[4/3] w-full overflow-hidden rounded-control border border-cosmos-border bg-cosmos-bg sm:aspect-[16/10]"
+        }
       >
         {!ready && !useFallback && (
           <div className="absolute inset-0 flex items-center justify-center">
@@ -140,14 +150,16 @@ export function ExoplanetViewport({ planet }: { planet: Exoplanet }) {
         </div>
       </div>
 
-      {/* Descrição da classe e aviso obrigatório */}
-      <div className="flex flex-col gap-1.5 border-l-2 border-cosmos-border-strong pl-3 text-xs leading-relaxed text-cosmos-text-muted">
-        <p>{classification.shortDescription}</p>
-        <p className="font-mono text-[11px] text-cosmos-text-subtle">
-          Ilustração procedural derivada de raio, temperatura, órbita e estrela
-          hospedeira. Nenhuma imagem real deste planeta existe.
-        </p>
-      </div>
+      {/* Descrição da classe e aviso obrigatório (oculto no modo compacto do Quiz para caber na primeira dobra) */}
+      {!compact && (
+        <div className="flex flex-col gap-1.5 border-l-2 border-cosmos-border-strong pl-3 text-xs leading-relaxed text-cosmos-text-muted">
+          <p>{classification.shortDescription}</p>
+          <p className="font-mono text-[11px] text-cosmos-text-subtle">
+            Ilustração procedural derivada de raio, temperatura, órbita e
+            estrela hospedeira. Nenhuma imagem real deste planeta existe.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

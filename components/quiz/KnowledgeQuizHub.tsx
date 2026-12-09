@@ -249,9 +249,9 @@ export function KnowledgeQuizHub({
   const correctTotal = answers.filter((a) => a.isCorrect).length;
 
   return (
-    <div className="flex flex-col gap-8">
-      {/* Seletor de modo (4 modos: Exoplanetas, Sistema Solar, Galáxias, Misto) */}
-      <div className="flex flex-col gap-4 border-b border-cosmos-border pb-6">
+    <div className="flex flex-col gap-4">
+      {/* Seletor de modo compacto (4 modos: Exoplanetas, Sistema Solar, Galáxias, Misto) */}
+      <div className="flex flex-col gap-3 border-b border-cosmos-border pb-3.5">
         <div
           role="tablist"
           aria-label="Modos do quiz"
@@ -267,9 +267,9 @@ export function KnowledgeQuizHub({
                 aria-selected={active}
                 onClick={() => handleSelectMode(tab.id)}
                 className={cn(
-                  "rounded-control border px-3.5 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
+                  "rounded-control border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
                   active
-                    ? "border-cosmos-accent bg-cosmos-accent/10 text-cosmos-text"
+                    ? "border-cosmos-accent bg-cosmos-accent/12 text-cosmos-text"
                     : "border-cosmos-border bg-cosmos-surface text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                 )}
               >

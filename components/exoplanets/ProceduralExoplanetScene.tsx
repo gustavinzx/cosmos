@@ -215,22 +215,24 @@ const PLANET_FRAGMENT_SHADER = /* glsl */ `
       emission = thermalColor * (hotspot * 0.82 + thermalStreaks * 0.34) * uEmissive;
     }
 
-    // Iluminação estelar equilibrada (mantém fidelidade da cor da estrela sem apagar o disco)
-    vec3 starTint = mix(vec3(1.0), uStarColor, 0.42);
-    float ambientFloor = uTidallyLocked > 0.5 ? 0.21 : 0.33;
+    // Iluminação estelar reforçada + rim light de estúdio para nenhum planeta escuro sumir no fundo
+    vec3 starTint = mix(vec3(1.0), uStarColor, 0.36);
+    float ambientFloor = uTidallyLocked > 0.5 ? 0.34 : 0.44;
     float terminatorCurve = uTidallyLocked > 0.5
-      ? smoothstep(-0.14, 0.86, ndotl)
-      : pow(diffuse, 0.78);
-    float lit = ambientFloor + (1.0 - ambientFloor) * terminatorCurve;
+      ? smoothstep(-0.18, 0.82, ndotl)
+      : pow(diffuse, 0.72);
+    float lit = ambientFloor + (1.28 - ambientFloor) * terminatorCurve;
 
-    vec3 color = surface * starTint * lit + emission;
+    // Luz de preenchimento secundária frontal suave para revelar bandas e relevos procedurais
+    float fillDiff = max(dot(N, normalize(vec3(-0.55, -0.25, 0.78))), 0.0) * 0.24;
+    vec3 color = surface * starTint * (lit + fillDiff) + emission;
 
-    // Preenchimento sutil de contorno no lado noturno para o disco nunca sumir no fundo grafite
-    vec3 rimFillColor = mix(vec3(0.45, 0.56, 0.72), uColorHigh, 0.30);
-    color += rimFillColor * fresnel * (0.12 + 0.14 * uHaze);
+    // Rim light forte (luz de contorno) garantindo silhueta recortada mesmo em planetas frios/escuros
+    float sharpRim = pow(clamp(1.0 - rim, 0.0, 1.0), 2.35);
+    vec3 rimFillColor = mix(vec3(0.56, 0.82, 1.0), max(uColorHigh * 1.35, vec3(0.45, 0.65, 0.88)), 0.48);
+    color += rimFillColor * sharpRim * (0.44 + 0.30 * uHaze);
 
-    // Leve escurecimento de borda no hemisfério diurno
-    color *= mix(0.86, 1.0, smoothstep(0.0, 0.38, rim));
+    color *= mix(0.95, 1.0, smoothstep(0.0, 0.35, rim));
 
     gl_FragColor = vec4(color, 1.0);
   }
@@ -259,10 +261,10 @@ const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec3 N = normalize(vNormal);
     vec3 V = normalize(vViewDir);
-    float fresnel = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 3.0);
-    float dayBias = smoothstep(-0.35, 0.75, dot(N, normalize(uLightDir)));
-    float alpha = fresnel * (0.16 + uHaze * 0.28 + 0.36 * dayBias);
-    gl_FragColor = vec4(uAtmoColor, clamp(alpha, 0.0, 0.72));
+    float fresnel = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 2.6);
+    float dayBias = smoothstep(-0.42, 0.72, dot(N, normalize(uLightDir)));
+    float alpha = fresnel * (0.28 + uHaze * 0.34 + 0.42 * dayBias);
+    gl_FragColor = vec4(max(uAtmoColor, vec3(0.32, 0.56, 0.85)), clamp(alpha, 0.0, 0.85));
   }
 `;
 

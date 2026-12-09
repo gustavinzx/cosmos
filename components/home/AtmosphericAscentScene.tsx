@@ -5,8 +5,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
+  InternationalSpaceStation3D,
   SpaceStudioEnvironment,
-  StylizedAstronaut3D,
   StylizedRocket3D,
 } from "@/components/three/SpaceCharacters";
 import {
@@ -35,38 +35,44 @@ const LAYER_VISUAL_PROFILE = [
   {
     color: [0.36, 0.72, 1.0] as [number, number, number],
     shellScale: 1.055,
+    outerScale: 1.11,
+    intensity: 0.72,
+    power: 3.0,
+  },
+  {
+    color: [0.28, 0.88, 0.92] as [number, number, number],
+    shellScale: 1.095,
+    outerScale: 1.175,
+    intensity: 0.82,
+    power: 2.75,
+  },
+  {
+    color: [0.48, 0.62, 1.0] as [number, number, number],
+    shellScale: 1.145,
+    outerScale: 1.24,
+    intensity: 0.75,
+    power: 2.85,
+  },
+  {
+    color: [0.28, 0.88, 0.66] as [number, number, number],
+    shellScale: 1.2,
+    outerScale: 1.32,
+    intensity: 0.86,
+    power: 2.65,
+  },
+  {
+    color: [0.95, 0.72, 0.36] as [number, number, number],
+    shellScale: 1.26,
+    outerScale: 1.4,
     intensity: 0.72,
     power: 2.9,
   },
   {
-    color: [0.28, 0.88, 0.92] as [number, number, number],
-    shellScale: 1.105,
-    intensity: 0.78,
-    power: 2.7,
-  },
-  {
-    color: [0.48, 0.62, 1.0] as [number, number, number],
-    shellScale: 1.165,
-    intensity: 0.72,
-    power: 2.8,
-  },
-  {
-    color: [0.28, 0.88, 0.66] as [number, number, number],
-    shellScale: 1.235,
-    intensity: 0.8,
-    power: 2.6,
-  },
-  {
-    color: [0.95, 0.72, 0.36] as [number, number, number],
-    shellScale: 1.315,
-    intensity: 0.68,
-    power: 2.8,
-  },
-  {
     color: [0.32, 0.56, 0.98] as [number, number, number],
-    shellScale: 1.12,
-    intensity: 0.55,
-    power: 3.1,
+    shellScale: 1.09,
+    outerScale: 1.16,
+    intensity: 0.52,
+    power: 3.2,
   },
 ] as const;
 
@@ -81,14 +87,15 @@ function AscentWorld({
 }: Omit<AtmosphericAscentSceneProps, "paused" | "onWebglError">) {
   const earthGroupRef = useRef<THREE.Group>(null);
   const earthMeshRef = useRef<THREE.Mesh>(null);
-  const activeShellRef = useRef<THREE.Mesh>(null);
-  const activeArcRef = useRef<THREE.Mesh>(null);
+  const innerFresnelRef = useRef<THREE.Mesh>(null);
+  const outerFresnelRef = useRef<THREE.Mesh>(null);
   const auroraNorthRef = useRef<THREE.Mesh>(null);
   const auroraSouthRef = useRef<THREE.Mesh>(null);
   const rocketGroupRef = useRef<THREE.Group>(null);
-  const astronautGroupRef = useRef<THREE.Group>(null);
+  const issGroupRef = useRef<THREE.Group>(null);
   const smoothProgress = useRef(0);
-  const smoothShellScale = useRef(1.06);
+  const smoothInnerScale = useRef(1.06);
+  const smoothOuterScale = useRef(1.12);
   const [earthHovered, setEarthHovered] = useState(false);
 
   const [dayMap, cloudMap] = useTexture(
@@ -135,8 +142,8 @@ function AscentWorld({
     []
   );
 
-  // Casca atmosférica volumétrica Fresnel dedicada à camada ativa (sem anéis rígidos poluindo o planeta)
-  const layerShellMat = useMemo(
+  // Casca Fresnel interna suave (brilho orgânico na borda da camada atmosférica ativa)
+  const innerFresnelMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
         vertexShader: PLANET_ATMO_VERTEX_SHADER,
@@ -149,7 +156,27 @@ function AscentWorld({
           uSunDir: { value: new THREE.Vector3(-0.62, 0.52, 0.58).normalize() },
           uColor: { value: new THREE.Vector3(0.36, 0.72, 1.0) },
           uIntensity: { value: 0.72 },
-          uPower: { value: 2.8 },
+          uPower: { value: 3.0 },
+        },
+      }),
+    []
+  );
+
+  // Casca Fresnel externa mais difusa (substitui anéis vetoriais duros por névoa orbital realista)
+  const outerFresnelMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_ATMO_VERTEX_SHADER,
+        fragmentShader: PLANET_ATMO_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uSunDir: { value: new THREE.Vector3(-0.62, 0.52, 0.58).normalize() },
+          uColor: { value: new THREE.Vector3(0.36, 0.72, 1.0) },
+          uIntensity: { value: 0.32 },
+          uPower: { value: 4.2 },
         },
       }),
     []
@@ -160,9 +187,10 @@ function AscentWorld({
     return () => {
       earthMat.dispose();
       baseAtmoMat.dispose();
-      layerShellMat.dispose();
+      innerFresnelMat.dispose();
+      outerFresnelMat.dispose();
     };
-  }, [earthMat, baseAtmoMat, layerShellMat, onReady]);
+  }, [earthMat, baseAtmoMat, innerFresnelMat, outerFresnelMat, onReady]);
 
   const smoothMouse = useRef({ x: 0.62, y: 0.62 });
   const targetColorVec = useMemo(() => new THREE.Vector3(), []);
@@ -189,7 +217,7 @@ function AscentWorld({
     earthMat.uniforms.uTime.value = t;
     earthMat.uniforms.uHighlight.value = THREE.MathUtils.lerp(
       earthMat.uniforms.uHighlight.value as number,
-      earthHovered ? 0.65 : 0.0,
+      earthHovered ? 0.55 : 0.0,
       dt * 6
     );
 
@@ -200,47 +228,53 @@ function AscentWorld({
     ).normalize();
     (earthMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
     (baseAtmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
-    (layerShellMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
+    (innerFresnelMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
+    (outerFresnelMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
 
-    // Transição suave do halo volumétrico para a camada atmosférica selecionada
+    // Transição suave das duas cascas Fresnel volumétricas conforme a camada atmosférica
     const profile =
       LAYER_VISUAL_PROFILE[activeLayerIndex] ?? LAYER_VISUAL_PROFILE[0];
     targetColorVec.set(...profile.color);
-    (layerShellMat.uniforms.uColor.value as THREE.Vector3).lerp(
+    (innerFresnelMat.uniforms.uColor.value as THREE.Vector3).lerp(
       targetColorVec,
       dt * 4.5
     );
-    layerShellMat.uniforms.uIntensity.value = THREE.MathUtils.lerp(
-      layerShellMat.uniforms.uIntensity.value as number,
+    (outerFresnelMat.uniforms.uColor.value as THREE.Vector3).lerp(
+      targetColorVec,
+      dt * 4.5
+    );
+    innerFresnelMat.uniforms.uIntensity.value = THREE.MathUtils.lerp(
+      innerFresnelMat.uniforms.uIntensity.value as number,
       profile.intensity,
       dt * 4.5
     );
-    layerShellMat.uniforms.uPower.value = THREE.MathUtils.lerp(
-      layerShellMat.uniforms.uPower.value as number,
+    innerFresnelMat.uniforms.uPower.value = THREE.MathUtils.lerp(
+      innerFresnelMat.uniforms.uPower.value as number,
       profile.power,
       dt * 4.5
     );
 
-    smoothShellScale.current = THREE.MathUtils.lerp(
-      smoothShellScale.current,
+    smoothInnerScale.current = THREE.MathUtils.lerp(
+      smoothInnerScale.current,
       profile.shellScale,
-      dt * 4.8
+      dt * 4.5
     );
-    if (activeShellRef.current) {
-      activeShellRef.current.scale.setScalar(smoothShellScale.current);
+    smoothOuterScale.current = THREE.MathUtils.lerp(
+      smoothOuterScale.current,
+      profile.outerScale,
+      dt * 4.5
+    );
+    if (innerFresnelRef.current) {
+      innerFresnelRef.current.scale.setScalar(smoothInnerScale.current);
     }
-    if (activeArcRef.current) {
-      const arcVis = activeLayerIndex < 5;
-      activeArcRef.current.visible = arcVis;
-      activeArcRef.current.scale.setScalar(smoothShellScale.current);
-      const mat = activeArcRef.current.material as THREE.MeshBasicMaterial;
-      mat.color.setRGB(...profile.color);
+    if (outerFresnelRef.current) {
+      outerFresnelRef.current.scale.setScalar(smoothOuterScale.current);
     }
 
-    // Terra fotorealista ocupando com folga toda a metade direita (sem nenhum painel por cima!)
+    // Terra posicionada mais à direita para deixar a coluna de texto 100% livre
     if (earthGroupRef.current) {
       const targetScale = THREE.MathUtils.lerp(1.42, 1.15, p);
-      const targetX = THREE.MathUtils.lerp(1.05, 1.18, p);
+      const targetX = THREE.MathUtils.lerp(1.22, 1.28, p);
       const targetY = THREE.MathUtils.lerp(-0.08, -0.14, p);
       const targetZ = THREE.MathUtils.lerp(-0.2, -0.95, p);
       earthGroupRef.current.scale.setScalar(targetScale);
@@ -251,7 +285,7 @@ function AscentWorld({
       earthMeshRef.current.rotation.y += dt * 0.05;
     }
 
-    // Auroras suaves nos polos quando Termosfera (índice 3) está ativa
+    // Auroras suaves nos polos na Termosfera
     const auroraGoal = activeLayerIndex === 3 ? 0.65 : 0.0;
     for (const ref of [auroraNorthRef, auroraSouthRef]) {
       if (ref.current) {
@@ -264,39 +298,34 @@ function AscentWorld({
       }
     }
 
-    // Saturn V oficial da NASA sobe pela atmosfera baixa/média (Troposfera -> Mesosfera) com escape acima da barra inferior
+    // Saturn V oficial da NASA sobe pela atmosfera baixa/média (Troposfera -> Mesosfera)
     if (rocketGroupRef.current) {
-      const rocketAlpha = 1 - THREE.MathUtils.smoothstep(p, 0.45, 0.72);
+      const rocketAlpha = 1 - THREE.MathUtils.smoothstep(p, 0.44, 0.68);
       rocketGroupRef.current.visible = rocketAlpha > 0.02;
-      const rx = THREE.MathUtils.lerp(0.18, 0.34, p) + Math.sin(t * 1.0) * 0.02;
+      const rx = THREE.MathUtils.lerp(0.32, 0.45, p) + Math.sin(t * 1.0) * 0.02;
       const ry =
-        THREE.MathUtils.lerp(-0.14, 0.48, p) + Math.cos(t * 1.3) * 0.025;
+        THREE.MathUtils.lerp(-0.12, 0.46, p) + Math.cos(t * 1.3) * 0.025;
       rocketGroupRef.current.position.set(rx, ry, 1.32);
-      rocketGroupRef.current.scale.setScalar(0.8 * Math.max(0.01, rocketAlpha));
+      rocketGroupRef.current.scale.setScalar(
+        0.78 * Math.max(0.01, rocketAlpha)
+      );
       rocketGroupRef.current.rotation.set(
         0.08,
-        0.35 + (reducedMotion ? 0 : t * 0.18),
-        -0.34 - p * 0.16
+        0.35 + (reducedMotion ? 0 : t * 0.16),
+        -0.32 - p * 0.14
       );
     }
 
-    // Astronauta oficial da NASA em 3D (GLB) flutua em EVA com folga total da coluna de texto à esquerda
-    if (astronautGroupRef.current) {
-      const astroAlpha = THREE.MathUtils.smoothstep(p, 0.38, 0.65);
-      astronautGroupRef.current.visible = astroAlpha > 0.02;
-      astronautGroupRef.current.position.set(
-        THREE.MathUtils.lerp(0.28, 0.42, astroAlpha),
-        THREE.MathUtils.lerp(-0.1, 0.12, astroAlpha),
-        1.58
+    // Estação Espacial Internacional (ISS) oficial da NASA orbita a Termosfera (~400 km) e Exosfera
+    if (issGroupRef.current) {
+      const issAlpha = THREE.MathUtils.smoothstep(p, 0.36, 0.62);
+      issGroupRef.current.visible = issAlpha > 0.02;
+      issGroupRef.current.position.set(
+        THREE.MathUtils.lerp(0.38, 0.56, issAlpha),
+        THREE.MathUtils.lerp(-0.08, 0.24, issAlpha),
+        1.48
       );
-      astronautGroupRef.current.scale.setScalar(
-        0.86 * Math.max(0.01, astroAlpha)
-      );
-      astronautGroupRef.current.rotation.set(
-        0.08,
-        0.38 + Math.sin(t * 0.55) * 0.14,
-        -0.06
-      );
+      issGroupRef.current.scale.setScalar(0.95 * Math.max(0.01, issAlpha));
     }
   });
 
@@ -305,12 +334,13 @@ function AscentWorld({
   return (
     <>
       <SpaceStudioEnvironment />
-      <ambientLight intensity={0.42} color="#C8DEFF" />
-      <directionalLight position={[-4, 5, 6]} intensity={2.1} color="#FFF6E6" />
+      <ambientLight intensity={0.36} color="#C4DCFF" />
+      <directionalLight position={[-5, 5, 6]} intensity={2.6} color="#FFF6E6" />
+      {/* Rim light dedicada para recortar o Saturn V e a ISS contra o espaço */}
       <directionalLight
-        position={[4, -2, 3]}
-        intensity={0.75}
-        color="#5CE1E6"
+        position={[5, 2, -4]}
+        intensity={1.35}
+        color="#74D8F8"
       />
 
       <Stars
@@ -323,8 +353,8 @@ function AscentWorld({
         speed={reducedMotion ? 0 : 0.18}
       />
 
-      {/* Planeta Terra fotorealista (NASA 2K) + halo volumétrico da camada atmosférica selecionada */}
-      <group ref={earthGroupRef} position={[1.05, -0.08, -0.2]} scale={1.42}>
+      {/* Planeta Terra fotorealista (NASA 2K) + dupla casca Fresnel volumétrica (sem linhas duras) */}
+      <group ref={earthGroupRef} position={[1.22, -0.08, -0.2]} scale={1.42}>
         <mesh
           ref={earthMeshRef}
           material={earthMat}
@@ -347,27 +377,20 @@ function AscentWorld({
 
         {/* Atmosfera Rayleigh base */}
         {!liteMode && (
-          <mesh material={baseAtmoMat} scale={1.07}>
+          <mesh material={baseAtmoMat} scale={1.065}>
             <sphereGeometry args={[1, 64, 64]} />
           </mesh>
         )}
 
-        {/* Casca volumétrica luminosa da camada atmosférica ativa (expande conforme a altitude) */}
-        <mesh ref={activeShellRef} material={layerShellMat} scale={1.06}>
+        {/* Casca Fresnel interna + externa da camada atmosférica ativa */}
+        <mesh ref={innerFresnelRef} material={innerFresnelMat} scale={1.06}>
           <sphereGeometry args={[1, 64, 64]} />
         </mesh>
-
-        {/* Único arco fino e discreto indicando a altitude exata da camada selecionada */}
-        <mesh ref={activeArcRef} rotation={[0.1, 0.25, 0]}>
-          <torusGeometry args={[1, 0.0045, 12, 128]} />
-          <meshBasicMaterial
-            color="#5CE1E6"
-            transparent
-            opacity={0.48}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-          />
-        </mesh>
+        {!liteMode && (
+          <mesh ref={outerFresnelRef} material={outerFresnelMat} scale={1.12}>
+            <sphereGeometry args={[1, 56, 56]} />
+          </mesh>
+        )}
 
         {/* Auroras boreais e austrais suaves (Termosfera) */}
         <mesh
@@ -405,23 +428,18 @@ function AscentWorld({
       </group>
 
       {/* Foguete oficial NASA Saturn V subindo pela atmosfera */}
-      <group ref={rocketGroupRef} position={[-0.18, -0.55, 1.32]}>
+      <group ref={rocketGroupRef} position={[0.32, -0.12, 1.32]}>
         <StylizedRocket3D
-          scale={0.88}
+          scale={0.78}
           thrust={1}
           reducedMotion={reducedMotion}
         />
       </group>
 
-      {/* Astronauta oficial NASA 3D em atividade extraveicular (EVA) na órbita alta */}
-      <group
-        ref={astronautGroupRef}
-        position={[-0.05, 0.05, 1.55]}
-        visible={false}
-      >
-        <StylizedAstronaut3D
-          scale={0.92}
-          jetpackActive
+      {/* Estação Espacial Internacional (ISS) oficial NASA orbitando a Termosfera (~400 km) */}
+      <group ref={issGroupRef} position={[0.56, 0.24, 1.48]} visible={false}>
+        <InternationalSpaceStation3D
+          scale={0.95}
           reducedMotion={reducedMotion}
         />
       </group>
@@ -443,7 +461,7 @@ export function AtmosphericAscentScene(props: AtmosphericAscentSceneProps) {
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.06,
       }}
-      aria-label="Cena 3D fotorealista da Terra, camadas atmosféricas, foguete Saturn V e astronauta oficial da NASA"
+      aria-label="Cena 3D fotorealista da Terra, camadas atmosféricas Fresnel, foguete Saturn V e Estação Espacial Internacional da NASA"
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();

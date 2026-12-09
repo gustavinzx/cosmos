@@ -345,7 +345,7 @@ export function HabitabilityQuiz({
   const correctTotal = answers.filter((a) => a.isCorrect).length;
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-5">
       {/* Aviso de erro de callback OAuth/Magic Link, se houver */}
       {authCallbackError && (
         <div
@@ -367,46 +367,46 @@ export function HabitabilityQuiz({
         </div>
       )}
 
-      {/* Faixa de telemetria da rodada (sem cards nem medalhas decorativas) */}
+      {/* Faixa de telemetria compacta para tudo caber na primeira dobra */}
       <div className="grid grid-cols-2 divide-y divide-cosmos-border border-y border-cosmos-border font-mono sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="py-3.5 pr-4">
-          <p className="text-[11px] text-cosmos-text-subtle">PROGRESSO</p>
-          <p className="mt-1 text-lg text-cosmos-text">
+        <div className="py-2 pr-4">
+          <p className="text-[10px] text-cosmos-text-subtle">PROGRESSO</p>
+          <p className="mt-0.5 text-base text-cosmos-cyan">
             {finished
               ? `${planets.length}/${planets.length} concluídas`
               : `${String(currentIndex + 1).padStart(2, "0")}/${planets.length}`}
           </p>
         </div>
-        <div className="py-3.5 sm:px-4">
-          <p className="text-[11px] text-cosmos-text-subtle">
+        <div className="py-2 sm:px-4">
+          <p className="text-[10px] text-cosmos-text-subtle">
             PONTOS DA RODADA
           </p>
-          <p className="mt-1 text-lg text-cosmos-accent">
+          <p className="mt-0.5 text-base text-cosmos-accent">
             {formatNumberPtBr(score)}
           </p>
         </div>
-        <div className="py-3.5 pr-4 sm:px-4">
-          <p className="text-[11px] text-cosmos-text-subtle">SEQUÊNCIA ATUAL</p>
-          <p className="mt-1 text-lg text-cosmos-text">
+        <div className="py-2 pr-4 sm:px-4">
+          <p className="text-[10px] text-cosmos-text-subtle">SEQUÊNCIA ATUAL</p>
+          <p className="mt-0.5 text-base text-cosmos-text">
             {streak}{" "}
             <span className="text-xs text-cosmos-text-subtle">
               (máx. {bestStreak})
             </span>
           </p>
         </div>
-        <div className="py-3.5 sm:pl-4">
-          <p className="text-[11px] text-cosmos-text-subtle">NÍVEL</p>
-          <p className="mt-1 text-lg text-cosmos-text">{displayedLevel}</p>
+        <div className="py-2 sm:pl-4">
+          <p className="text-[10px] text-cosmos-text-subtle">NÍVEL</p>
+          <p className="mt-0.5 text-base text-cosmos-text">{displayedLevel}</p>
         </div>
       </div>
 
-      {/* Área principal do quiz ou resumo final */}
+      {/* Área principal do quiz (cabe inteira acima da dobra em 1440×900) */}
       {!finished && currentPlanet ? (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Coluna esquerda: planeta interativo em 3D (ou fallback SVG no Modo leve) + dados medidos */}
-          <div className="flex flex-col gap-5 lg:col-span-6">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Coluna esquerda: planeta interativo em 3D compacto + dados medidos */}
+          <div className="flex flex-col gap-3 lg:col-span-6">
             {liteMode ? (
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-card border border-cosmos-border bg-cosmos-bg">
+              <div className="relative h-[220px] w-full overflow-hidden rounded-card border border-cosmos-border bg-cosmos-bg sm:h-[245px]">
                 <ExoplanetFallbackSvg planet={currentPlanet} />
                 <div className="pointer-events-none absolute top-3 left-3 font-mono text-xs text-cosmos-text">
                   {currentPlanet.name}
@@ -420,7 +420,7 @@ export function HabitabilityQuiz({
               </div>
             ) : (
               <div className="overflow-hidden rounded-card border border-cosmos-border-strong bg-cosmos-bg">
-                <div className="flex items-center justify-between border-b border-cosmos-border bg-cosmos-surface/85 px-3.5 py-2 font-mono text-[11px]">
+                <div className="flex items-center justify-between border-b border-cosmos-border bg-cosmos-surface/85 px-3.5 py-1.5 font-mono text-[11px]">
                   <span className="font-medium text-cosmos-text">
                     {currentPlanet.name}
                   </span>
@@ -431,63 +431,66 @@ export function HabitabilityQuiz({
                 <ExoplanetViewport
                   key={currentPlanet.slug}
                   planet={currentPlanet}
+                  compact
                 />
               </div>
             )}
 
             <div>
-              <div className="flex items-baseline justify-between font-mono text-[11px] text-cosmos-text-subtle">
+              <div className="flex items-baseline justify-between font-mono text-[10px] text-cosmos-text-subtle">
                 <span>DADOS MEDIDOS DO PLANETA</span>
-                <span>Referência: Terra = 1,00 R⊕ · 255 K</span>
+                <span className="text-cosmos-cyan/90">
+                  Terra = 1,00 R⊕ · 255 K
+                </span>
               </div>
-              <table className="mt-2.5 w-full border-collapse text-left text-sm">
+              <table className="mt-1.5 w-full border-collapse text-left text-xs">
                 <caption className="sr-only">
                   Parâmetros físicos de {currentPlanet.name} para avaliação de
                   habitabilidade.
                 </caption>
                 <tbody className="divide-y divide-cosmos-border/75 font-mono text-xs">
                   <tr>
-                    <td className="py-2.5 pr-3 font-sans text-cosmos-text-muted">
+                    <td className="py-1.5 pr-3 font-sans text-cosmos-text-muted">
                       Raio relativo à Terra
                     </td>
-                    <td className="py-2.5 text-right text-cosmos-text">
+                    <td className="py-1.5 text-right text-cosmos-text">
                       {formatNumberPtBr(currentPlanet.radiusEarth, 2)} R⊕
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-3 font-sans text-cosmos-text-muted">
+                    <td className="py-1.5 pr-3 font-sans text-cosmos-text-muted">
                       Temperatura de equilíbrio
                     </td>
-                    <td className="py-2.5 text-right text-cosmos-accent">
+                    <td className="py-1.5 text-right text-cosmos-cyan">
                       {formatNumberPtBr(currentPlanet.equilibriumTempC)} °C (
                       {currentPlanet.equilibriumTempK} K)
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-3 font-sans text-cosmos-text-muted">
+                    <td className="py-1.5 pr-3 font-sans text-cosmos-text-muted">
                       Período orbital
                     </td>
-                    <td className="py-2.5 text-right text-cosmos-text">
+                    <td className="py-1.5 text-right text-cosmos-text">
                       {currentPlanet.orbitalPeriodDays !== null
                         ? `${formatNumberPtBr(currentPlanet.orbitalPeriodDays, 1)} dias`
                         : "Não medido"}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-3 font-sans text-cosmos-text-muted">
+                    <td className="py-1.5 pr-3 font-sans text-cosmos-text-muted">
                       Distância da Terra
                     </td>
-                    <td className="py-2.5 text-right text-cosmos-text">
+                    <td className="py-1.5 text-right text-cosmos-text">
                       {currentPlanet.distanceLightYears !== null
                         ? `${formatNumberPtBr(currentPlanet.distanceLightYears, 1)} anos-luz`
                         : "Não medida"}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-3 font-sans text-cosmos-text-muted">
+                    <td className="py-1.5 pr-3 font-sans text-cosmos-text-muted">
                       Estrela hospedeira
                     </td>
-                    <td className="py-2.5 text-right text-cosmos-text">
+                    <td className="py-1.5 text-right text-cosmos-text">
                       {currentPlanet.hostStar}
                       {currentPlanet.starTempK
                         ? ` (${formatNumberPtBr(currentPlanet.starTempK)} K)`
@@ -500,16 +503,16 @@ export function HabitabilityQuiz({
           </div>
 
           {/* Coluna direita: pergunta, 3 opções acessíveis e feedback educativo sóbrio */}
-          <div className="flex flex-col gap-6 lg:col-span-6">
+          <div className="flex flex-col gap-4 lg:col-span-6">
             <div>
-              <p className="font-mono text-xs text-cosmos-text-subtle">
+              <p className="font-mono text-[11px] text-cosmos-cyan">
                 AVALIAÇÃO {String(currentIndex + 1).padStart(2, "0")} DE{" "}
                 {planets.length}
               </p>
-              <h2 className="mt-2 text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-cosmos-text">
+              <h2 className="mt-1 text-xl leading-[1.18] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-2xl">
                 Este planeta poderia ter água líquida na superfície?
               </h2>
-              <p className="mt-2 text-sm text-cosmos-text-muted">
+              <p className="mt-1.5 text-sm text-cosmos-text-muted">
                 Compare o raio e a temperatura de equilíbrio com os limites de
                 planetas rochosos e de estabilidade da água líquida.
               </p>
@@ -518,7 +521,7 @@ export function HabitabilityQuiz({
             <div
               role="group"
               aria-label="Opções de resposta sobre habitabilidade"
-              className="flex flex-col gap-2.5"
+              className="flex flex-col gap-2"
             >
               {QUIZ_CHOICE_OPTIONS.map((option) => {
                 const isSelected = currentChoice === option.value;
@@ -556,7 +559,7 @@ export function HabitabilityQuiz({
                     aria-pressed={isSelected}
                     onClick={() => handleSelectChoice(option.value)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent disabled:cursor-default",
+                      "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent disabled:cursor-default",
                       stateStyle
                     )}
                   >

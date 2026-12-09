@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import type { LeaderboardEntry } from "@/app/api/quiz/leaderboard/route";
 import { KnowledgeQuizHub } from "@/components/quiz/KnowledgeQuizHub";
 import type { QuizUserSnapshot } from "@/components/quiz/QuizAuthPanel";
-import { Container, SectionTitle, Skeleton } from "@/components/ui";
+import { Container, Skeleton } from "@/components/ui";
 import { getExoplanetsCatalog } from "@/lib/nasa/services";
 import { selectBalancedQuizRound } from "@/lib/quiz/round-builder";
 import { QUIZ_SCORING_RULES, type QuizLevel } from "@/lib/quiz/scoring";
@@ -133,16 +133,22 @@ function QuizSkeleton() {
 
 export default function QuizPage({ searchParams }: QuizPageProps) {
   return (
-    <Container as="section" className="py-10 sm:py-14">
-      <SectionTitle
-        as="h1"
-        layout="split"
-        meta="Habitabilidade · 10 rodadas"
-        title="Esse planeta é habitável?"
-        description="Analise raio, temperatura de equilíbrio e dados da estrela de exoplanetas reais da NASA para avaliar se água líquida poderia existir na superfície."
-      />
+    <Container as="section" className="py-5 sm:py-7">
+      {/* Cabeçalho compacto e alinhado à esquerda com a eyebrow logo acima */}
+      <header className="max-w-3xl space-y-1.5">
+        <p className="font-mono text-xs text-cosmos-cyan">
+          Habitabilidade · 10 rodadas · Dados reais NASA
+        </p>
+        <h1 className="font-display text-2xl leading-[1.1] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-4xl">
+          Esse planeta é habitável?
+        </h1>
+        <p className="text-sm leading-relaxed text-cosmos-text-muted">
+          Analise raio, temperatura de equilíbrio e estrela hospedeira para
+          avaliar se água líquida poderia existir na superfície.
+        </p>
+      </header>
 
-      <div className="mt-10">
+      <div className="mt-4">
         <Suspense fallback={<QuizSkeleton />}>
           <QuizContent searchParams={searchParams} />
         </Suspense>

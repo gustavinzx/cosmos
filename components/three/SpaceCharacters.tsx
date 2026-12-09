@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 const ASTRONAUT_GLB = "/models/nasa-astronaut.glb";
 const SATURN_V_GLB = "/models/nasa-saturn-v.glb";
+const ISS_GLB = "/models/nasa-iss.glb";
 
 class GlbErrorBoundary extends Component<
   { fallback: React.ReactNode; children: React.ReactNode },
@@ -26,8 +27,8 @@ class GlbErrorBoundary extends Component<
 
 /**
  * Iluminação PBR de estúdio orbital assada uma única vez na GPU (frames={1}).
- * Dá reflexo autêntico de luz solar e brilho azul da Terra no visor do astronauta
- * e na fuselagem metálica do foguete Saturn V sem custo por frame.
+ * Dá reflexo autêntico de luz solar, brilho azul da Terra e recorte especular
+ * nos modelos oficiais da NASA (Saturn V, ISS e Astronauta EVA).
  */
 export function SpaceStudioEnvironment() {
   return (
@@ -35,28 +36,28 @@ export function SpaceStudioEnvironment() {
       {/* Luz solar principal quente */}
       <Lightformer
         form="circle"
-        intensity={3.4}
+        intensity={4.2}
         color="#FFF5E2"
-        scale={6}
+        scale={7}
         position={[-6, 6, 6]}
         target={[0, 0, 0]}
       />
-      {/* Albedo azul refletido pela atmosfera da Terra vindo de baixo/direita */}
+      {/* Albedo azul refletido pela Terra vindo de baixo/direita */}
       <Lightformer
         form="rect"
-        intensity={2.1}
+        intensity={2.4}
         color="#4BB8FF"
         scale={[10, 6, 1]}
         position={[5, -4, 3]}
         target={[0, 0, 0]}
       />
-      {/* Recorte frio sutil de contorno espacial */}
+      {/* Rim light solar dourada traseira para destacar silhuetas metálicas */}
       <Lightformer
         form="ring"
-        intensity={1.2}
-        color="#7FE8F2"
-        scale={5}
-        position={[0, 5, -6]}
+        intensity={2.2}
+        color="#FFE2B0"
+        scale={6}
+        position={[2, 4, -6]}
         target={[0, 0, 0]}
       />
     </Environment>
@@ -66,10 +67,12 @@ export function SpaceStudioEnvironment() {
 function NormalizedGlb({
   url,
   targetHeight,
+  enhanceSpecular = false,
   onReadyYBounds,
 }: {
   url: string;
   targetHeight: number;
+  enhanceSpecular?: boolean;
   onReadyYBounds?: (minY: number) => void;
 }) {
   const { scene } = useGLTF(url);
@@ -95,7 +98,12 @@ function NormalizedGlb({
           : [child.material];
         mats.forEach((m) => {
           if (m && "envMapIntensity" in m) {
-            (m as THREE.MeshStandardMaterial).envMapIntensity = 1.15;
+            const std = m as THREE.MeshStandardMaterial;
+            std.envMapIntensity = enhanceSpecular ? 1.65 : 1.25;
+            if (enhanceSpecular) {
+              std.roughness = Math.min(std.roughness ?? 0.5, 0.42);
+              std.metalness = Math.max(std.metalness ?? 0.1, 0.24);
+            }
           }
         });
       }
@@ -111,7 +119,7 @@ function NormalizedGlb({
       ],
       bottomY: (box.min.y - center.y) * s,
     };
-  }, [scene, targetHeight]);
+  }, [scene, targetHeight, enhanceSpecular]);
 
   useEffect(() => {
     onReadyYBounds?.(normalized.bottomY);
@@ -141,7 +149,8 @@ function NormalizedGlb({
 
 /**
  * Foguete 3D oficial NASA Saturn V (905 KB, NASA/Michael D. Carbajal)
- * com pluma realista de propulsão em 3 camadas nos motores F-1.
+ * com realce especular metálico, luz quente dos motores iluminando a base
+ * e pluma de propulsão em 3 camadas.
  */
 export function StylizedRocket3D({
   scale = 1,
@@ -188,7 +197,7 @@ export function StylizedRocket3D({
   const fallbackMesh = (
     <mesh>
       <cylinderGeometry args={[0.12, 0.16, 1.5, 24]} />
-      <meshStandardMaterial color="#EEF4FF" roughness={0.3} metalness={0.2} />
+      <meshStandardMaterial color="#EEF4FF" roughness={0.3} metalness={0.28} />
     </mesh>
   );
 
@@ -199,6 +208,7 @@ export function StylizedRocket3D({
           <NormalizedGlb
             url={SATURN_V_GLB}
             targetHeight={2.05}
+            enhanceSpecular
             onReadyYBounds={(bottomY) => {
               if (flameGroupRef.current) {
                 flameGroupRef.current.position.y = bottomY + 0.02;
@@ -208,9 +218,15 @@ export function StylizedRocket3D({
         </Suspense>
       </GlbErrorBoundary>
 
-      {/* Pluma de propulsão dos motores F-1 */}
+      {/* Pluma de propulsão dos motores F-1 + ponto de luz quente integrando a fuselagem à cena */}
       {thrust > 0.05 && (
         <group ref={flameGroupRef} position={[0, -1.0, 0]}>
+          <pointLight
+            position={[0, -0.18, 0.25]}
+            intensity={2.4 * thrust}
+            distance={2.6}
+            color="#FFA94D"
+          />
           <mesh
             ref={outerFlameRef}
             position={[0, -0.32, 0]}
@@ -220,7 +236,7 @@ export function StylizedRocket3D({
             <meshBasicMaterial
               color="#F59E3F"
               transparent
-              opacity={0.58}
+              opacity={0.62}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
@@ -234,7 +250,7 @@ export function StylizedRocket3D({
             <meshBasicMaterial
               color="#FFE2A3"
               transparent
-              opacity={0.82}
+              opacity={0.85}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
@@ -260,8 +276,47 @@ export function StylizedRocket3D({
 }
 
 /**
+ * Estação Espacial Internacional (ISS) oficial da NASA (466 KB, NASA/Michael D. Carbajal).
+ * Orbita a Termosfera (~400 km) com painéis solares reflexivos e rotação orbital suave.
+ */
+export function InternationalSpaceStation3D({
+  scale = 1,
+  reducedMotion = false,
+}: {
+  scale?: number;
+  reducedMotion?: boolean;
+}) {
+  const rootRef = useRef<THREE.Group>(null);
+
+  useFrame((state, delta) => {
+    if (reducedMotion || !rootRef.current) return;
+    const t = state.clock.getElapsedTime();
+    rootRef.current.position.y = Math.sin(t * 0.9) * 0.05;
+    rootRef.current.rotation.y += Math.min(delta, 0.05) * 0.14;
+    rootRef.current.rotation.z = 0.22 + Math.sin(t * 0.6) * 0.04;
+  });
+
+  const fallbackMesh = (
+    <mesh>
+      <boxGeometry args={[1.4, 0.14, 0.45]} />
+      <meshStandardMaterial color="#D8E4F8" metalness={0.5} roughness={0.35} />
+    </mesh>
+  );
+
+  return (
+    <group ref={rootRef} scale={scale} rotation={[0.38, -0.45, 0.22]}>
+      <GlbErrorBoundary fallback={fallbackMesh}>
+        <Suspense fallback={null}>
+          <NormalizedGlb url={ISS_GLB} targetHeight={1.85} enhanceSpecular />
+        </Suspense>
+      </GlbErrorBoundary>
+    </group>
+  );
+}
+
+/**
  * Astronauta 3D oficial da NASA (745 KB, DigitalSpace Corporation / NASA Science 3D Resources)
- * com flutuação em microgravidade e propulsores discretos de controle de atitude (RCS).
+ * em postura inclinada dinâmica de voo orbital com micro-jatos RCS.
  */
 export function StylizedAstronaut3D({
   scale = 1,
@@ -280,9 +335,10 @@ export function StylizedAstronaut3D({
     if (reducedMotion) return;
     const t = state.clock.getElapsedTime();
     if (rootRef.current) {
-      rootRef.current.position.y = Math.sin(t * 1.25) * 0.06;
-      rootRef.current.rotation.z = Math.sin(t * 0.85) * 0.055;
-      rootRef.current.rotation.x = Math.cos(t * 0.7) * 0.04;
+      rootRef.current.position.y = Math.sin(t * 1.25) * 0.07;
+      // Postura dinâmica de propulsão em microgravidade (inclinada à frente, não rígida)
+      rootRef.current.rotation.x = 0.34 + Math.cos(t * 0.8) * 0.05;
+      rootRef.current.rotation.z = Math.sin(t * 0.9) * 0.08;
     }
     const pulse = 0.82 + Math.sin(t * 24) * 0.18;
     if (leftJetRef.current) {
@@ -301,14 +357,18 @@ export function StylizedAstronaut3D({
   );
 
   return (
-    <group ref={rootRef} scale={scale}>
+    <group ref={rootRef} scale={scale} rotation={[0.34, 0, 0]}>
       <GlbErrorBoundary fallback={fallbackMesh}>
         <Suspense fallback={null}>
-          <NormalizedGlb url={ASTRONAUT_GLB} targetHeight={1.45} />
+          <NormalizedGlb
+            url={ASTRONAUT_GLB}
+            targetHeight={1.45}
+            enhanceSpecular
+          />
         </Suspense>
       </GlbErrorBoundary>
 
-      {/* Micro-jatos RCS sutis atrás da mochila de suporte de vida (PLSS) */}
+      {/* Micro-jatos RCS sutis atrás da mochila PLSS */}
       {jetpackActive && (
         <>
           <mesh
@@ -316,11 +376,11 @@ export function StylizedAstronaut3D({
             position={[-0.14, -0.06, -0.26]}
             rotation={[Math.PI, 0, 0]}
           >
-            <coneGeometry args={[0.036, 0.19, 14]} />
+            <coneGeometry args={[0.036, 0.21, 14]} />
             <meshBasicMaterial
               color="#5CE1E6"
               transparent
-              opacity={0.72}
+              opacity={0.78}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
@@ -330,11 +390,11 @@ export function StylizedAstronaut3D({
             position={[0.14, -0.06, -0.26]}
             rotation={[Math.PI, 0, 0]}
           >
-            <coneGeometry args={[0.036, 0.19, 14]} />
+            <coneGeometry args={[0.036, 0.21, 14]} />
             <meshBasicMaterial
               color="#5CE1E6"
               transparent
-              opacity={0.72}
+              opacity={0.78}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />

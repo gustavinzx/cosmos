@@ -31,18 +31,24 @@ export function ObservationReticle() {
     let curY = -200;
     let curSize = 36;
     let lockAlpha = 0;
-    let pointerInsideWindow = false;
+    let overCanvas3D = false;
     let rafId = 0;
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
       pointerX = e.clientX;
       pointerY = e.clientY;
-      pointerInsideWindow = true;
+      // Retícula aparece SOMENTE sobre o canvas 3D (nunca sobre textos, botões, painéis ou rodapé)
+      const targetEl = e.target as HTMLElement | null;
+      overCanvas3D = Boolean(
+        targetEl &&
+        (targetEl.tagName === "CANVAS" ||
+          targetEl.closest("[data-reticle-canvas='true']"))
+      );
     };
 
     const onPointerLeave = () => {
-      pointerInsideWindow = false;
+      overCanvas3D = false;
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -63,12 +69,12 @@ export function ObservationReticle() {
             )
           )
         : 18;
-      const goalSize = hasLock ? clampedRadius * 2.12 : 36;
+      const goalSize = hasLock ? clampedRadius * 2.12 : 34;
       const goalX = hasLock && target ? target.x : pointerX;
       const goalY = hasLock && target ? target.y : pointerY;
 
       // Suavização exponencial rápida
-      if (curX < -150 && pointerInsideWindow) {
+      if (curX < -150 && overCanvas3D) {
         curX = goalX;
         curY = goalY;
       } else {
@@ -77,8 +83,8 @@ export function ObservationReticle() {
       }
       curSize += (goalSize - curSize) * 0.2;
 
-      const visible = pointerInsideWindow || hasLock;
-      box.style.opacity = visible ? (hasLock ? "1" : "0.62") : "0";
+      const visible = overCanvas3D || hasLock;
+      box.style.opacity = visible ? (hasLock ? "1" : "0.52") : "0";
       box.style.width = `${curSize.toFixed(1)}px`;
       box.style.height = `${curSize.toFixed(1)}px`;
       box.style.transform = `translate3d(${(curX - curSize / 2).toFixed(1)}px, ${(curY - curSize / 2).toFixed(1)}px, 0)`;

@@ -146,19 +146,24 @@ export default function SobrePage() {
             {DATA_APIS.map((api) => (
               <div
                 key={api.code}
-                className="grid grid-cols-1 gap-3 py-4 md:grid-cols-12"
+                className="grid grid-cols-1 gap-3 py-4 md:grid-cols-12 md:items-start"
               >
                 <div className="md:col-span-3">
-                  <p className="font-mono text-xs text-cosmos-accent">
-                    {api.code}
+                  <div className="flex items-center gap-2 font-mono text-[11px]">
+                    <span className="text-cosmos-cyan">{api.code}</span>
+                    <span className="text-cosmos-border-strong">·</span>
+                    <span className="text-cosmos-success">API pública</span>
+                  </div>
+                  <p className="mt-1 text-sm font-medium text-cosmos-text">
+                    {api.title}
                   </p>
                   <a
                     href={api.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 inline-block text-sm font-medium text-cosmos-text underline-offset-4 hover:text-cosmos-accent hover:underline"
+                    className="mt-1.5 inline-flex items-center gap-1 font-mono text-[11px] text-cosmos-accent underline decoration-cosmos-accent/40 underline-offset-4 transition-colors hover:text-cosmos-accent-hover hover:decoration-cosmos-accent"
                   >
-                    {api.title}
+                    Documentação oficial ↗
                   </a>
                 </div>
                 <p className="text-sm leading-relaxed text-cosmos-text-muted md:col-span-5">
@@ -260,6 +265,27 @@ export default function SobrePage() {
                     <td className="py-2.5">
                       <a
                         href="https://science.nasa.gov/3d-resources/saturn-v/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-cosmos-accent underline-offset-4 hover:underline"
+                      >
+                        NASA 3D Resources
+                      </a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 font-sans text-sm text-cosmos-text">
+                      Estação Espacial Internacional (ISS)
+                    </td>
+                    <td className="py-2.5 pr-4 text-cosmos-text-muted">
+                      NASA/Michael D. Carbajal
+                    </td>
+                    <td className="py-2.5 pr-4 text-cosmos-text-subtle">
+                      466 KB
+                    </td>
+                    <td className="py-2.5">
+                      <a
+                        href="https://science.nasa.gov/3d-resources/international-space-station-iss-b/"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-cosmos-accent underline-offset-4 hover:underline"

@@ -34,43 +34,117 @@ function formatUtcClock(date: Date): string {
   return `UTC ${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
 }
 
-const LAYER_ACCENT_HEX = [
-  "#5BB8FF",
-  "#5CE1E6",
-  "#7FA6FF",
-  "#4CE0A8",
-  "#F4B860",
-  "#7AA8FF",
-] as const;
+type PortalIconKind = "orbit" | "telemetry" | "exoplanet" | "quiz";
+
+function PortalIcon({ kind }: { kind: PortalIconKind }) {
+  if (kind === "orbit") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="h-5 w-5"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="3.2" />
+        <ellipse
+          cx="12"
+          cy="12"
+          rx="9.5"
+          ry="4.2"
+          transform="rotate(-24 12 12)"
+        />
+        <circle cx="19.5" cy="9.2" r="1.4" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (kind === "telemetry") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="h-5 w-5"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" />
+      </svg>
+    );
+  }
+  if (kind === "exoplanet") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="h-5 w-5"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="7" />
+        <path d="M5.5 10.5c3.5 1.8 9.5 1.8 13 0" />
+        <path d="M6.4 14.8c3.2 1.2 8 1.2 11.2 0" strokeOpacity="0.55" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      className="h-5 w-5"
+      aria-hidden="true"
+    >
+      <polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3" />
+      <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" strokeOpacity="0.6" />
+    </svg>
+  );
+}
 
 const PORTAL_DESTINATIONS = [
   {
     href: "/explorar",
-    eyebrow: "Simulador interativo",
+    icon: "orbit" as const,
+    metric: "4 modos 3D · 9 corpos",
     title: "Explorar o Espaço em 3D",
     description:
       "Sistema Solar com Sol clicável e atmosferas planetárias, corte 3D de camadas internas, constelações reais e voo livre com o astronauta oficial da NASA.",
+    previewGlow:
+      "radial-gradient(circle at 88% 18%, rgba(244,184,96,0.22), rgba(92,225,230,0.08) 46%, transparent 72%)",
   },
   {
     href: "/hoje",
-    eyebrow: "Dados diários NASA & NOAA",
+    icon: "telemetry" as const,
+    metric: "NASA & NOAA · ao vivo",
     title: "Hoje no Espaço",
     description:
       "Imagem astronômica do dia, passagens de asteroides próximos da Terra e atividade solar ao vivo com erupções registradas.",
+    previewGlow:
+      "radial-gradient(circle at 88% 18%, rgba(92,225,230,0.2), rgba(244,184,96,0.08) 46%, transparent 72%)",
   },
   {
     href: "/exoplanetas",
-    eyebrow: "NASA Exoplanet Archive",
+    icon: "exoplanet" as const,
+    metric: "46 objetos · Archive NASA",
     title: "Exoplanetas e Sistemas",
     description:
       "Mundos confirmados fora do Sistema Solar com visualização 3D procedural, diagrama de órbitas e conceitos artísticos oficiais.",
+    previewGlow:
+      "radial-gradient(circle at 88% 18%, rgba(92,225,230,0.22), rgba(76,224,168,0.08) 46%, transparent 72%)",
   },
   {
     href: "/quiz",
-    eyebrow: "Desafio interativo",
+    icon: "quiz" as const,
+    metric: "10 rodadas · Ranking",
     title: "Quiz Espacial em 3D",
     description:
-      "Analise planetas em 3D em tempo real e responda perguntas sobre habitabilidade, Sistema Solar e galáxias com ranking.",
+      "Analise planetas em 3D em tempo real e responda perguntas sobre habitabilidade, Sistema Solar e galáxias com pontuação no servidor.",
+    previewGlow:
+      "radial-gradient(circle at 88% 18%, rgba(244,184,96,0.22), rgba(122,168,255,0.08) 46%, transparent 72%)",
   },
 ] as const;
 
@@ -183,7 +257,7 @@ export function AtmosphericAscentHero() {
             background: `radial-gradient(ellipse 85% 78% at 72% 48%, ${currentLayer.skyColorHex} 0%, #060A14 76%)`,
           }}
         >
-          {/* Palco 3D limpo: Terra fotorealista + halo volumétrico da camada + Saturn V + Astronauta NASA */}
+          {/* Palco 3D limpo: Terra fotorealista + casca Fresnel + Saturn V + ISS NASA */}
           <div className="absolute inset-0 z-0">
             {!webglFailed ? (
               <AtmosphericAscentScene
@@ -202,32 +276,32 @@ export function AtmosphericAscentHero() {
               </div>
             )}
 
-            {/* Gradiente suave de contraste somente atrás da coluna de leitura à esquerda */}
+            {/* Gradiente escuro linear da esquerda para a direita garantindo contraste AAA atrás do texto sem esconder o 3D */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(6,10,20,0.92)_0%,rgba(6,10,20,0.72)_34%,rgba(6,10,20,0.06)_54%,transparent_72%)]"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(6,10,20,0.97)_0%,rgba(6,10,20,0.92)_32%,rgba(6,10,20,0.58)_49%,rgba(6,10,20,0.14)_66%,transparent_80%)]"
             />
           </div>
 
-          {/* Conteúdo editorial à esquerda — metade direita 100% livre para a Terra 3D e o Astronauta */}
+          {/* Conteúdo editorial à esquerda */}
           <Container className="pointer-events-none relative z-10 flex flex-1 items-center py-4">
-            <div className="pointer-events-auto max-w-xl space-y-5">
+            <div className="pointer-events-auto max-w-lg space-y-5">
               {activeLayerIndex === 0 ? (
                 <>
                   <p className="font-mono text-xs text-cosmos-cyan">
-                    {currentLayer.name} — {currentLayer.altitudeRange}
+                    {currentLayer.name} · {currentLayer.altitudeRange}
                   </p>
 
                   <LineRevealTitle
                     as="h1"
                     lines={["Da atmosfera da Terra", "ao espaço profundo."]}
-                    className="font-display text-[clamp(2.1rem,4.2vw,3.75rem)] leading-[1.06] font-semibold tracking-[-0.028em] text-cosmos-text"
+                    className="font-display text-[clamp(2.1rem,4.1vw,3.65rem)] leading-[1.06] font-semibold tracking-[-0.028em] text-cosmos-text"
                   />
 
-                  <p className="max-w-lg text-[15px] leading-relaxed text-cosmos-text-muted sm:text-base">
+                  <p className="max-w-md text-[15px] leading-relaxed text-cosmos-text-muted sm:text-base">
                     {currentLayer.description} Escolha uma camada na barra
-                    abaixo ou clique sobre a Terra para atravessar a atmosfera
-                    até o espaço orbital.
+                    abaixo ou clique sobre a Terra para subir até a órbita da
+                    Estação Espacial Internacional.
                   </p>
                 </>
               ) : (
@@ -236,7 +310,7 @@ export function AtmosphericAscentHero() {
                     Altitude · {currentLayer.altitudeRange}
                   </p>
 
-                  <h2 className="font-display text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-cosmos-text">
+                  <h2 className="font-display text-[clamp(1.9rem,3.8vw,3.2rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-cosmos-text">
                     {currentLayer.name}
                   </h2>
 
@@ -244,18 +318,18 @@ export function AtmosphericAscentHero() {
                     {currentLayer.subtitle}
                   </p>
 
-                  <p className="max-w-lg text-sm leading-relaxed text-cosmos-text-muted sm:text-[15px]">
+                  <p className="max-w-md text-sm leading-relaxed text-cosmos-text-muted sm:text-[15px]">
                     {currentLayer.description}
                   </p>
                 </>
               )}
 
-              <dl className="grid max-w-lg grid-cols-2 gap-x-6 gap-y-3 border-t border-cosmos-border/80 pt-4">
+              <dl className="grid max-w-md grid-cols-2 gap-x-6 gap-y-3 border-t border-cosmos-border/80 pt-4">
                 <div>
                   <dt className="font-mono text-[10px] uppercase tracking-wider text-cosmos-text-subtle">
                     Temperatura típica
                   </dt>
-                  <dd className="mt-1 font-mono text-xs text-cosmos-text">
+                  <dd className="mt-1 font-mono text-xs text-cosmos-cyan">
                     {currentLayer.temperature}
                   </dd>
                 </div>
@@ -269,10 +343,11 @@ export function AtmosphericAscentHero() {
                 </div>
               </dl>
 
-              <p className="max-w-lg text-xs leading-relaxed text-cosmos-text-subtle">
+              <p className="max-w-md text-xs leading-relaxed text-cosmos-text-subtle">
                 {currentLayer.keyPhenomena.join(" · ")}
               </p>
 
+              {/* Ações em Âmbar (regra global: Âmbar = ação/seleção, Ciano = telemetria) */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <MagneticAction>
                   <ButtonLink href="/explorar" variant="primary" size="lg">
@@ -285,7 +360,7 @@ export function AtmosphericAscentHero() {
                   <button
                     type="button"
                     onClick={() => jumpToLayer(activeLayerIndex + 1)}
-                    className="inline-flex h-12 items-center gap-2 rounded-control border border-cosmos-border-strong bg-cosmos-surface/75 px-4 font-mono text-xs text-cosmos-text transition-colors hover:border-cosmos-cyan hover:text-cosmos-cyan"
+                    className="inline-flex h-12 items-center gap-2 rounded-control border border-cosmos-border-strong bg-cosmos-surface/80 px-4 font-mono text-xs text-cosmos-text transition-colors hover:border-cosmos-accent hover:text-cosmos-accent"
                   >
                     Subir para{" "}
                     {
@@ -304,8 +379,8 @@ export function AtmosphericAscentHero() {
             </div>
           </Container>
 
-          {/* Barra inferior integrada: seletor limpo de camadas atmosféricas (zero sobreposição com a Terra!) */}
-          <div className="relative z-10 border-t border-cosmos-border/80 bg-cosmos-bg/88 backdrop-blur-md">
+          {/* Barra inferior integrada: seleção ativa em Âmbar, dados de altitude em Ciano */}
+          <div className="relative z-10 border-t border-cosmos-border/80 bg-cosmos-bg/90 backdrop-blur-md">
             <Container className="py-2.5">
               <nav
                 aria-label="Selecionar camada atmosférica da Terra"
@@ -313,7 +388,6 @@ export function AtmosphericAscentHero() {
               >
                 {EARTH_ATMOSPHERE_LAYERS.map((layer, idx) => {
                   const active = idx === activeLayerIndex;
-                  const accent = LAYER_ACCENT_HEX[idx] ?? "#5CE1E6";
                   return (
                     <button
                       key={layer.id}
@@ -323,22 +397,30 @@ export function AtmosphericAscentHero() {
                       className={cn(
                         "group relative flex flex-col items-start rounded-control px-2.5 py-2 text-left transition-colors",
                         active
-                          ? "bg-white/[0.06] text-cosmos-text"
+                          ? "bg-cosmos-accent/10 text-cosmos-text"
                           : "text-cosmos-text-muted hover:bg-white/[0.03] hover:text-cosmos-text"
                       )}
                     >
                       <span
                         aria-hidden="true"
-                        className="mb-1.5 block h-[2px] w-full rounded-full transition-opacity"
-                        style={{
-                          backgroundColor: accent,
-                          opacity: active ? 1 : 0.22,
-                        }}
+                        className={cn(
+                          "mb-1.5 block h-[2px] w-full rounded-full transition-colors",
+                          active
+                            ? "bg-cosmos-accent"
+                            : "bg-cosmos-border-strong/50 group-hover:bg-cosmos-accent/50"
+                        )}
                       />
                       <span className="truncate text-xs font-medium">
                         {layer.name.split(" &")[0]}
                       </span>
-                      <span className="mt-0.5 font-mono text-[10px] text-cosmos-text-subtle">
+                      <span
+                        className={cn(
+                          "mt-0.5 font-mono text-[10px]",
+                          active
+                            ? "text-cosmos-cyan"
+                            : "text-cosmos-text-subtle"
+                        )}
+                      >
                         {layer.altitudeRange.replace("Acima de ", "> ")}
                       </span>
                     </button>
@@ -348,7 +430,7 @@ export function AtmosphericAscentHero() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cosmos-border/60 pt-2">
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] text-cosmos-text-subtle">
-                  <span className="text-cosmos-text-muted">{utcClock}</span>
+                  <span className="text-cosmos-cyan">{utcClock}</span>
                   <span>
                     Altitude:{" "}
                     <span className="text-cosmos-cyan">
@@ -372,8 +454,8 @@ export function AtmosphericAscentHero() {
                   className={cn(
                     "rounded-control border px-2.5 py-0.5 font-mono text-[11px] transition-colors",
                     liteMode
-                      ? "border-cosmos-accent bg-cosmos-accent/12 text-cosmos-accent"
-                      : "border-cosmos-border text-cosmos-text-muted hover:border-cosmos-cyan hover:text-cosmos-cyan"
+                      ? "border-cosmos-accent bg-cosmos-accent/15 text-cosmos-accent"
+                      : "border-cosmos-border text-cosmos-text-muted hover:border-cosmos-accent hover:text-cosmos-accent"
                   )}
                 >
                   Modo leve: {liteMode ? "ligado" : "desligado"}
@@ -384,12 +466,12 @@ export function AtmosphericAscentHero() {
         </div>
       </section>
 
-      {/* PORTAL EDITORIAL DE DESTINOS */}
+      {/* PORTAL DE EXPLORAÇÃO COM ÍCONES MINIMALISTAS, DADOS VIVOS E PRÉVIA VISUAL NO HOVER */}
       <section
         aria-labelledby="portal-heading"
         className="relative z-10 border-t border-cosmos-border bg-cosmos-bg py-16 sm:py-24"
       >
-        <Container className="space-y-12">
+        <Container className="space-y-10">
           <div className="max-w-2xl space-y-3">
             <h2
               id="portal-heading"
@@ -403,26 +485,73 @@ export function AtmosphericAscentHero() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-x-10 gap-y-8 border-t border-cosmos-border pt-8 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {PORTAL_DESTINATIONS.map((dest) => (
               <Link
                 key={dest.href}
                 href={dest.href}
-                className="group flex flex-col justify-between border-b border-cosmos-border/70 pb-7 transition-colors hover:border-cosmos-cyan/60"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-card border border-cosmos-border bg-cosmos-surface/65 p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-cosmos-accent/65 hover:bg-cosmos-elevated/75"
               >
-                <div className="space-y-2.5">
-                  <p className="font-mono text-[11px] text-cosmos-text-subtle">
-                    {dest.eyebrow}
-                  </p>
-                  <h3 className="font-display text-xl font-semibold text-cosmos-text transition-colors group-hover:text-cosmos-cyan">
-                    {dest.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-cosmos-text-muted">
-                    {dest.description}
-                  </p>
+                {/* Prévia atmosférica sutil revelada no hover */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  style={{ background: dest.previewGlow }}
+                />
+
+                {/* Arco orbital minimalista decorativo no canto superior direito */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 120 120"
+                  fill="none"
+                  className="pointer-events-none absolute -top-6 -right-6 h-32 w-32 text-cosmos-border-strong/40 transition-all duration-300 group-hover:scale-105 group-hover:text-cosmos-accent/35"
+                >
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="44"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    strokeDasharray="3 5"
+                  />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="26"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                  />
+                  <circle
+                    cx="86"
+                    cy="60"
+                    r="3.2"
+                    fill="currentColor"
+                    className="text-cosmos-cyan/70 transition-colors group-hover:text-cosmos-accent"
+                  />
+                </svg>
+
+                <div className="relative z-10 space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 text-cosmos-accent transition-colors group-hover:border-cosmos-accent/60">
+                      <PortalIcon kind={dest.icon} />
+                    </span>
+                    <span className="rounded-tag border border-cosmos-cyan/25 bg-cosmos-bg/75 px-2.5 py-1 font-mono text-[11px] text-cosmos-cyan">
+                      {dest.metric}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="font-display text-xl font-semibold text-cosmos-text transition-colors group-hover:text-cosmos-accent">
+                      {dest.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-cosmos-text-muted">
+                      {dest.description}
+                    </p>
+                  </div>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-2 font-mono text-xs text-cosmos-accent transition-transform group-hover:translate-x-1">
-                  Acessar →
+
+                <span className="relative z-10 mt-6 inline-flex items-center gap-2 font-mono text-xs text-cosmos-accent transition-transform duration-200 group-hover:translate-x-1">
+                  Acessar módulo →
                 </span>
               </Link>
             ))}

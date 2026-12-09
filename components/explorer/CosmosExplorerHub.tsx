@@ -146,7 +146,7 @@ export function CosmosExplorerHub() {
                 className={cn(
                   "rounded-control border px-3 py-1.5 font-mono text-xs transition-all",
                   active
-                    ? "border-cosmos-cyan bg-cosmos-cyan/15 text-cosmos-text"
+                    ? "border-cosmos-accent bg-cosmos-accent/15 text-cosmos-text"
                     : "border-cosmos-border bg-cosmos-surface/70 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                 )}
               >
@@ -368,9 +368,9 @@ export function CosmosExplorerHub() {
               </p>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-4">
-              {/* Lista clicável de camadas */}
-              <div className="space-y-1.5">
+            <div className="flex-1 space-y-3.5 overflow-y-auto p-4">
+              {/* Grid compacto de 2 colunas para as camadas — desafoga o card de explicação */}
+              <div className="grid grid-cols-2 gap-1.5">
                 {activeCutawaySpec.layers.map((layer) => {
                   const active = layer.id === activeLayer.id;
                   return (
@@ -379,21 +379,21 @@ export function CosmosExplorerHub() {
                       type="button"
                       onClick={() => setActiveLayerId(layer.id)}
                       className={cn(
-                        "flex w-full items-center justify-between rounded-control border px-3 py-2 text-left transition-colors",
+                        "flex flex-col items-start rounded-control border px-2.5 py-2 text-left transition-colors",
                         active
-                          ? "border-cosmos-cyan bg-cosmos-cyan/12 text-cosmos-text"
-                          : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
+                          ? "border-cosmos-accent bg-cosmos-accent/14 text-cosmos-text"
+                          : "border-cosmos-border bg-cosmos-bg/55 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                       )}
                     >
-                      <span className="flex items-center gap-2.5 text-xs font-medium">
+                      <span className="flex w-full items-center gap-1.5 text-[11px] font-medium leading-tight">
                         <span
                           aria-hidden="true"
-                          className="h-3 w-3 shrink-0 rounded-full border border-white/25"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/25"
                           style={{ backgroundColor: layer.colorHex }}
                         />
-                        {layer.name}
+                        <span className="truncate">{layer.name}</span>
                       </span>
-                      <span className="font-mono text-[10px] uppercase text-cosmos-text-subtle">
+                      <span className="mt-0.5 pl-4 font-mono text-[9px] uppercase text-cosmos-cyan/80">
                         {layer.kind}
                       </span>
                     </button>
@@ -401,9 +401,9 @@ export function CosmosExplorerHub() {
                 })}
               </div>
 
-              {/* Detalhe da camada selecionada */}
-              <div className="space-y-2.5 rounded-card border border-cosmos-border-strong bg-cosmos-bg/80 p-3.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-accent">
+              {/* Card de explicação agora respira completo sem cortar espessura nem composição */}
+              <div className="space-y-2.5 rounded-card border border-cosmos-border-strong bg-cosmos-bg/85 p-4">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan">
                   O que esta camada faz
                 </p>
                 <h3 className="font-display text-base font-semibold text-cosmos-text">
@@ -412,10 +412,10 @@ export function CosmosExplorerHub() {
                 <p className="text-xs leading-relaxed text-cosmos-text-muted">
                   {activeLayer.role}
                 </p>
-                <div className="space-y-1 border-t border-cosmos-border pt-2 font-mono text-[11px]">
+                <div className="space-y-1.5 border-t border-cosmos-border pt-2.5 font-mono text-[11px]">
                   <p className="text-cosmos-text-subtle">
                     Espessura:{" "}
-                    <span className="text-cosmos-text">
+                    <span className="text-cosmos-cyan">
                       {activeLayer.thickness}
                     </span>
                   </p>
@@ -463,7 +463,7 @@ export function CosmosExplorerHub() {
                   className={cn(
                     "rounded-control border px-2.5 py-1 font-mono text-[10px]",
                     showConstellationLines
-                      ? "border-cosmos-cyan bg-cosmos-cyan/12 text-cosmos-cyan"
+                      ? "border-cosmos-accent bg-cosmos-accent/14 text-cosmos-accent"
                       : "border-cosmos-border text-cosmos-text-muted"
                   )}
                 >
@@ -476,7 +476,7 @@ export function CosmosExplorerHub() {
                   className={cn(
                     "rounded-control border px-2.5 py-1 font-mono text-[10px]",
                     showConstellationNames
-                      ? "border-cosmos-cyan bg-cosmos-cyan/12 text-cosmos-cyan"
+                      ? "border-cosmos-accent bg-cosmos-accent/14 text-cosmos-accent"
                       : "border-cosmos-border text-cosmos-text-muted"
                   )}
                 >
@@ -499,7 +499,7 @@ export function CosmosExplorerHub() {
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-cosmos-text-subtle">Estrela principal</dt>
-                  <dd className="text-cosmos-accent">
+                  <dd className="text-cosmos-cyan">
                     {activeConstellation.brightestStar}
                   </dd>
                 </div>
@@ -526,7 +526,7 @@ export function CosmosExplorerHub() {
                       className={cn(
                         "rounded-control border px-2.5 py-1.5 text-left font-mono text-[11px] transition-colors",
                         c.id === activeConstellation.id
-                          ? "border-cosmos-cyan bg-cosmos-cyan/15 text-cosmos-text"
+                          ? "border-cosmos-accent bg-cosmos-accent/15 text-cosmos-text"
                           : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                       )}
                     >
@@ -570,7 +570,7 @@ export function CosmosExplorerHub() {
                     className={cn(
                       "flex w-full flex-col rounded-control border p-3 text-left transition-colors",
                       active
-                        ? "border-cosmos-cyan bg-cosmos-cyan/12"
+                        ? "border-cosmos-accent bg-cosmos-accent/14"
                         : "border-cosmos-border bg-cosmos-bg/50 hover:border-cosmos-border-strong"
                     )}
                   >
@@ -619,7 +619,7 @@ export function CosmosExplorerHub() {
               className={cn(
                 "rounded-control border px-2.5 py-1 font-mono text-[11px] transition-colors",
                 selectedBodyId === null
-                  ? "border-cosmos-cyan bg-cosmos-cyan/15 text-cosmos-text"
+                  ? "border-cosmos-accent bg-cosmos-accent/16 text-cosmos-accent"
                   : "border-cosmos-border text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
               )}
             >
@@ -652,9 +652,7 @@ export function CosmosExplorerHub() {
                 className={cn(
                   "rounded-control border px-2.5 py-1 font-mono text-[11px] transition-colors",
                   active
-                    ? body.id === "sol"
-                      ? "border-cosmos-accent bg-cosmos-accent/18 text-cosmos-accent"
-                      : "border-cosmos-cyan bg-cosmos-cyan/15 text-cosmos-text"
+                    ? "border-cosmos-accent bg-cosmos-accent/16 text-cosmos-accent"
                     : "border-cosmos-border bg-cosmos-surface/70 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                 )}
               >

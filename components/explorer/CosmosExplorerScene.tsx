@@ -227,19 +227,20 @@ function ClickableSun({
         <sphereGeometry args={[1, segs, segs]} />
       </mesh>
 
-      {(hovered || isSelected) && (
+      {/* Anel discreto apenas em hover antes do foco (nunca corta o astro quando focado) */}
+      {hovered && !isSelected && (
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <ringGeometry
             args={[
-              SUN_CONFIG.visualRadius * 1.15,
-              SUN_CONFIG.visualRadius * 1.22,
+              SUN_CONFIG.visualRadius * 1.16,
+              SUN_CONFIG.visualRadius * 1.21,
               64,
             ]}
           />
           <meshBasicMaterial
-            color="#5CE1E6"
+            color="#F4B860"
             transparent
-            opacity={0.85}
+            opacity={0.65}
             side={THREE.DoubleSide}
           />
         </mesh>
@@ -605,7 +606,7 @@ function ExplorerPlanetOrbiter({
     <group>
       <Line
         points={orbitPts}
-        color={isSelected || hovered ? "#5CE1E6" : "#273C63"}
+        color={isSelected || hovered ? "#F4B860" : "#273C63"}
         lineWidth={isSelected || hovered ? 1.4 : 0.85}
         transparent
         opacity={isSelected || hovered ? 0.9 : hasSelection ? 0.14 : 0.55}
@@ -661,19 +662,20 @@ function ExplorerPlanetOrbiter({
 
           {planet.ring && <ExplorerSaturnRing planet={planet} />}
 
-          {(hovered || isSelected) && (
+          {/* Sem anel 3D quando o planeta está focado (nunca corta Terra nem anéis de Saturno) */}
+          {hovered && !isSelected && !planet.ring && (
             <mesh rotation={[Math.PI / 2, 0, 0]}>
               <ringGeometry
                 args={[
-                  planet.visualRadius * 1.24,
-                  planet.visualRadius * 1.32,
+                  planet.visualRadius * 1.25,
+                  planet.visualRadius * 1.31,
                   48,
                 ]}
               />
               <meshBasicMaterial
-                color={isSelected ? "#F4B860" : "#5CE1E6"}
+                color="#F4B860"
                 transparent
-                opacity={0.85}
+                opacity={0.62}
                 side={THREE.DoubleSide}
               />
             </mesh>
@@ -682,7 +684,7 @@ function ExplorerPlanetOrbiter({
 
         {hovered && !isSelected && (
           <Html position={[0, planet.visualRadius + 0.55, 0]} center>
-            <span className="rounded-tag border border-cosmos-cyan/60 bg-cosmos-bg/92 px-2 py-0.5 font-mono text-[11px] whitespace-nowrap text-cosmos-text">
+            <span className="rounded-tag border border-cosmos-accent/65 bg-cosmos-bg/92 px-2 py-0.5 font-mono text-[11px] whitespace-nowrap text-cosmos-text">
               {planet.name}
             </span>
           </Html>
@@ -968,13 +970,14 @@ function CutawayGeologicalLayer({
       );
     }
     if (layerGroupRef.current) {
-      const spread = explodedLayers && !isAtmosphere ? index * 0.24 : 0;
-      targetVec.set(-spread * 0.45, spread * 0.14, -spread * 0.45);
+      // Afastamento amplo e satisfatório no modo "Separar camadas" (todas as cascas abrem em leque limpo)
+      const spread = explodedLayers ? index * 0.62 : 0;
+      targetVec.set(-spread * 0.58, spread * 0.16, -spread * 0.42);
       layerGroupRef.current.position.lerp(
         targetVec,
-        reducedMotion ? 1 : dt * 6
+        reducedMotion ? 1 : dt * 5.2
       );
-      const targetScale = isActive ? 1.028 : 1.0;
+      const targetScale = isActive ? 1.032 : 1.0;
       const curScale = layerGroupRef.current.scale.x;
       layerGroupRef.current.scale.setScalar(
         THREE.MathUtils.lerp(curScale, targetScale, dt * 6)
@@ -1001,18 +1004,6 @@ function CutawayGeologicalLayer({
         >
           <sphereGeometry args={[r, Math.min(segs, 56), Math.min(segs, 56)]} />
         </mesh>
-        {isActive && (
-          <mesh rotation={[0.15, 0.25, 0]}>
-            <torusGeometry args={[r, 0.008, 12, 96]} />
-            <meshBasicMaterial
-              color={layer.colorHex}
-              transparent
-              opacity={0.78}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-            />
-          </mesh>
-        )}
       </group>
     );
   }
@@ -1126,9 +1117,24 @@ function PlanetCutawayWorld({
     return idx;
   }, [spec.layers]);
 
+  const { camera } = useThree();
+  const prevExploded = useRef(explodedLayers);
+
+  useEffect(() => {
+    if (prevExploded.current !== explodedLayers) {
+      prevExploded.current = explodedLayers;
+      if (explodedLayers) {
+        camera.position.set(1.2, 1.85, 8.2);
+      } else {
+        camera.position.set(0, 1.35, 5.4);
+      }
+      camera.lookAt(0, 0, 0);
+    }
+  }, [explodedLayers, camera]);
+
   useFrame((_, delta) => {
     if (groupRef.current && !reducedMotion) {
-      groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.1;
+      groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.09;
     }
   });
 
@@ -1188,7 +1194,7 @@ function PlanetCutawayWorld({
         enableDamping
         dampingFactor={0.07}
         minDistance={3.2}
-        maxDistance={10}
+        maxDistance={14}
       />
     </>
   );
@@ -1197,6 +1203,27 @@ function PlanetCutawayWorld({
 // ============================================================================
 // 3. MODO CONSTELAÇÕES 3D (ESFERA CELESTE REAL J2000)
 // ============================================================================
+
+function createStarGlowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+  grad.addColorStop(0.18, "rgba(255, 255, 255, 0.85)");
+  grad.addColorStop(0.45, "rgba(220, 238, 255, 0.25)");
+  grad.addColorStop(1, "rgba(220, 238, 255, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
 
 function ConstellationsWorld({
   selectedConstellationId,
@@ -1213,7 +1240,15 @@ function ConstellationsWorld({
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera } = useThree();
+  const [hoveredStarId, setHoveredStarId] = useState<string | null>(null);
   const sphereRadius = 42;
+
+  const starGlowTex = useMemo(() => createStarGlowTexture(), []);
+  useEffect(() => {
+    return () => {
+      starGlowTex?.dispose();
+    };
+  }, [starGlowTex]);
 
   const constellationGeometries = useMemo(() => {
     return CONSTELLATIONS.map((c) => {
@@ -1242,7 +1277,6 @@ function ConstellationsWorld({
     if (!found || !controls) return;
 
     const dir = found.center.clone().normalize();
-    // Câmera recua levemente no lado oposto do centro para olhar diretamente a constelação no domo
     camera.position.copy(dir.clone().multiplyScalar(-9.5));
     controls.target.copy(dir.clone().multiplyScalar(18));
     controls.update();
@@ -1268,7 +1302,7 @@ function ConstellationsWorld({
           color="#1E2D4A"
           wireframe
           transparent
-          opacity={0.14}
+          opacity={0.12}
         />
       </mesh>
 
@@ -1281,40 +1315,72 @@ function ConstellationsWorld({
                 <Line
                   key={`${data.id}-line-${idx}`}
                   points={[pts[a], pts[b]]}
-                  color={active ? "#5CE1E6" : "#3A5A8C"}
-                  lineWidth={active ? 2.1 : 1.0}
+                  color={active ? "#F4B860" : "#3A5A8C"}
+                  lineWidth={active ? 1.8 : 0.9}
                   transparent
-                  opacity={active ? 0.95 : 0.45}
+                  opacity={active ? 0.88 : 0.36}
                 />
               ))}
 
             {data.stars.map((star, idx) => {
               const starSize = Math.max(
-                0.28,
+                0.24,
                 (3.8 - Math.min(3.5, Math.max(-1.5, star.mag))) *
-                  (active ? 0.2 : 0.13)
+                  (active ? 0.17 : 0.12)
               );
+              const isStarHovered = hoveredStarId === star.id;
               return (
                 <group key={star.id} position={pts[idx]}>
+                  {/* Brilho estelar radial suave (evita círculos chapados) */}
+                  {starGlowTex && (
+                    <sprite
+                      scale={[
+                        starSize * (isStarHovered ? 12 : active ? 9.5 : 6.5),
+                        starSize * (isStarHovered ? 12 : active ? 9.5 : 6.5),
+                        1,
+                      ]}
+                    >
+                      <spriteMaterial
+                        map={starGlowTex}
+                        color={star.colorHex}
+                        transparent
+                        opacity={isStarHovered ? 1 : active ? 0.88 : 0.55}
+                        blending={THREE.AdditiveBlending}
+                        depthWrite={false}
+                      />
+                    </sprite>
+                  )}
+
                   <mesh
                     onClick={(e) => {
                       e.stopPropagation();
                       onSelectConstellation(data.id);
                     }}
-                    onPointerOver={() => {
+                    onPointerOver={(e) => {
+                      e.stopPropagation();
+                      setHoveredStarId(star.id);
                       document.body.style.cursor = "pointer";
                     }}
-                    onPointerOut={() => {
+                    onPointerOut={(e) => {
+                      e.stopPropagation();
+                      setHoveredStarId((prev) =>
+                        prev === star.id ? null : prev
+                      );
                       document.body.style.cursor = "auto";
                     }}
                   >
-                    <sphereGeometry args={[starSize, 16, 16]} />
-                    <meshBasicMaterial color={star.colorHex} />
+                    <sphereGeometry args={[starSize * 1.15, 16, 16]} />
+                    <meshBasicMaterial color="#FFFFFF" />
                   </mesh>
-                  {active && showNames && (
-                    <Html position={[0, starSize + 0.65, 0]} center>
-                      <span className="font-mono text-[10px] whitespace-nowrap text-cosmos-text/90 drop-shadow">
-                        {star.name}
+
+                  {/* Nome da estrela aparece SOMENTE no hover (zero colisão no Cruzeiro do Sul!) */}
+                  {isStarHovered && showNames && (
+                    <Html position={[0, starSize + 1.15, 0]} center>
+                      <span className="rounded-tag border border-cosmos-accent/60 bg-cosmos-bg/92 px-2 py-0.5 font-mono text-[10px] whitespace-nowrap text-cosmos-text shadow-cosmos-nav">
+                        {star.name}{" "}
+                        <span className="text-cosmos-cyan">
+                          mag {star.mag.toFixed(1)}
+                        </span>
                       </span>
                     </Html>
                   )}
@@ -1324,7 +1390,7 @@ function ConstellationsWorld({
 
             {showNames && (
               <Html
-                position={[center.x, center.y + 2.4, center.z]}
+                position={[center.x, center.y + 3.6, center.z]}
                 center
                 style={{ pointerEvents: "auto" }}
               >
@@ -1333,8 +1399,8 @@ function ConstellationsWorld({
                   onClick={() => onSelectConstellation(data.id)}
                   className={`rounded-tag border px-2 py-0.5 font-mono text-[10px] whitespace-nowrap transition-colors ${
                     active
-                      ? "border-cosmos-cyan bg-cosmos-bg/92 text-cosmos-cyan"
-                      : "border-cosmos-border bg-cosmos-bg/70 text-cosmos-text-muted hover:border-cosmos-cyan/60 hover:text-cosmos-text"
+                      ? "border-cosmos-accent bg-cosmos-bg/92 text-cosmos-accent"
+                      : "border-cosmos-border bg-cosmos-bg/70 text-cosmos-text-muted hover:border-cosmos-accent/60 hover:text-cosmos-text"
                   }`}
                 >
                   {data.namePt}
