@@ -177,16 +177,16 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
 
   return (
     <div className="space-y-8">
-      {/* Barra editorial de controle de data e velocidade */}
+      {/* Barra translúcida de controle de data, velocidade e escala */}
       <section
         aria-label="Controles de data, velocidade e escala do Orrery"
-        className="border border-cosmos-border bg-cosmos-surface/60 p-4 sm:p-5"
+        className="cosmos-glass rounded-card p-5 sm:p-6"
       >
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           {/* Data + passos */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="font-mono text-[11px] uppercase tracking-widest text-cosmos-text-muted">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-cosmos-cyan">
                 Época UTC
               </span>
               <span
@@ -205,7 +205,7 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
               <button
                 type="button"
                 onClick={handleToday}
-                className="border border-cosmos-accent bg-cosmos-accent px-3 py-1.5 font-mono text-xs font-medium text-[#07090D] transition-colors hover:bg-cosmos-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
+                className="rounded-full bg-white px-4 py-1.5 font-mono text-xs font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.26)] transition-all hover:bg-[#f0f7ff]"
               >
                 Hoje
               </button>
@@ -220,7 +220,7 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
                 min="1800-01-01"
                 max="2050-12-31"
                 onChange={(e) => handleDateInputChange(e.target.value)}
-                className="border border-cosmos-border bg-cosmos-bg px-2.5 py-1.5 font-mono text-xs text-cosmos-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
+                className="rounded-full border border-cosmos-border bg-cosmos-bg/85 px-3.5 py-1.5 font-mono text-xs text-cosmos-text focus:border-cosmos-sky/60"
               />
 
               <div
@@ -245,7 +245,7 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
                       setSpeed("paused");
                       setDateMs((prev) => addUtcStep(prev, unit, delta));
                     }}
-                    className="border border-cosmos-border bg-cosmos-bg px-2 py-1.5 font-mono text-[11px] text-cosmos-text-muted transition-colors hover:border-cosmos-text/40 hover:text-cosmos-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
+                    className="rounded-full border border-cosmos-border bg-cosmos-bg/70 px-2.5 py-1.5 font-mono text-[11px] text-cosmos-text-muted transition-colors hover:border-cosmos-sky/50 hover:text-white"
                   >
                     {label}
                   </button>
@@ -260,7 +260,7 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
               Reprodução temporal
             </span>
             <div
-              className="flex flex-wrap gap-1.5"
+              className="inline-flex flex-wrap gap-1 rounded-full border border-cosmos-border bg-cosmos-bg/75 p-1"
               role="group"
               aria-label="Velocidade da simulação temporal"
             >
@@ -274,10 +274,10 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
                     disabled={disabled}
                     aria-pressed={active}
                     onClick={() => setSpeed(mode)}
-                    className={`border px-2.5 py-1.5 font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent ${
+                    className={`rounded-full px-3 py-1 font-mono text-xs transition-all ${
                       active
-                        ? "border-cosmos-accent text-cosmos-accent"
-                        : "border-cosmos-border text-cosmos-text-muted hover:border-cosmos-text/40 hover:text-cosmos-text"
+                        ? "bg-cosmos-deep text-cosmos-sky"
+                        : "text-cosmos-text-muted hover:text-white"
                     } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
                   >
                     {SPEED_LABELS[mode]}

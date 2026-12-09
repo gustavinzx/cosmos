@@ -113,8 +113,49 @@ export function ExoplanetsCatalog({
 
   return (
     <div className="flex flex-col gap-8">
-      {/* Barra de busca e filtros sincronizados com a URL */}
-      <div className="border-y border-cosmos-border py-5">
+      {/* Barra de busca e filtros em superfície translúcida */}
+      <div className="cosmos-glass space-y-4 rounded-card p-5">
+        {/* Pílulas rápidas de tamanho (como na referência) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => navigateWith({ size: "" })}
+            className={cn(
+              "rounded-full border px-3.5 py-1 text-xs font-medium transition-all",
+              filters.size === ""
+                ? "border-white bg-white font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.24)]"
+                : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-cyan/45 hover:text-white"
+            )}
+          >
+            Todos
+          </button>
+          {(
+            [
+              ["terrestre", "Terrestres"],
+              ["super-terra", "Super-Terras"],
+              ["netuniano", "Netunianos"],
+              ["gigante-gasoso", "Gigantes"],
+            ] as const
+          ).map(([key, label]) => {
+            const active = filters.size === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => navigateWith({ size: active ? "" : key })}
+                className={cn(
+                  "rounded-full border px-3.5 py-1 text-xs font-medium transition-all",
+                  active
+                    ? "border-white bg-white font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.24)]"
+                    : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-cyan/45 hover:text-white"
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
         <form
           onSubmit={handleSearchSubmit}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12"
@@ -295,10 +336,10 @@ export function ExoplanetsCatalog({
                   aria-pressed={active}
                   onClick={() => handleSort(opt.key)}
                   className={cn(
-                    "rounded-control border px-2.5 py-1 font-mono text-[11px] transition-colors",
+                    "rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
                     active
-                      ? "border-cosmos-accent bg-cosmos-accent/12 text-cosmos-text"
-                      : "border-cosmos-border bg-cosmos-surface text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
+                      ? "border-cosmos-sky/60 bg-cosmos-deep/85 text-cosmos-sky"
+                      : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                   )}
                 >
                   {opt.label}
@@ -324,10 +365,10 @@ export function ExoplanetsCatalog({
         </div>
       ) : (
         <>
-          {/* Tabela editorial em desktop (md+) */}
+          {/* Tabela editorial em superfície translúcida (md+) */}
           <div
             className={cn(
-              "hidden overflow-x-auto transition-opacity md:block",
+              "cosmos-glass hidden overflow-x-auto rounded-card p-5 transition-opacity md:block",
               isPending && "opacity-60"
             )}
           >

@@ -35,30 +35,30 @@ export default function GalaxiesPage() {
         </div>
 
         {/* Tabela editorial das 12 galáxias */}
-        <div className="mt-12 overflow-x-auto border-t border-cosmos-border">
+        <div className="cosmos-glass mt-10 overflow-x-auto rounded-card">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">
               Catálogo das 12 galáxias curadas com tipo morfológico, distância
               em milhões de anos-luz, diâmetro, constelação e link para ficha.
             </caption>
             <thead>
-              <tr className="border-b border-cosmos-border font-mono text-[11px] text-cosmos-text-subtle">
-                <th scope="col" className="py-3 pr-4 font-normal">
+              <tr className="border-b border-cosmos-border bg-cosmos-bg/45 font-mono text-[11px] text-cosmos-text-subtle">
+                <th scope="col" className="px-5 py-3.5 font-normal">
                   GALÁXIA
                 </th>
-                <th scope="col" className="py-3 pr-4 font-normal">
+                <th scope="col" className="px-4 py-3.5 font-normal">
                   MORFOLOGIA
                 </th>
-                <th scope="col" className="py-3 pr-4 text-right font-normal">
+                <th scope="col" className="px-4 py-3.5 text-right font-normal">
                   DISTÂNCIA
                 </th>
-                <th scope="col" className="py-3 pr-4 text-right font-normal">
+                <th scope="col" className="px-4 py-3.5 text-right font-normal">
                   DIÂMETRO
                 </th>
-                <th scope="col" className="py-3 pr-4 font-normal">
+                <th scope="col" className="px-4 py-3.5 font-normal">
                   CONSTELAÇÃO
                 </th>
-                <th scope="col" className="py-3 text-right font-normal">
+                <th scope="col" className="px-5 py-3.5 text-right font-normal">
                   FICHA
                 </th>
               </tr>
@@ -72,10 +72,10 @@ export default function GalaxiesPage() {
                     key={galaxy.id}
                     className="transition-colors hover:bg-cosmos-surface/65"
                   >
-                    <td className="py-3.5 pr-4">
+                    <td className="px-5 py-3.5">
                       <Link
                         href={`/universo/galaxias/${galaxy.slug}`}
-                        className="font-medium text-cosmos-text underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
+                        className="font-medium text-cosmos-text underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-sky"
                       >
                         {galaxy.namePt}
                       </Link>
@@ -85,24 +85,24 @@ export default function GalaxiesPage() {
                           : "Além do Grupo Local"}
                       </span>
                     </td>
-                    <td className="py-3.5 pr-4 text-xs text-cosmos-text-muted">
+                    <td className="px-4 py-3.5 text-xs text-cosmos-text-muted">
                       {meta.morphologicalType}
                     </td>
-                    <td className="py-3.5 pr-4 text-right font-mono text-xs whitespace-nowrap text-cosmos-text">
+                    <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap text-cosmos-text">
                       {meta.distanceMly === 0
                         ? "0 (nossa)"
                         : `${formatNumberPtBr(meta.distanceMly, meta.distanceMly < 1 ? 2 : 1)} M al`}
                     </td>
-                    <td className="py-3.5 pr-4 text-right font-mono text-xs whitespace-nowrap text-cosmos-text-muted">
+                    <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap text-cosmos-text-muted">
                       {meta.diameterLy}
                     </td>
-                    <td className="py-3.5 pr-4 text-xs text-cosmos-text-muted">
+                    <td className="px-4 py-3.5 text-xs text-cosmos-text-muted">
                       {meta.constellation}
                     </td>
-                    <td className="py-3.5 text-right font-mono text-xs whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-right font-mono text-xs whitespace-nowrap">
                       <Link
                         href={`/universo/galaxias/${galaxy.slug}`}
-                        className="text-cosmos-text-muted hover:text-cosmos-accent"
+                        className="text-cosmos-sky hover:text-cosmos-cyan"
                       >
                         Abrir →
                       </Link>
@@ -117,7 +117,7 @@ export default function GalaxiesPage() {
         {/* Nota científica global: E os planetas fora da Via Láctea? */}
         <section
           aria-labelledby="extragalactic-planets-heading"
-          className="mt-14 grid grid-cols-1 gap-6 border-t border-cosmos-border pt-8 lg:grid-cols-12"
+          className="cosmos-glass mt-10 grid grid-cols-1 gap-6 rounded-card p-6 sm:p-8 lg:grid-cols-12"
         >
           <div className="lg:col-span-4">
             <p className="font-mono text-xs text-cosmos-accent">

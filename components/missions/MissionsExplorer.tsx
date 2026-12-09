@@ -57,17 +57,17 @@ export function MissionsExplorer({
   if (!activeMission || !meta) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-      {/* Coluna esquerda: índice editorial das missões */}
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      {/* Coluna esquerda: catálogo translúcido das missões */}
       <aside
         aria-label="Lista de missões com modelos 3D"
-        className="space-y-2 lg:col-span-4"
+        className="cosmos-glass h-fit space-y-3 rounded-card p-5 lg:col-span-4"
       >
-        <p className="border-b border-cosmos-border pb-2 font-mono text-[11px] uppercase tracking-widest text-cosmos-text-muted">
+        <p className="border-b border-cosmos-border pb-2.5 font-mono text-[11px] uppercase tracking-widest text-cosmos-cyan">
           Catálogo ({missions.length} modelos GLB ≤ 2 MB)
         </p>
 
-        <div className="divide-y divide-cosmos-border/70 border-b border-cosmos-border">
+        <div className="space-y-1.5">
           {missions.map((mission) => {
             const mMeta = mission.missionMeta;
             const active = mission.slug === activeMission.slug;
@@ -77,14 +77,14 @@ export function MissionsExplorer({
                 type="button"
                 aria-current={active ? "true" : undefined}
                 onClick={() => setSelectedSlug(mission.slug)}
-                className={`flex w-full items-start justify-between gap-3 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent ${
+                className={`flex w-full items-start justify-between gap-3 rounded-control border p-3 text-left transition-all ${
                   active
-                    ? "border-l-2 border-cosmos-accent pl-3 text-cosmos-text"
-                    : "pl-0 text-cosmos-text-muted hover:text-cosmos-text"
+                    ? "border-cosmos-sky/55 bg-cosmos-deep/80 text-white"
+                    : "border-transparent bg-cosmos-bg/45 text-cosmos-text-muted hover:border-cosmos-border hover:text-cosmos-text"
                 }`}
               >
-                <div className="space-y-1">
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-cosmos-text-muted">
+                <div className="space-y-0.5">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan/85">
                     {mMeta?.agency}
                   </span>
                   <span className="block text-sm font-medium text-cosmos-text">
@@ -95,7 +95,7 @@ export function MissionsExplorer({
                   </span>
                 </div>
                 {mMeta ? (
-                  <span className="shrink-0 font-mono text-[11px] text-cosmos-text-muted">
+                  <span className="shrink-0 font-mono text-[11px] text-cosmos-text-subtle">
                     {formatSize(mMeta.modelSizeKb)}
                   </span>
                 ) : null}
@@ -104,26 +104,25 @@ export function MissionsExplorer({
           })}
         </div>
 
-        <p className="pt-2 font-mono text-[11px] leading-relaxed text-cosmos-text-muted">
-          Os arquivos GLB só são baixados quando você clica em &ldquo;Abrir
-          modelo 3D&rdquo;, preservando banda e desempenho. Todos os modelos são
-          do acervo oficial{" "}
+        <p className="border-t border-cosmos-border pt-3 font-mono text-[11px] leading-relaxed text-cosmos-text-subtle">
+          Os arquivos GLB são baixados sob demanda ao clicar em &ldquo;Abrir
+          modelo 3D&rdquo;. Acervo oficial{" "}
           <a
             href="https://science.nasa.gov/3d-resources/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-cosmos-text underline decoration-cosmos-border underline-offset-4 hover:text-cosmos-accent"
+            className="text-cosmos-sky underline decoration-cosmos-border underline-offset-4 hover:text-cosmos-cyan"
           >
-            NASA Science 3D Resources
+            NASA Science 3D Resources ↗
           </a>
           .
         </p>
       </aside>
 
-      {/* Coluna direita: visualizador sob demanda + ficha verificada */}
+      {/* Coluna direita: visualizador sob demanda + ficha verificada em superfície translúcida */}
       <section
         aria-labelledby="active-mission-title"
-        className="space-y-8 lg:col-span-8"
+        className="cosmos-glass space-y-6 rounded-card p-6 sm:p-8 lg:col-span-8"
       >
         <div className="space-y-3 border-b border-cosmos-border pb-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-cosmos-text-muted">

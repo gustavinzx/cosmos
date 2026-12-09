@@ -170,7 +170,7 @@ export default async function UniverseObjectPage({
             {/* Fatos verificados com fonte e nível */}
             <section
               aria-labelledby="facts-heading"
-              className="border-t border-cosmos-border pt-8"
+              className="cosmos-glass rounded-card p-6"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
@@ -217,12 +217,12 @@ export default async function UniverseObjectPage({
           </div>
 
           {/* Coluna direita: tabela de dados-chave, satélites/relacionados e espaço do quiz rápido */}
-          <div className="flex flex-col gap-8 lg:col-span-5 lg:pt-12">
+          <div className="flex flex-col gap-6 lg:col-span-5 lg:pt-12">
             {/* Tabela de dados-chave em mono */}
-            <div>
+            <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] text-cosmos-text-subtle">
-                  DADOS-CHAVE
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+                  Dados-chave
                 </p>
                 <span className="font-mono text-[11px] text-cosmos-text-subtle">
                   Referência NASA / JPL

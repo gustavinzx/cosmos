@@ -25,12 +25,12 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Início", href: "/" },
-  { label: "Explorar 3D", href: "/explorar" },
-  { label: "Hoje no espaço", href: "/hoje" },
+  { label: "Planetas", href: "/" },
+  { label: "Hoje no Espaço", href: "/hoje" },
   { label: "Universo", href: "/universo" },
   { label: "Exoplanetas", href: "/exoplanetas" },
   { label: "Quiz 3D", href: "/quiz" },
+  { label: "Sobre", href: "/sobre" },
 ];
 
 export interface NavbarProps {
@@ -128,60 +128,72 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-colors duration-200",
           scrolled || pathname !== "/"
-            ? "bg-cosmos-bg/82 backdrop-blur-md"
-            : "bg-gradient-to-b from-cosmos-bg/75 to-transparent"
+            ? "bg-[#071020]/88 backdrop-blur-xl shadow-cosmos-nav"
+            : "bg-transparent"
         )}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between border-b border-cosmos-border/90 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
-          {/* Marca geométrica + COSMOS em Unbounded + OBS · NASA */}
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between border-b border-white/12 px-4 sm:h-[4.75rem] sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="flex items-center rounded-control py-1 text-cosmos-text transition-colors hover:text-white"
+            className="flex items-center rounded-control py-1 text-cosmos-text transition-opacity hover:opacity-90"
             aria-label="Cosmos — Ir para o início"
           >
-            <CosmosLogo size={24} customSrc={customLogoSrc} showSubtitle />
+            <CosmosLogo size={22} customSrc={customLogoSrc} />
           </Link>
 
-          {/* Navegação desktop em Martian Mono com sublinhado solar no item ativo */}
-          <nav aria-label="Navegação principal" className="hidden md:block">
-            <ul className="flex items-center gap-7">
-              {NAV_ITEMS.map((item) => {
-                const active = isActiveRoute(item.href);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "relative inline-flex items-center py-2 font-mono text-[12px] tracking-[0.015em] transition-colors duration-150",
-                        active
-                          ? "text-cosmos-text"
-                          : "text-cosmos-text-muted hover:text-cosmos-text"
-                      )}
-                    >
-                      {item.label}
-                      {active &&
-                        (prefersReducedMotion ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 -bottom-[1px] h-[1.5px] bg-cosmos-accent"
-                          />
-                        ) : (
-                          <motion.span
-                            layoutId="cosmos-nav-active-line"
-                            aria-hidden="true"
-                            transition={COSMOS_LINE_TRANSITION}
-                            className="absolute inset-x-0 -bottom-[1px] h-[1.5px] bg-cosmos-accent"
-                          />
-                        ))}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+          <div className="hidden items-center gap-7 md:flex lg:gap-8">
+            <nav aria-label="Navegação principal">
+              <ul className="flex items-center gap-5 lg:gap-7">
+                {NAV_ITEMS.map((item) => {
+                  const active = isActiveRoute(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative inline-flex h-[4.75rem] items-center text-[13px] font-normal tracking-[0.02em] transition-colors duration-150",
+                          active
+                            ? "text-white"
+                            : "text-cosmos-text-muted hover:text-white"
+                        )}
+                      >
+                        {item.label}
+                        {active &&
+                          (prefersReducedMotion ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-cosmos-cyan"
+                            />
+                          ) : (
+                            <motion.span
+                              layoutId="cosmos-nav-active-line"
+                              aria-hidden="true"
+                              transition={COSMOS_LINE_TRANSITION}
+                              className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-cosmos-cyan"
+                            />
+                          ))}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
 
-          {/* Botão menu mobile (ícone funcional) */}
+            <Link
+              href="/explorar"
+              aria-current={isActiveRoute("/explorar") ? "page" : undefined}
+              className={cn(
+                "inline-flex h-9 items-center justify-center rounded-full px-5 text-xs font-semibold tracking-[0.04em] transition-all duration-200",
+                isActiveRoute("/explorar")
+                  ? "bg-cosmos-cyan text-[#071020] shadow-[0_0_24px_rgba(56,217,245,0.45)]"
+                  : "bg-white text-[#071020] shadow-[0_0_22px_rgba(255,255,255,0.22)] hover:bg-[#eef6ff] hover:shadow-[0_0_30px_rgba(255,255,255,0.38)]"
+              )}
+            >
+              Explorar 3D
+            </Link>
+          </div>
+
           <button
             ref={menuButtonRef}
             type="button"
@@ -193,7 +205,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 ? "Fechar menu de navegação"
                 : "Abrir menu de navegação"
             }
-            className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-cosmos-border bg-cosmos-surface text-cosmos-text transition-colors hover:border-cosmos-border-strong hover:bg-cosmos-elevated md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface/80 text-cosmos-text transition-colors hover:border-cosmos-sky/40 hover:bg-cosmos-elevated md:hidden"
           >
             <svg
               className="h-4 w-4"
@@ -201,7 +213,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
               fill="none"
               stroke="currentColor"
               strokeWidth="1.75"
-              strokeLinecap="square"
+              strokeLinecap="round"
               aria-hidden="true"
             >
               <path d="M4 7h16" />
@@ -212,7 +224,6 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
         </div>
       </motion.header>
 
-      {/* Drawer mobile acessível */}
       <AnimatePresence>
         {drawerOpen && (
           <div className="fixed inset-0 z-50 md:hidden">
@@ -222,7 +233,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
               animate="visible"
               exit={prefersReducedMotion ? undefined : "exit"}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 bg-cosmos-bg/85 backdrop-blur-xs"
+              className="fixed inset-0 bg-cosmos-bg/85 backdrop-blur-sm"
               aria-hidden="true"
             />
 
@@ -235,7 +246,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
               initial={prefersReducedMotion ? false : "hidden"}
               animate="visible"
               exit={prefersReducedMotion ? undefined : "exit"}
-              className="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col border-l border-cosmos-border bg-cosmos-surface p-5"
+              className="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col border-l border-cosmos-border bg-cosmos-surface/95 p-5 backdrop-blur-xl"
             >
               <div className="flex items-center justify-between border-b border-cosmos-border pb-4">
                 <Link
@@ -251,7 +262,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Fechar menu de navegação"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-cosmos-border bg-cosmos-bg text-cosmos-text transition-colors hover:border-cosmos-border-strong hover:bg-cosmos-elevated"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-bg text-cosmos-text transition-colors hover:border-cosmos-sky/40"
                 >
                   <svg
                     className="h-4 w-4"
@@ -259,7 +270,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.75"
-                    strokeLinecap="square"
+                    strokeLinecap="round"
                     aria-hidden="true"
                   >
                     <path d="M6 6l12 12" />
@@ -269,8 +280,11 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
               </div>
 
               <nav aria-label="Navegação mobile" className="mt-6 flex-1">
-                <ul className="divide-y divide-cosmos-border/70">
-                  {NAV_ITEMS.map((item) => {
+                <ul className="flex flex-col gap-1">
+                  {[
+                    ...NAV_ITEMS,
+                    { label: "Explorar 3D", href: "/explorar" },
+                  ].map((item) => {
                     const active = isActiveRoute(item.href);
                     return (
                       <li key={item.href}>
@@ -279,13 +293,19 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                           onClick={() => setDrawerOpen(false)}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "block border-l-2 py-3.5 pl-3.5 text-base transition-colors",
+                            "flex items-center justify-between rounded-control px-3.5 py-3 text-sm font-medium transition-colors",
                             active
-                              ? "border-cosmos-accent font-medium text-cosmos-text"
-                              : "border-transparent text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
+                              ? "bg-cosmos-deep/75 text-cosmos-sky"
+                              : "text-cosmos-text-muted hover:bg-white/[0.04] hover:text-cosmos-text"
                           )}
                         >
-                          {item.label}
+                          <span>{item.label}</span>
+                          {active && (
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full bg-cosmos-cyan"
+                            />
+                          )}
                         </Link>
                       </li>
                     );
@@ -294,7 +314,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
               </nav>
 
               <p className="border-t border-cosmos-border pt-4 font-mono text-[11px] leading-relaxed text-cosmos-text-subtle">
-                Observatório educativo com dados abertos da NASA.
+                Observatório espacial interativo com dados abertos da NASA.
               </p>
             </motion.div>
           </div>

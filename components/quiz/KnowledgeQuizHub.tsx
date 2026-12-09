@@ -82,6 +82,7 @@ export function KnowledgeQuizHub({
   supabaseEnabled,
   authCallbackError = false,
 }: KnowledgeQuizHubProps) {
+  const [hasStarted, setHasStarted] = useState(false);
   const [activeMode, setActiveMode] = useState<QuizHubMode>("exoplanetas");
   const [difficulty, setDifficulty] = useState<FactDifficulty | "all">("all");
 
@@ -148,16 +149,26 @@ export function KnowledgeQuizHub({
     []
   );
 
-  function handleSelectMode(nextMode: QuizHubMode) {
+  function handleSelectMode(nextMode: QuizHubMode, autoStart = false) {
     setActiveMode(nextMode);
-    if (nextMode !== "exoplanetas") {
+    if (autoStart) {
+      setHasStarted(true);
+    }
+    if (nextMode !== "exoplanetas" && (hasStarted || autoStart)) {
       void loadKnowledgeRound(nextMode, difficulty);
+    }
+  }
+
+  function handleStartChallenge() {
+    setHasStarted(true);
+    if (activeMode !== "exoplanetas") {
+      void loadKnowledgeRound(activeMode, difficulty);
     }
   }
 
   function handleSelectDifficulty(nextDiff: FactDifficulty | "all") {
     setDifficulty(nextDiff);
-    if (activeMode !== "exoplanetas") {
+    if (activeMode !== "exoplanetas" && hasStarted) {
       void loadKnowledgeRound(activeMode, nextDiff);
     }
   }
@@ -248,45 +259,238 @@ export function KnowledgeQuizHub({
     selectedOpt !== null && qIndex < answers.length ? answers[qIndex] : null;
   const correctTotal = answers.filter((a) => a.isCorrect).length;
 
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Seletor de modo compacto (4 modos: Exoplanetas, Sistema Solar, Galáxias, Misto) */}
-      <div className="flex flex-col gap-3 border-b border-cosmos-border pb-3.5">
-        <div
-          role="tablist"
-          aria-label="Modos do quiz"
-          className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {MODE_TABS.map((tab) => {
-            const active = activeMode === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleSelectMode(tab.id)}
-                className={cn(
-                  "rounded-control border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
-                  active
-                    ? "border-cosmos-accent bg-cosmos-accent/12 text-cosmos-text"
-                    : "border-cosmos-border bg-cosmos-surface text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
+  const userLevel = getQuizLevel(user?.pontosTotais ?? 0);
+
+  if (!hasStarted) {
+    const activeTabMeta =
+      MODE_TABS.find((t) => t.id === activeMode) ?? MODE_TABS[0];
+
+    return (
+      <div className="flex flex-col gap-8">
+        {/* Tela inicial fiel ao painel 9 da referência ("Pronto para o desafio?") */}
+        <div className="cosmos-glass overflow-hidden rounded-card">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Lado esquerdo: imagem espacial NASA com enquadramento cinematográfico */}
+            <div className="relative min-h-[240px] overflow-hidden bg-cosmos-bg lg:col-span-5 lg:min-h-[360px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://images-assets.nasa.gov/image/PIA21422/PIA21422~medium.jpg"
+                alt="Representação científica da NASA do sistema planetário TRAPPIST-1"
+                className="h-full w-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050912]/90 via-[#050912]/30 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-[#080f1c]/20 lg:to-[#0d1727]"
+              />
+              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
+                <span className="rounded-full border border-cosmos-sky/35 bg-cosmos-bg/75 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-cosmos-sky backdrop-blur-md">
+                  Modo 3D &amp; Base Verificada
+                </span>
+                <span className="font-mono text-[10px] text-cosmos-text-subtle">
+                  NASA / JPL
+                </span>
+              </div>
+            </div>
+
+            {/* Lado direito: chamada principal, categorias e botão de iniciar */}
+            <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-7">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-cosmos-cyan">
+                  Desafio Científico Interativo
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-4xl">
+                  Pronto para o desafio?
+                </h2>
+                <p className="mt-3 max-w-xl text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
+                  Avalie exoplanetas em 3D ou responda perguntas geradas a
+                  partir da nossa base verificada da NASA, JPL e ESA. Cada
+                  rodada tem 10 desafios e pontuação recalculada no servidor.
+                </p>
+              </div>
+
+              {/* Seleção de categoria antes de iniciar */}
+              <div className="space-y-3">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-text-subtle">
+                  Escolha a categoria
+                </p>
+                <div
+                  role="tablist"
+                  aria-label="Categorias do quiz"
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                >
+                  {MODE_TABS.map((tab) => {
+                    const active = activeMode === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => handleSelectMode(tab.id, false)}
+                        className={cn(
+                          "rounded-control border px-3.5 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky",
+                          active
+                            ? "border-cosmos-sky/60 bg-cosmos-primary/15 text-cosmos-text"
+                            : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
+                        )}
+                      >
+                        <span className="block text-sm font-medium">
+                          {tab.label}
+                        </span>
+                        <span className="mt-0.5 block font-mono text-[11px] text-cosmos-text-subtle">
+                          {tab.subtitle}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeMode !== "exoplanetas" && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-cosmos-text-subtle">
+                      Nível:
+                    </span>
+                    {DIFFICULTY_TABS.map((d) => {
+                      const active = difficulty === d.value;
+                      return (
+                        <button
+                          key={String(d.value)}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => handleSelectDifficulty(d.value)}
+                          className={cn(
+                            "rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
+                            active
+                              ? "border-cosmos-sky/60 bg-cosmos-primary/18 text-cosmos-text"
+                              : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong"
+                          )}
+                        >
+                          {d.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
-              >
-                <span className="block font-mono text-xs font-medium">
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  onClick={handleStartChallenge}
+                >
+                  Iniciar desafio · {activeTabMeta.label} →
+                </Button>
+                <span className="font-mono text-xs text-cosmos-text-subtle">
+                  {user?.isAuthenticated
+                    ? `Conectado como ${user.nickname} · ${formatNumberPtBr(user.pontosTotais)} pts`
+                    : "Jogue sem cadastro ou entre para o ranking"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Rodapé estatístico do card inicial (fiel à barra inferior do painel 9) */}
+          <div className="grid grid-cols-1 divide-y divide-cosmos-border border-t border-cosmos-border bg-cosmos-bg/45 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="px-6 py-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+                4 Categorias
+              </p>
+              <p className="mt-1 text-xs text-cosmos-text-muted">
+                Exoplanetas 3D, Sistema Solar, Galáxias e modo Misto.
+              </p>
+            </div>
+            <div className="px-6 py-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-cyan">
+                100+ Perguntas verificadas
+              </p>
+              <p className="mt-1 text-xs text-cosmos-text-muted">
+                Todas com explicação educativa e link para fonte NASA / JPL.
+              </p>
+            </div>
+            <div className="px-6 py-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-accent">
+                Ranking Global · Nível {userLevel}
+              </p>
+              <p className="mt-1 text-xs text-cosmos-text-muted">
+                {leaderboard.length > 0
+                  ? `${leaderboard.length} exploradores no ranking validado.`
+                  : "Complete uma rodada para inaugurar o ranking."}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Conta e Ranking público logo abaixo */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <QuizAuthPanel
+              supabaseEnabled={supabaseEnabled}
+              user={user}
+              hasPendingGuestResult={false}
+              onProfileUpdated={(nick) => {
+                setUser((prev) => (prev ? { ...prev, nickname: nick } : prev));
+                void refreshLeaderboard();
+              }}
+              onSignedOut={() => setUser(null)}
+            />
+          </div>
+          <div className="lg:col-span-6">
+            <QuizLeaderboard
+              entries={leaderboard}
+              currentNickname={user?.nickname}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Barra compacta de troca de categoria durante o desafio */}
+      <div className="cosmos-glass flex flex-col gap-3 rounded-card p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Modos do quiz"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {MODE_TABS.map((tab) => {
+              const active = activeMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleSelectMode(tab.id, true)}
+                  className={cn(
+                    "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky",
+                    active
+                      ? "border-cosmos-sky/60 bg-cosmos-primary/20 text-cosmos-text"
+                      : "border-transparent bg-transparent text-cosmos-text-muted hover:border-cosmos-border hover:bg-cosmos-surface/60 hover:text-cosmos-text"
+                  )}
+                >
                   {tab.label}
-                </span>
-                <span className="mt-0.5 block text-xs text-cosmos-text-subtle">
-                  {tab.subtitle}
-                </span>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setHasStarted(false)}
+            className="rounded-full border border-cosmos-border px-3 py-1 font-mono text-[11px] text-cosmos-text-muted transition-colors hover:border-cosmos-border-strong hover:text-cosmos-text"
+          >
+            ← Visão geral
+          </button>
         </div>
 
         {/* Filtro de dificuldade para os modos gerados da base de conhecimento */}
         {activeMode !== "exoplanetas" && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 border-t border-cosmos-border/70 pt-2.5">
             <span className="font-mono text-[11px] text-cosmos-text-subtle">
               DIFICULDADE:
             </span>
@@ -299,10 +503,10 @@ export function KnowledgeQuizHub({
                   aria-pressed={active}
                   onClick={() => handleSelectDifficulty(d.value)}
                   className={cn(
-                    "rounded-control border px-2.5 py-1 font-mono text-[11px] transition-colors",
+                    "rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
                     active
-                      ? "border-cosmos-accent bg-cosmos-accent/12 text-cosmos-text"
-                      : "border-cosmos-border bg-cosmos-surface text-cosmos-text-muted hover:border-cosmos-border-strong"
+                      ? "border-cosmos-sky/60 bg-cosmos-primary/18 text-cosmos-text"
+                      : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong"
                   )}
                 >
                   {d.label}
@@ -324,24 +528,24 @@ export function KnowledgeQuizHub({
         />
       ) : (
         /* Modos 2–4: Quizzes gerados a partir da base verificada (Sistema Solar / Galáxias / Misto) */
-        <div className="flex flex-col gap-10">
-          <div className="grid grid-cols-2 divide-y divide-cosmos-border border-y border-cosmos-border font-mono sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="py-3.5 pr-4">
-              <p className="text-[11px] text-cosmos-text-subtle">PROGRESSO</p>
-              <p className="mt-1 text-lg text-cosmos-text">
+        <div className="flex flex-col gap-6">
+          <div className="cosmos-glass grid grid-cols-2 divide-y divide-cosmos-border rounded-card font-mono sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="p-4">
+              <p className="text-[10px] text-cosmos-text-subtle">PROGRESSO</p>
+              <p className="mt-1 text-lg text-cosmos-cyan">
                 {finished
                   ? `${questions.length}/${questions.length}`
                   : `${String(qIndex + 1).padStart(2, "0")}/${questions.length || 10}`}
               </p>
             </div>
-            <div className="py-3.5 sm:px-4">
-              <p className="text-[11px] text-cosmos-text-subtle">PONTOS</p>
+            <div className="p-4">
+              <p className="text-[10px] text-cosmos-text-subtle">PONTOS</p>
               <p className="mt-1 text-lg text-cosmos-accent">
                 {formatNumberPtBr(score)}
               </p>
             </div>
-            <div className="py-3.5 pr-4 sm:px-4">
-              <p className="text-[11px] text-cosmos-text-subtle">SEQUÊNCIA</p>
+            <div className="p-4">
+              <p className="text-[10px] text-cosmos-text-subtle">SEQUÊNCIA</p>
               <p className="mt-1 text-lg text-cosmos-text">
                 {streak}{" "}
                 <span className="text-xs text-cosmos-text-subtle">
@@ -349,8 +553,8 @@ export function KnowledgeQuizHub({
                 </span>
               </p>
             </div>
-            <div className="py-3.5 sm:pl-4">
-              <p className="text-[11px] text-cosmos-text-subtle">NÍVEL</p>
+            <div className="p-4">
+              <p className="text-[10px] text-cosmos-text-subtle">NÍVEL</p>
               <p className="mt-1 text-lg text-cosmos-text">
                 {getQuizLevel((user?.pontosTotais ?? 0) + score)}
               </p>
@@ -358,17 +562,29 @@ export function KnowledgeQuizHub({
           </div>
 
           {loadingQuestions ? (
-            <p className="font-mono text-xs text-cosmos-text-subtle">
-              Gerando 10 perguntas verificadas a partir da base de
-              conhecimento...
-            </p>
-          ) : !finished && currentQuestion ? (
-            <div className="max-w-3xl">
-              <p className="font-mono text-xs text-cosmos-text-subtle">
-                PERGUNTA {String(qIndex + 1).padStart(2, "0")} DE{" "}
-                {questions.length} · NÍVEL {currentQuestion.difficulty}
+            <div className="cosmos-glass rounded-card p-6">
+              <p className="font-mono text-xs text-cosmos-sky">
+                Gerando 10 perguntas verificadas a partir da base de
+                conhecimento...
               </p>
-              <h2 className="mt-2 text-xl leading-snug font-semibold tracking-[-0.02em] text-cosmos-text sm:text-2xl">
+            </div>
+          ) : !finished && currentQuestion ? (
+            <div className="cosmos-glass max-w-3xl rounded-card p-6 sm:p-8">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-mono text-xs text-cosmos-cyan">
+                  PERGUNTA {String(qIndex + 1).padStart(2, "0")} DE{" "}
+                  {questions.length} · NÍVEL {currentQuestion.difficulty}
+                </p>
+                <div className="h-1.5 w-28 overflow-hidden rounded-full bg-cosmos-border">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cosmos-primary to-cosmos-cyan transition-all"
+                    style={{
+                      width: `${Math.round(((qIndex + 1) / Math.max(questions.length, 1)) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+              <h2 className="mt-3 text-xl leading-snug font-semibold tracking-[-0.02em] text-cosmos-text sm:text-2xl">
                 {currentQuestion.prompt}
               </h2>
 
@@ -377,20 +593,20 @@ export function KnowledgeQuizHub({
                   const isSelected = selectedOpt === opt;
                   const isCorrect = opt === currentQuestion.correctOption;
                   let style =
-                    "border-cosmos-border bg-cosmos-surface text-cosmos-text hover:border-cosmos-border-strong";
+                    "border-cosmos-border bg-cosmos-bg/55 text-cosmos-text hover:border-cosmos-sky/50 hover:bg-cosmos-surface/80";
                   if (selectedOpt !== null) {
                     if (isSelected && isCorrect) {
                       style =
-                        "border-cosmos-success bg-cosmos-success/10 text-cosmos-text";
+                        "border-cosmos-success bg-cosmos-success/12 text-cosmos-text";
                     } else if (isSelected && !isCorrect) {
                       style =
-                        "border-cosmos-danger bg-cosmos-danger/10 text-cosmos-text";
+                        "border-cosmos-danger bg-cosmos-danger/12 text-cosmos-text";
                     } else if (isCorrect) {
                       style =
                         "border-cosmos-success/80 bg-cosmos-surface text-cosmos-text";
                     } else {
                       style =
-                        "border-cosmos-border/60 bg-cosmos-bg text-cosmos-text-subtle";
+                        "border-cosmos-border/60 bg-cosmos-bg/40 text-cosmos-text-subtle";
                     }
                   }
 
@@ -402,12 +618,12 @@ export function KnowledgeQuizHub({
                       aria-pressed={isSelected}
                       onClick={() => handleAnswer(opt)}
                       className={cn(
-                        "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-3.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
+                        "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-3.5 text-left text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky",
                         style
                       )}
                     >
                       <span>
-                        <span className="mr-3 font-mono text-xs text-cosmos-text-subtle">
+                        <span className="mr-3 font-mono text-xs text-cosmos-sky">
                           [{idx + 1}]
                         </span>
                         {opt}
@@ -421,7 +637,7 @@ export function KnowledgeQuizHub({
                 <div
                   aria-live="polite"
                   className={cn(
-                    "mt-6 flex flex-col gap-2.5 border-l-2 py-2 pl-4",
+                    "mt-6 flex flex-col gap-2.5 rounded-control border-l-2 bg-cosmos-bg/55 py-3 pr-4 pl-4",
                     currentAnswer.isCorrect
                       ? "border-cosmos-success"
                       : "border-cosmos-danger"
@@ -448,14 +664,14 @@ export function KnowledgeQuizHub({
                         href={currentQuestion.source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
+                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-sky"
                       >
                         {currentQuestion.source.name}
                       </a>
                     </span>
                     <Link
                       href={currentQuestion.objectHref}
-                      className="text-cosmos-text-muted underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
+                      className="text-cosmos-sky underline decoration-cosmos-sky/40 underline-offset-2 hover:text-cosmos-cyan"
                     >
                       Ver ficha de {currentQuestion.objectName} →
                     </Link>
@@ -475,12 +691,12 @@ export function KnowledgeQuizHub({
               )}
             </div>
           ) : finished ? (
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-3 border-l-2 border-cosmos-accent py-1 pl-4">
-                <p className="font-mono text-xs text-cosmos-accent">
-                  RODADA CONCLUÍDA · {activeMode.toUpperCase()}
+            <div className="cosmos-glass flex flex-col gap-6 rounded-card p-6 sm:p-8">
+              <div className="flex flex-col gap-3 border-l-2 border-cosmos-sky py-1 pl-4">
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-cosmos-cyan">
+                  Rodada concluída · {activeMode}
                 </p>
-                <h2 className="text-2xl font-semibold text-cosmos-text">
+                <h2 className="text-2xl font-semibold text-cosmos-text sm:text-3xl">
                   {correctTotal} de {answers.length} acertos ·{" "}
                   {formatNumberPtBr(score)} pontos
                 </h2>
@@ -499,10 +715,10 @@ export function KnowledgeQuizHub({
                     {saveError}
                   </p>
                 )}
-                <div>
+                <div className="pt-1">
                   <Button
                     variant="primary"
-                    size="sm"
+                    size="md"
                     onClick={() =>
                       void loadKnowledgeRound(activeMode, difficulty)
                     }
@@ -530,7 +746,7 @@ export function KnowledgeQuizHub({
                       </span>
                       <Link
                         href={item.question.objectHref}
-                        className="text-cosmos-text-muted underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
+                        className="text-cosmos-sky underline decoration-cosmos-sky/40 underline-offset-2 hover:text-cosmos-cyan"
                       >
                         Ficha: {item.question.objectName} →
                       </Link>
@@ -544,7 +760,7 @@ export function KnowledgeQuizHub({
                         href={item.question.source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
+                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-sky"
                       >
                         {item.question.source.name}
                       </a>
@@ -555,7 +771,7 @@ export function KnowledgeQuizHub({
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <QuizAuthPanel
                 supabaseEnabled={supabaseEnabled}

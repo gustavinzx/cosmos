@@ -77,83 +77,77 @@ export function ApodSection({
     <Container
       as="section"
       aria-labelledby="apod-heading"
-      className="border-t border-cosmos-border py-12 sm:py-16"
+      className="py-6 sm:py-8"
     >
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Coluna esquerda: contexto e seletor de data */}
-        <div className="flex flex-col gap-5 lg:col-span-4">
+      {/* Destaque principal de revista científica (fiel ao painel 6 da referência) */}
+      <div className="cosmos-glass overflow-hidden rounded-card p-5 sm:p-8">
+        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-cosmos-border pb-5 md:flex-row md:items-end">
           <div>
-            <p className="font-mono text-xs text-cosmos-text-subtle">
-              APOD · NASA
+            <p className="font-mono text-xs text-cosmos-cyan">
+              APOD · NASA · Atualizado em {formatSaoPauloClock(updatedAt)} (BRT)
             </p>
             <h2
               id="apod-heading"
-              className="mt-2 text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-3xl"
+              className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.025em] text-cosmos-text sm:text-3xl"
             >
               Imagem astronômica do dia
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-cosmos-text-muted">
-              Fotografia ou vídeo selecionado diariamente por astrônomos da NASA
-              desde junho de 1995.
-            </p>
           </div>
 
-          <div className="flex flex-col gap-2 border-t border-cosmos-border pt-4">
+          <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor="apod-date-input"
               className="font-mono text-[11px] text-cosmos-text-subtle"
             >
-              CONSULTAR OUTRA DATA (DESDE 16/06/1995)
+              Data:
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                id="apod-date-input"
-                type="date"
-                min={APOD_MIN_DATE}
-                max={todayIso}
-                value={selectedDate}
-                onChange={(event) => handleDateChange(event.target.value)}
+            <input
+              id="apod-date-input"
+              type="date"
+              min={APOD_MIN_DATE}
+              max={todayIso}
+              value={selectedDate}
+              onChange={(event) => handleDateChange(event.target.value)}
+              disabled={isLoading}
+              className="h-9 rounded-full border border-cosmos-border bg-cosmos-bg/85 px-3.5 font-mono text-xs text-cosmos-text focus:border-cosmos-sky/60 disabled:opacity-50"
+            />
+            {selectedDate !== todayIso && (
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={isLoading}
-                className="h-9 rounded-control border border-cosmos-border-strong bg-cosmos-surface px-3 font-mono text-xs text-cosmos-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent disabled:opacity-50"
-              />
-              {selectedDate !== todayIso && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={isLoading}
-                  onClick={() => {
-                    setSelectedDate(todayIso);
-                    void loadApod();
-                  }}
-                >
-                  Mais recente
-                </Button>
-              )}
-            </div>
+                onClick={() => {
+                  setSelectedDate(todayIso);
+                  void loadApod();
+                }}
+              >
+                Mais recente
+              </Button>
+            )}
           </div>
-
-          <p className="font-mono text-[11px] text-cosmos-text-subtle">
-            Atualizado em {formatSaoPauloClock(updatedAt)} (BRT)
-          </p>
         </div>
 
-        {/* Coluna direita: mídia, resumo e explicação */}
-        <div className="lg:col-span-8">
+        <div>
           {isLoading ? (
-            <div className="flex flex-col gap-4" aria-busy="true">
+            <div
+              className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+              aria-busy="true"
+            >
               <Skeleton
                 variant="block"
-                className="aspect-[16/10] h-auto w-full"
+                className="aspect-[16/10] h-auto w-full rounded-card lg:col-span-7"
                 label="Carregando Imagem Astronômica do Dia..."
               />
-              <Skeleton className="h-6 w-2/3" />
-              <Skeleton className="w-full" />
-              <Skeleton className="w-5/6" />
+              <div className="flex flex-col gap-3 lg:col-span-5">
+                <Skeleton className="h-7 w-3/4" />
+                <Skeleton className="w-full" />
+                <Skeleton className="w-5/6" />
+              </div>
             </div>
           ) : error ? (
             <div
               role="alert"
-              className="border-l-2 border-cosmos-danger py-2 pl-4"
+              className="rounded-control border border-cosmos-danger/35 bg-cosmos-danger/10 p-5"
             >
               <p className="font-mono text-xs text-cosmos-danger">
                 SERVIÇO APOD INDISPONÍVEL
@@ -174,38 +168,30 @@ export function ApodSection({
                   Tentar novamente
                 </Button>
                 <span className="font-mono text-[11px] text-cosmos-text-subtle">
-                  Você também pode tentar selecionar outra data ao lado.
+                  Você também pode consultar outra data acima.
                 </span>
               </div>
             </div>
           ) : data ? (
-            <article className="flex flex-col gap-6">
-              {/* Rótulo explícito quando exibindo fallback da NASA Image and Video Library */}
-              {data.sourceKind === "nasa-image-library" && data.sourceLabel && (
-                <p className="font-mono text-xs text-cosmos-accent">
-                  {data.sourceLabel}
-                </p>
-              )}
+            <article className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+              {/* Fotografia astronômica em destaque (7 colunas) */}
+              <figure className="flex flex-col gap-3 lg:col-span-7">
+                {data.staleNotice && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-cosmos-accent/35 bg-cosmos-accent/10 px-4 py-2.5">
+                    <p className="text-xs leading-relaxed text-cosmos-text-muted">
+                      {data.staleNotice}
+                    </p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void loadApod()}
+                    >
+                      Tentar novamente
+                    </Button>
+                  </div>
+                )}
 
-              {/* Aviso de fallback (stale-if-error ou NASA Image Library) quando a NASA está instável */}
-              {data.staleNotice && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-cosmos-accent py-1.5 pl-4">
-                  <p className="text-xs leading-relaxed text-cosmos-text-muted">
-                    {data.staleNotice}
-                  </p>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void loadApod()}
-                  >
-                    Tentar novamente
-                  </Button>
-                </div>
-              )}
-
-              {/* Mídia em destaque */}
-              <figure className="flex flex-col gap-2.5">
-                <div className="overflow-hidden rounded-control border border-cosmos-border bg-cosmos-surface">
+                <div className="overflow-hidden rounded-card border border-cosmos-border bg-cosmos-bg">
                   {data.mediaType === "video" ? (
                     data.embedUrl ? (
                       <div className="aspect-video w-full">
@@ -237,7 +223,7 @@ export function ApodSection({
                           href={data.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-mono text-xs text-cosmos-accent underline underline-offset-4"
+                          className="font-mono text-xs text-cosmos-sky underline underline-offset-4"
                         >
                           Abrir vídeo externo da NASA ({data.title})
                         </a>
@@ -249,7 +235,7 @@ export function ApodSection({
                       <img
                         src={data.url}
                         alt={`Imagem astronômica da NASA de ${formatIsoDatePtBr(data.date)}: ${data.title}`}
-                        className="max-h-[34rem] w-full bg-cosmos-bg object-contain"
+                        className="max-h-[30rem] w-full bg-cosmos-bg object-cover"
                         decoding="async"
                       />
                     </FocusRevealImage>
@@ -259,20 +245,19 @@ export function ApodSection({
                 <figcaption className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] text-cosmos-text-subtle">
                   <span>
                     {data.copyright
-                      ? `Crédito / Copyright: ${data.copyright}`
+                      ? `Crédito: ${data.copyright}`
                       : "Crédito: NASA / domínio público"}
                   </span>
                   <div className="flex items-center gap-4">
-                    <span>{formatIsoDatePtBr(data.date)}</span>
                     {data.sourceKind === "nasa-image-library" &&
                       data.sourceUrl && (
                         <a
                           href={data.sourceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-cosmos-text-muted underline decoration-cosmos-border-strong underline-offset-2 transition-colors hover:text-cosmos-accent"
+                          className="text-cosmos-sky underline decoration-cosmos-border underline-offset-2 hover:text-cosmos-cyan"
                         >
-                          Página na NASA
+                          Página na NASA ↗
                         </a>
                       )}
                     {data.hdUrl && data.mediaType === "image" && (
@@ -280,21 +265,34 @@ export function ApodSection({
                         href={data.hdUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-cosmos-text-muted underline decoration-cosmos-border-strong underline-offset-2 transition-colors hover:text-cosmos-accent"
+                        className="text-cosmos-sky underline decoration-cosmos-border underline-offset-2 hover:text-cosmos-cyan"
                       >
-                        Alta resolução
+                        Alta resolução ↗
                       </a>
                     )}
                   </div>
                 </figcaption>
               </figure>
 
-              {/* Título e toggle de resumo */}
-              <div className="flex flex-col gap-4 border-t border-cosmos-border pt-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <h3 className="text-xl font-semibold tracking-[-0.02em] text-cosmos-text sm:text-2xl">
-                    {data.title}
-                  </h3>
+              {/* Coluna editorial direita (5 colunas) */}
+              <div className="flex flex-col gap-5 lg:col-span-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-cosmos-sky/35 bg-cosmos-deep/75 px-3 py-0.5 font-mono text-[11px] text-cosmos-sky">
+                    {formatIsoDatePtBr(data.date)}
+                  </span>
+                  {data.sourceKind === "nasa-image-library" &&
+                    data.sourceLabel && (
+                      <span className="font-mono text-[11px] text-cosmos-accent">
+                        {data.sourceLabel}
+                      </span>
+                    )}
+                </div>
+
+                <h3 className="font-display text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-3xl">
+                  {data.title}
+                </h3>
+
+                <div className="flex flex-wrap gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -303,18 +301,18 @@ export function ApodSection({
                     onClick={() => setShowSummary((prev) => !prev)}
                   >
                     {showSummary
-                      ? "Ocultar explicação resumida"
-                      : "Explicação resumida"}
+                      ? "Ocultar resumo didático"
+                      : "Resumo didático (PT-BR)"}
                   </Button>
                 </div>
 
                 {showSummary && summary && (
                   <div
                     id="apod-simple-summary"
-                    className="border-l-2 border-cosmos-accent py-1 pl-4"
+                    className="rounded-control border border-cosmos-sky/35 bg-cosmos-deep/50 p-4"
                   >
-                    <p className="font-mono text-[11px] text-cosmos-accent">
-                      RESUMO DIDÁTICO (PT-BR)
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan">
+                      Resumo didático
                     </p>
                     <div className="mt-2 flex flex-col gap-2 text-sm leading-relaxed text-cosmos-text">
                       {summary.sentences.map((sentence) => (
@@ -325,12 +323,12 @@ export function ApodSection({
                 )}
 
                 <div>
-                  <p className="font-mono text-[11px] text-cosmos-text-subtle">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-text-subtle">
                     {summary?.isEnglishOriginal
-                      ? "TEXTO ORIGINAL DA NASA (EM INGLÊS)"
-                      : "DESCRIÇÃO DA NASA"}
+                      ? "Descrição original da NASA (inglês)"
+                      : "Descrição científica"}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
+                  <p className="mt-2 text-sm leading-relaxed text-cosmos-text-muted">
                     {data.explanation}
                   </p>
                 </div>
