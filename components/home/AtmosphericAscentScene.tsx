@@ -1,10 +1,11 @@
 "use client";
 
-import { Html, Stars, useTexture } from "@react-three/drei";
+import { Stars, useTexture } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
+  SpaceStudioEnvironment,
   StylizedAstronaut3D,
   StylizedRocket3D,
 } from "@/components/three/SpaceCharacters";
@@ -13,8 +14,9 @@ import {
   EARTH_ATMO_VERTEX_SHADER,
   EARTH_REAL_FRAGMENT_SHADER,
   EARTH_REAL_VERTEX_SHADER,
+  PLANET_ATMO_FRAGMENT_SHADER,
+  PLANET_ATMO_VERTEX_SHADER,
 } from "@/lib/shaders/earthShader";
-import { EARTH_ATMOSPHERE_LAYERS } from "@/lib/solar/atmosphere-layers";
 
 export interface AtmosphericAscentSceneProps {
   /** Progresso normalizado da subida [0 = Troposfera, 1 = Espaço Profundo]. */
@@ -29,46 +31,42 @@ export interface AtmosphericAscentSceneProps {
   onWebglError?: () => void;
 }
 
-const CLICKABLE_SHELLS = [
+const LAYER_VISUAL_PROFILE = [
   {
-    layerIndex: 0,
-    shortLabel: "Troposfera",
-    altLabel: "0–12 km",
-    radius: 1.045,
-    color: "#5BB8FF",
-    markerAngle: -0.92,
+    color: [0.36, 0.72, 1.0] as [number, number, number],
+    shellScale: 1.055,
+    intensity: 0.72,
+    power: 2.9,
   },
   {
-    layerIndex: 1,
-    shortLabel: "Estratosfera · Ozônio",
-    altLabel: "12–50 km",
-    radius: 1.11,
-    color: "#5CE1E6",
-    markerAngle: -0.56,
+    color: [0.28, 0.88, 0.92] as [number, number, number],
+    shellScale: 1.105,
+    intensity: 0.78,
+    power: 2.7,
   },
   {
-    layerIndex: 2,
-    shortLabel: "Mesosfera",
-    altLabel: "50–85 km",
-    radius: 1.185,
-    color: "#7FA6FF",
-    markerAngle: -0.22,
+    color: [0.48, 0.62, 1.0] as [number, number, number],
+    shellScale: 1.165,
+    intensity: 0.72,
+    power: 2.8,
   },
   {
-    layerIndex: 3,
-    shortLabel: "Termosfera · Auroras",
-    altLabel: "85–600 km",
-    radius: 1.27,
-    color: "#4CE0A8",
-    markerAngle: 0.14,
+    color: [0.28, 0.88, 0.66] as [number, number, number],
+    shellScale: 1.235,
+    intensity: 0.8,
+    power: 2.6,
   },
   {
-    layerIndex: 4,
-    shortLabel: "Exosfera",
-    altLabel: "600–10 000 km",
-    radius: 1.365,
-    color: "#F4B860",
-    markerAngle: 0.5,
+    color: [0.95, 0.72, 0.36] as [number, number, number],
+    shellScale: 1.315,
+    intensity: 0.68,
+    power: 2.8,
+  },
+  {
+    color: [0.32, 0.56, 0.98] as [number, number, number],
+    shellScale: 1.12,
+    intensity: 0.55,
+    power: 3.1,
   },
 ] as const;
 
@@ -83,13 +81,15 @@ function AscentWorld({
 }: Omit<AtmosphericAscentSceneProps, "paused" | "onWebglError">) {
   const earthGroupRef = useRef<THREE.Group>(null);
   const earthMeshRef = useRef<THREE.Mesh>(null);
+  const activeShellRef = useRef<THREE.Mesh>(null);
+  const activeArcRef = useRef<THREE.Mesh>(null);
+  const auroraNorthRef = useRef<THREE.Mesh>(null);
+  const auroraSouthRef = useRef<THREE.Mesh>(null);
   const rocketGroupRef = useRef<THREE.Group>(null);
   const astronautGroupRef = useRef<THREE.Group>(null);
-  const auroraRingRef = useRef<THREE.Mesh>(null);
   const smoothProgress = useRef(0);
-  const [hoveredLayerIndex, setHoveredLayerIndex] = useState<number | null>(
-    null
-  );
+  const smoothShellScale = useRef(1.06);
+  const [earthHovered, setEarthHovered] = useState(false);
 
   const [dayMap, cloudMap] = useTexture(
     ["/textures/earth.jpg", "/textures/earth_clouds.jpg"],
@@ -119,7 +119,7 @@ function AscentWorld({
     [dayMap, cloudMap]
   );
 
-  const atmoMat = useMemo(
+  const baseAtmoMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
         vertexShader: EARTH_ATMO_VERTEX_SHADER,
@@ -135,15 +135,37 @@ function AscentWorld({
     []
   );
 
+  // Casca atmosférica volumétrica Fresnel dedicada à camada ativa (sem anéis rígidos poluindo o planeta)
+  const layerShellMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_ATMO_VERTEX_SHADER,
+        fragmentShader: PLANET_ATMO_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uSunDir: { value: new THREE.Vector3(-0.62, 0.52, 0.58).normalize() },
+          uColor: { value: new THREE.Vector3(0.36, 0.72, 1.0) },
+          uIntensity: { value: 0.72 },
+          uPower: { value: 2.8 },
+        },
+      }),
+    []
+  );
+
   useEffect(() => {
     onReady?.();
     return () => {
       earthMat.dispose();
-      atmoMat.dispose();
+      baseAtmoMat.dispose();
+      layerShellMat.dispose();
     };
-  }, [earthMat, atmoMat, onReady]);
+  }, [earthMat, baseAtmoMat, layerShellMat, onReady]);
 
   const smoothMouse = useRef({ x: 0.62, y: 0.62 });
+  const targetColorVec = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -165,98 +187,129 @@ function AscentWorld({
       (pointerRef.current.y - smoothMouse.current.y) * 0.06;
 
     earthMat.uniforms.uTime.value = t;
+    earthMat.uniforms.uHighlight.value = THREE.MathUtils.lerp(
+      earthMat.uniforms.uHighlight.value as number,
+      earthHovered ? 0.65 : 0.0,
+      dt * 6
+    );
+
     const sunDir = new THREE.Vector3(
       -0.62 + (smoothMouse.current.x - 0.5) * 0.85,
       0.48 + (smoothMouse.current.y - 0.5) * 0.55,
       0.64
     ).normalize();
     (earthMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
-    (atmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
+    (baseAtmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
+    (layerShellMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunDir);
 
-    // Terra fotorealista centrada na faixa central-direita, livre da régua de camadas à direita e do texto à esquerda
+    // Transição suave do halo volumétrico para a camada atmosférica selecionada
+    const profile =
+      LAYER_VISUAL_PROFILE[activeLayerIndex] ?? LAYER_VISUAL_PROFILE[0];
+    targetColorVec.set(...profile.color);
+    (layerShellMat.uniforms.uColor.value as THREE.Vector3).lerp(
+      targetColorVec,
+      dt * 4.5
+    );
+    layerShellMat.uniforms.uIntensity.value = THREE.MathUtils.lerp(
+      layerShellMat.uniforms.uIntensity.value as number,
+      profile.intensity,
+      dt * 4.5
+    );
+    layerShellMat.uniforms.uPower.value = THREE.MathUtils.lerp(
+      layerShellMat.uniforms.uPower.value as number,
+      profile.power,
+      dt * 4.5
+    );
+
+    smoothShellScale.current = THREE.MathUtils.lerp(
+      smoothShellScale.current,
+      profile.shellScale,
+      dt * 4.8
+    );
+    if (activeShellRef.current) {
+      activeShellRef.current.scale.setScalar(smoothShellScale.current);
+    }
+    if (activeArcRef.current) {
+      const arcVis = activeLayerIndex < 5;
+      activeArcRef.current.visible = arcVis;
+      activeArcRef.current.scale.setScalar(smoothShellScale.current);
+      const mat = activeArcRef.current.material as THREE.MeshBasicMaterial;
+      mat.color.setRGB(...profile.color);
+    }
+
+    // Terra fotorealista ocupando com folga toda a metade direita (sem nenhum painel por cima!)
     if (earthGroupRef.current) {
-      const targetScale = THREE.MathUtils.lerp(1.18, 1.0, p);
-      const targetX = THREE.MathUtils.lerp(0.55, 0.65, p);
-      const targetY = THREE.MathUtils.lerp(-0.18, -0.24, p);
-      const targetZ = THREE.MathUtils.lerp(-0.35, -1.05, p);
+      const targetScale = THREE.MathUtils.lerp(1.42, 1.15, p);
+      const targetX = THREE.MathUtils.lerp(1.05, 1.18, p);
+      const targetY = THREE.MathUtils.lerp(-0.08, -0.14, p);
+      const targetZ = THREE.MathUtils.lerp(-0.2, -0.95, p);
       earthGroupRef.current.scale.setScalar(targetScale);
       earthGroupRef.current.position.set(targetX, targetY, targetZ);
     }
 
-    // Rotação contínua só na esfera da Terra (deixando os anéis/marcadores clicáveis estáveis para o usuário!)
     if (earthMeshRef.current && !reducedMotion) {
-      earthMeshRef.current.rotation.y += dt * 0.055;
+      earthMeshRef.current.rotation.y += dt * 0.05;
     }
 
-    // Foguete 3D com astronauta visível na cabine acompanha a altitude da camada ativa sem jamais cortar no topo
+    // Auroras suaves nos polos quando Termosfera (índice 3) está ativa
+    const auroraGoal = activeLayerIndex === 3 ? 0.65 : 0.0;
+    for (const ref of [auroraNorthRef, auroraSouthRef]) {
+      if (ref.current) {
+        const mat = ref.current.material as THREE.MeshBasicMaterial;
+        mat.opacity = THREE.MathUtils.lerp(mat.opacity, auroraGoal, dt * 5);
+        ref.current.visible = mat.opacity > 0.015;
+        if (!reducedMotion) {
+          ref.current.rotation.z = t * 0.25;
+        }
+      }
+    }
+
+    // Saturn V oficial da NASA sobe pela atmosfera baixa/média (Troposfera -> Mesosfera) com escape acima da barra inferior
     if (rocketGroupRef.current) {
-      const activeShell =
-        CLICKABLE_SHELLS[
-          Math.min(activeLayerIndex, CLICKABLE_SHELLS.length - 1)
-        ];
-      const earthScale = THREE.MathUtils.lerp(1.18, 1.0, p);
-      const earthX = THREE.MathUtils.lerp(0.55, 0.65, p);
-      const earthY = THREE.MathUtils.lerp(-0.18, -0.24, p);
-      const orbitR = activeLayerIndex >= 5 ? 1.42 : activeShell.radius + 0.04;
-      const targetAngle = activeLayerIndex >= 5 ? 0.64 : 0.72 - p * 0.14;
-
-      const rx =
-        earthX -
-        Math.cos(targetAngle) * orbitR * earthScale * 0.9 +
-        Math.sin(t * 1.1) * 0.025;
-      const ry = Math.min(
-        0.78,
-        earthY +
-          Math.sin(targetAngle) * orbitR * earthScale * 0.68 +
-          Math.cos(t * 1.45) * 0.03
-      );
-      const rz = THREE.MathUtils.lerp(1.38, 0.92, p);
-
-      rocketGroupRef.current.position.lerp(
-        new THREE.Vector3(rx, ry, rz),
-        reducedMotion ? 1 : Math.min(1, dt * 5.2)
-      );
-      // Orientação voltada suavemente para a câmera para destacar o astronauta dentro da cúpula
+      const rocketAlpha = 1 - THREE.MathUtils.smoothstep(p, 0.45, 0.72);
+      rocketGroupRef.current.visible = rocketAlpha > 0.02;
+      const rx = THREE.MathUtils.lerp(0.18, 0.34, p) + Math.sin(t * 1.0) * 0.02;
+      const ry =
+        THREE.MathUtils.lerp(-0.14, 0.48, p) + Math.cos(t * 1.3) * 0.025;
+      rocketGroupRef.current.position.set(rx, ry, 1.32);
+      rocketGroupRef.current.scale.setScalar(0.8 * Math.max(0.01, rocketAlpha));
       rocketGroupRef.current.rotation.set(
-        0.04,
-        -0.12 + Math.sin(t * 0.65) * 0.06,
-        -0.28 - p * 0.12
+        0.08,
+        0.35 + (reducedMotion ? 0 : t * 0.18),
+        -0.34 - p * 0.16
       );
     }
 
-    // Astronauta 3D sai em voo livre apenas ao atingir o Espaço Profundo
+    // Astronauta oficial da NASA em 3D (GLB) flutua em EVA com folga total da coluna de texto à esquerda
     if (astronautGroupRef.current) {
-      const astroAlpha = THREE.MathUtils.smoothstep(p, 0.72, 0.94);
+      const astroAlpha = THREE.MathUtils.smoothstep(p, 0.38, 0.65);
       astronautGroupRef.current.visible = astroAlpha > 0.02;
       astronautGroupRef.current.position.set(
-        THREE.MathUtils.lerp(0.1, 0.45, astroAlpha),
-        THREE.MathUtils.lerp(-0.8, 0.45, astroAlpha),
-        1.75
+        THREE.MathUtils.lerp(0.28, 0.42, astroAlpha),
+        THREE.MathUtils.lerp(-0.1, 0.12, astroAlpha),
+        1.58
       );
-      astronautGroupRef.current.scale.setScalar(0.74 * astroAlpha);
-      astronautGroupRef.current.rotation.y = -0.38 + Math.sin(t * 0.7) * 0.14;
-    }
-
-    // Aurora polar sutil quando Termosfera (índice 3) está selecionada ou em hover
-    if (auroraRingRef.current) {
-      const auroraActive = activeLayerIndex === 3 || hoveredLayerIndex === 3;
-      const mat = auroraRingRef.current.material as THREE.MeshBasicMaterial;
-      const goalOp = auroraActive ? 0.62 : 0.08;
-      mat.opacity = THREE.MathUtils.lerp(mat.opacity, goalOp, dt * 6);
+      astronautGroupRef.current.scale.setScalar(
+        0.86 * Math.max(0.01, astroAlpha)
+      );
+      astronautGroupRef.current.rotation.set(
+        0.08,
+        0.38 + Math.sin(t * 0.55) * 0.14,
+        -0.06
+      );
     }
   });
 
-  const segments = liteMode ? 40 : 88;
-  const activeCount = EARTH_ATMOSPHERE_LAYERS.length;
-  const clampedActive = Math.min(activeLayerIndex, activeCount - 1);
+  const segments = liteMode ? 40 : 92;
 
   return (
     <>
-      <ambientLight intensity={0.58} color="#D4E6FF" />
-      <directionalLight position={[-4, 5, 6]} intensity={2.2} color="#FFF6E6" />
+      <SpaceStudioEnvironment />
+      <ambientLight intensity={0.42} color="#C8DEFF" />
+      <directionalLight position={[-4, 5, 6]} intensity={2.1} color="#FFF6E6" />
       <directionalLight
         position={[4, -2, 3]}
-        intensity={0.85}
+        intensity={0.75}
         color="#5CE1E6"
       />
 
@@ -267,184 +320,107 @@ function AscentWorld({
         factor={2.5}
         saturation={0.1}
         fade
-        speed={reducedMotion ? 0 : 0.2}
+        speed={reducedMotion ? 0 : 0.18}
       />
 
-      {/* Planeta Terra fotorealista (NASA 2K) + 5 camadas atmosféricas concêntricas clicáveis em 3D */}
-      <group ref={earthGroupRef} position={[1.05, -0.22, -0.2]} scale={1.52}>
-        {/* Globo da Terra (começa com América do Sul / Atlântico visíveis) */}
+      {/* Planeta Terra fotorealista (NASA 2K) + halo volumétrico da camada atmosférica selecionada */}
+      <group ref={earthGroupRef} position={[1.05, -0.08, -0.2]} scale={1.42}>
         <mesh
           ref={earthMeshRef}
           material={earthMat}
           rotation={[0.14, 1.05, -0.18]}
           onClick={(e) => {
             e.stopPropagation();
-            onSelectLayer(0);
+            onSelectLayer((activeLayerIndex + 1) % 6);
           }}
           onPointerOver={() => {
+            setEarthHovered(true);
             document.body.style.cursor = "pointer";
           }}
           onPointerOut={() => {
+            setEarthHovered(false);
             document.body.style.cursor = "auto";
           }}
         >
           <sphereGeometry args={[1, segments, segments]} />
         </mesh>
 
-        {/* Espalhamento atmosférico Rayleigh externo */}
+        {/* Atmosfera Rayleigh base */}
         {!liteMode && (
-          <mesh material={atmoMat} scale={1.085}>
-            <sphereGeometry
-              args={[1, Math.min(segments, 64), Math.min(segments, 64)]}
-            />
+          <mesh material={baseAtmoMat} scale={1.07}>
+            <sphereGeometry args={[1, 64, 64]} />
           </mesh>
         )}
 
-        {/* Aurora polar discreta no polo norte (Termosfera) */}
-        <mesh
-          ref={auroraRingRef}
-          position={[0, 0.9, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <ringGeometry args={[0.28, 0.44, 48]} />
+        {/* Casca volumétrica luminosa da camada atmosférica ativa (expande conforme a altitude) */}
+        <mesh ref={activeShellRef} material={layerShellMat} scale={1.06}>
+          <sphereGeometry args={[1, 64, 64]} />
+        </mesh>
+
+        {/* Único arco fino e discreto indicando a altitude exata da camada selecionada */}
+        <mesh ref={activeArcRef} rotation={[0.1, 0.25, 0]}>
+          <torusGeometry args={[1, 0.0045, 12, 128]} />
           <meshBasicMaterial
-            color="#4CE0A8"
+            color="#5CE1E6"
             transparent
-            opacity={0.08}
-            side={THREE.DoubleSide}
+            opacity={0.48}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
           />
         </mesh>
 
-        {/* As 5 camadas atmosféricas concêntricas CLICÁVEIS diretamente em 3D */}
-        {CLICKABLE_SHELLS.map((shell) => {
-          const isActive = clampedActive === shell.layerIndex;
-          const isHovered = hoveredLayerIndex === shell.layerIndex;
-          const mx = Math.cos(shell.markerAngle) * shell.radius;
-          const my = Math.sin(shell.markerAngle) * shell.radius;
-
-          return (
-            <group key={shell.layerIndex}>
-              {/* Casca translúcida da camada (visível com mais destaque quando selecionada/hover) */}
-              <mesh scale={shell.radius}>
-                <sphereGeometry args={[1, 40, 40]} />
-                <meshBasicMaterial
-                  color={shell.color}
-                  transparent
-                  opacity={isActive ? 0.14 : isHovered ? 0.09 : 0.02}
-                  blending={THREE.AdditiveBlending}
-                  depthWrite={false}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-
-              {/* Anel de altitude clicável (permite clicar exatamente na camada desejada sem bloqueio) */}
-              <mesh
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectLayer(shell.layerIndex);
-                }}
-                onPointerOver={(e) => {
-                  e.stopPropagation();
-                  setHoveredLayerIndex(shell.layerIndex);
-                  document.body.style.cursor = "pointer";
-                }}
-                onPointerOut={(e) => {
-                  e.stopPropagation();
-                  setHoveredLayerIndex((prev) =>
-                    prev === shell.layerIndex ? null : prev
-                  );
-                  document.body.style.cursor = "auto";
-                }}
-              >
-                <torusGeometry
-                  args={[
-                    shell.radius,
-                    isActive || isHovered ? 0.012 : 0.0055,
-                    12,
-                    96,
-                  ]}
-                />
-                <meshBasicMaterial
-                  color={shell.color}
-                  transparent
-                  opacity={isActive ? 0.92 : isHovered ? 0.72 : 0.28}
-                />
-              </mesh>
-
-              {/* Nó interativo da camada no horizonte direito da Terra */}
-              <group position={[mx, my, 0.08]}>
-                <mesh
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectLayer(shell.layerIndex);
-                  }}
-                  onPointerOver={(e) => {
-                    e.stopPropagation();
-                    setHoveredLayerIndex(shell.layerIndex);
-                    document.body.style.cursor = "pointer";
-                  }}
-                  onPointerOut={(e) => {
-                    e.stopPropagation();
-                    setHoveredLayerIndex((prev) =>
-                      prev === shell.layerIndex ? null : prev
-                    );
-                    document.body.style.cursor = "auto";
-                  }}
-                >
-                  <sphereGeometry
-                    args={[isActive || isHovered ? 0.044 : 0.028, 16, 16]}
-                  />
-                  <meshBasicMaterial color={shell.color} />
-                </mesh>
-
-                {(isActive || isHovered) && (
-                  <Html
-                    position={[0, 0.14, 0]}
-                    center
-                    style={{ pointerEvents: "auto" }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSelectLayer(shell.layerIndex)}
-                      className="flex items-center gap-1.5 rounded-tag border border-cosmos-border-strong bg-cosmos-bg/92 px-2 py-0.5 font-mono text-[10px] whitespace-nowrap text-cosmos-text shadow-cosmos-nav backdrop-blur-sm"
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: shell.color }}
-                      />
-                      <span>{shell.shortLabel}</span>
-                      <span className="text-cosmos-text-subtle">
-                        {shell.altLabel}
-                      </span>
-                    </button>
-                  </Html>
-                )}
-              </group>
-            </group>
-          );
-        })}
+        {/* Auroras boreais e austrais suaves (Termosfera) */}
+        <mesh
+          ref={auroraNorthRef}
+          position={[0, 0.9, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={false}
+        >
+          <ringGeometry args={[0.26, 0.48, 64]} />
+          <meshBasicMaterial
+            color="#4CE0A8"
+            transparent
+            opacity={0}
+            side={THREE.DoubleSide}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh
+          ref={auroraSouthRef}
+          position={[0, -0.9, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={false}
+        >
+          <ringGeometry args={[0.26, 0.45, 64]} />
+          <meshBasicMaterial
+            color="#4CE0A8"
+            transparent
+            opacity={0}
+            side={THREE.DoubleSide}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
       </group>
 
-      {/* Foguete 3D com o Astronauta sentado dentro da cabine de vidro panorâmica */}
-      <group ref={rocketGroupRef} position={[-0.2, 0.65, 1.35]}>
+      {/* Foguete oficial NASA Saturn V subindo pela atmosfera */}
+      <group ref={rocketGroupRef} position={[-0.18, -0.55, 1.32]}>
         <StylizedRocket3D
-          scale={0.7}
-          thrust={clampedActive >= 5 ? 0.45 : 1}
+          scale={0.88}
+          thrust={1}
           reducedMotion={reducedMotion}
-          showPilot
         />
       </group>
 
-      {/* Astronauta 3D autônomo em voo livre ao chegar ao Espaço Profundo */}
+      {/* Astronauta oficial NASA 3D em atividade extraveicular (EVA) na órbita alta */}
       <group
         ref={astronautGroupRef}
-        position={[0.45, 0.45, 1.75]}
+        position={[-0.05, 0.05, 1.55]}
         visible={false}
       >
         <StylizedAstronaut3D
-          scale={0.74}
+          scale={0.92}
           jetpackActive
           reducedMotion={reducedMotion}
         />
@@ -465,9 +441,9 @@ export function AtmosphericAscentScene(props: AtmosphericAscentSceneProps) {
         powerPreference: "high-performance",
         outputColorSpace: THREE.SRGBColorSpace,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.05,
+        toneMappingExposure: 1.06,
       }}
-      aria-label="Cena 3D fotorealista da Terra com suas cinco camadas atmosféricas clicáveis e foguete 3D com astronauta na cabine"
+      aria-label="Cena 3D fotorealista da Terra, camadas atmosféricas, foguete Saturn V e astronauta oficial da NASA"
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();

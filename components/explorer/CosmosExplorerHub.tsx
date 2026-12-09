@@ -78,6 +78,7 @@ export function CosmosExplorerHub() {
     PLANET_LAYERS_CATALOG.terra.layers[0].id
   );
   const [cutawayOpen, setCutawayOpen] = useState(true);
+  const [explodedLayers, setExplodedLayers] = useState(false);
 
   const [selectedConstellationId, setSelectedConstellationId] =
     useState<string>("cruzeiro-do-sul");
@@ -201,6 +202,7 @@ export function CosmosExplorerHub() {
               activeLayerId={activeLayerId}
               onSelectLayer={setActiveLayerId}
               cutawayOpen={cutawayOpen}
+              explodedLayers={explodedLayers}
               selectedConstellationId={selectedConstellationId}
               onSelectConstellation={setSelectedConstellationId}
               showConstellationLines={showConstellationLines}
@@ -330,18 +332,33 @@ export function CosmosExplorerHub() {
             className="z-20 flex h-full w-full max-w-[380px] shrink-0 flex-col border-l border-cosmos-border bg-cosmos-surface/95 backdrop-blur-md"
           >
             <div className="border-b border-cosmos-border p-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan">
                   Corte transversal 3D
                 </p>
-                <button
-                  type="button"
-                  aria-pressed={cutawayOpen}
-                  onClick={() => setCutawayOpen((v) => !v)}
-                  className="rounded-control border border-cosmos-border-strong px-2 py-0.5 font-mono text-[10px] text-cosmos-text hover:border-cosmos-cyan hover:text-cosmos-cyan"
-                >
-                  {cutawayOpen ? "Fechar esfera" : "Abrir corte 3D"}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-pressed={explodedLayers}
+                    onClick={() => setExplodedLayers((v) => !v)}
+                    className={cn(
+                      "rounded-control border px-2 py-0.5 font-mono text-[10px] transition-colors",
+                      explodedLayers
+                        ? "border-cosmos-accent bg-cosmos-accent/15 text-cosmos-accent"
+                        : "border-cosmos-border-strong text-cosmos-text hover:border-cosmos-cyan hover:text-cosmos-cyan"
+                    )}
+                  >
+                    {explodedLayers ? "Unir camadas" : "Separar camadas"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={cutawayOpen}
+                    onClick={() => setCutawayOpen((v) => !v)}
+                    className="rounded-control border border-cosmos-border-strong px-2 py-0.5 font-mono text-[10px] text-cosmos-text hover:border-cosmos-cyan hover:text-cosmos-cyan"
+                  >
+                    {cutawayOpen ? "Fechar esfera" : "Abrir corte 3D"}
+                  </button>
+                </div>
               </div>
               <h2 className="mt-1 font-display text-2xl font-bold text-cosmos-text">
                 {activeCutawaySpec.namePt}

@@ -226,6 +226,48 @@ export default function SobrePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-cosmos-border/70 font-mono text-xs">
+                  <tr>
+                    <td className="py-2.5 pr-4 font-sans text-sm text-cosmos-text">
+                      Astronauta (EVA)
+                    </td>
+                    <td className="py-2.5 pr-4 text-cosmos-text-muted">
+                      DigitalSpace Corporation / NASA Science 3D Resources
+                    </td>
+                    <td className="py-2.5 pr-4 text-cosmos-text-subtle">
+                      745 KB
+                    </td>
+                    <td className="py-2.5">
+                      <a
+                        href="https://science.nasa.gov/3d-resources/astronaut/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-cosmos-accent underline-offset-4 hover:underline"
+                      >
+                        NASA 3D Resources
+                      </a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 font-sans text-sm text-cosmos-text">
+                      Saturn V (Veículo Lançador)
+                    </td>
+                    <td className="py-2.5 pr-4 text-cosmos-text-muted">
+                      NASA/Michael D. Carbajal
+                    </td>
+                    <td className="py-2.5 pr-4 text-cosmos-text-subtle">
+                      905 KB
+                    </td>
+                    <td className="py-2.5">
+                      <a
+                        href="https://science.nasa.gov/3d-resources/saturn-v/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-cosmos-accent underline-offset-4 hover:underline"
+                      >
+                        NASA 3D Resources
+                      </a>
+                    </td>
+                  </tr>
                   {missions.map((mission) => (
                     <tr key={mission.id}>
                       <td className="py-2.5 pr-4 font-sans text-sm text-cosmos-text">

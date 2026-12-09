@@ -34,13 +34,22 @@ function formatUtcClock(date: Date): string {
   return `UTC ${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
 }
 
+const LAYER_ACCENT_HEX = [
+  "#5BB8FF",
+  "#5CE1E6",
+  "#7FA6FF",
+  "#4CE0A8",
+  "#F4B860",
+  "#7AA8FF",
+] as const;
+
 const PORTAL_DESTINATIONS = [
   {
     href: "/explorar",
     eyebrow: "Simulador interativo",
     title: "Explorar o Espaço em 3D",
     description:
-      "Sistema Solar com Sol clicável e atmosferas planetárias, corte 3D de camadas internas, constelações reais e voo livre com o astronauta.",
+      "Sistema Solar com Sol clicável e atmosferas planetárias, corte 3D de camadas internas, constelações reais e voo livre com o astronauta oficial da NASA.",
   },
   {
     href: "/hoje",
@@ -115,7 +124,6 @@ export function AtmosphericAscentHero() {
     return () => obs.disconnect();
   }, []);
 
-  // Sincroniza rolagem com as camadas atmosféricas (0 -> 1)
   useEffect(() => {
     const track = trackRef.current;
     if (!track || reducedMotion) return;
@@ -160,7 +168,7 @@ export function AtmosphericAscentHero() {
 
   return (
     <div className="flex flex-col">
-      {/* JORNADA INTERATIVA PELAS CAMADAS DA TERRA ATÉ O ESPAÇO PROFUNDO */}
+      {/* JORNADA VERTICAL DA TERRA AO ESPAÇO COM PALCO 3D TOTALMENTE LIVRE À DIREITA */}
       <section
         ref={trackRef}
         aria-label="Jornada pelas camadas atmosféricas da Terra até o espaço"
@@ -172,10 +180,10 @@ export function AtmosphericAscentHero() {
         <div
           className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden pt-20 transition-colors duration-700 sm:pt-24"
           style={{
-            background: `radial-gradient(ellipse 85% 75% at 68% 52%, ${currentLayer.skyColorHex} 0%, #060A14 76%)`,
+            background: `radial-gradient(ellipse 85% 78% at 72% 48%, ${currentLayer.skyColorHex} 0%, #060A14 76%)`,
           }}
         >
-          {/* Palco 3D interativo com Terra fotorealista, 5 camadas clicáveis e foguete com astronauta na cabine */}
+          {/* Palco 3D limpo: Terra fotorealista + halo volumétrico da camada + Saturn V + Astronauta NASA */}
           <div className="absolute inset-0 z-0">
             {!webglFailed ? (
               <AtmosphericAscentScene
@@ -194,187 +202,151 @@ export function AtmosphericAscentHero() {
               </div>
             )}
 
-            {/* Gradiente suave de contraste à esquerda — preserva cliques na Terra 3D à direita */}
+            {/* Gradiente suave de contraste somente atrás da coluna de leitura à esquerda */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(6,10,20,0.92)_0%,rgba(6,10,20,0.72)_34%,rgba(6,10,20,0.08)_56%,transparent_75%)]"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(6,10,20,0.92)_0%,rgba(6,10,20,0.72)_34%,rgba(6,10,20,0.06)_54%,transparent_72%)]"
             />
           </div>
 
-          {/* Conteúdo editorial da camada ativa (pointer-events-none no container para não bloquear cliques no 3D) */}
-          <Container className="pointer-events-none relative z-10 flex flex-1 items-center py-6">
-            <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12">
-              <div className="pointer-events-auto space-y-5 lg:col-span-5">
-                {activeLayerIndex === 0 ? (
-                  <>
-                    <p className="font-mono text-xs text-cosmos-cyan">
-                      {currentLayer.name} — {currentLayer.altitudeRange}
-                    </p>
-
-                    <LineRevealTitle
-                      as="h1"
-                      lines={["Da atmosfera da Terra", "ao espaço profundo."]}
-                      className="font-display text-[clamp(2.05rem,4.1vw,3.65rem)] leading-[1.06] font-semibold tracking-[-0.028em] text-cosmos-text"
-                    />
-
-                    <p className="max-w-lg text-[15px] leading-relaxed text-cosmos-text-muted sm:text-base">
-                      {currentLayer.description} Clique diretamente nos anéis ao
-                      redor da Terra em 3D ou role a página para acompanhar o
-                      astronauta dentro do foguete por cada camada.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-mono text-xs text-cosmos-cyan">
-                      Altitude · {currentLayer.altitudeRange}
-                    </p>
-
-                    <h2 className="font-display text-[clamp(1.85rem,3.6vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-cosmos-text">
-                      {currentLayer.name}
-                    </h2>
-
-                    <p className="text-sm font-medium text-cosmos-accent sm:text-base">
-                      {currentLayer.subtitle}
-                    </p>
-
-                    <p className="max-w-lg text-sm leading-relaxed text-cosmos-text-muted sm:text-[15px]">
-                      {currentLayer.description}
-                    </p>
-                  </>
-                )}
-
-                {/* Leitura limpa de altitude, temperatura e destaque sem tópicos de bolinha */}
-                <dl className="grid max-w-lg grid-cols-2 gap-x-6 gap-y-3 border-t border-cosmos-border/80 pt-4">
-                  <div>
-                    <dt className="font-mono text-[10px] uppercase tracking-wider text-cosmos-text-subtle">
-                      Temperatura típica
-                    </dt>
-                    <dd className="mt-1 font-mono text-xs text-cosmos-text">
-                      {currentLayer.temperature}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-mono text-[10px] uppercase tracking-wider text-cosmos-text-subtle">
-                      O que acontece aqui
-                    </dt>
-                    <dd className="mt-1 text-xs leading-snug text-cosmos-text-muted">
-                      {currentLayer.highlightBadge}
-                    </dd>
-                  </div>
-                </dl>
-
-                <p className="max-w-lg text-xs leading-relaxed text-cosmos-text-subtle">
-                  {currentLayer.keyPhenomena.join(" · ")}
-                </p>
-
-                {/* Ações diretas */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <MagneticAction>
-                    <ButtonLink href="/explorar" variant="primary" size="lg">
-                      {isInDeepSpace
-                        ? "Entrar no Explorador 3D →"
-                        : "Explorar o Espaço em 3D →"}
-                    </ButtonLink>
-                  </MagneticAction>
-                  {!isInDeepSpace ? (
-                    <button
-                      type="button"
-                      onClick={() => jumpToLayer(activeLayerIndex + 1)}
-                      className="inline-flex h-12 items-center gap-2 rounded-control border border-cosmos-border-strong bg-cosmos-surface/75 px-4 font-mono text-xs text-cosmos-text transition-colors hover:border-cosmos-cyan hover:text-cosmos-cyan"
-                    >
-                      Próxima camada:{" "}
-                      {
-                        EARTH_ATMOSPHERE_LAYERS[
-                          activeLayerIndex + 1
-                        ]?.name.split(" &")[0]
-                      }{" "}
-                      ↑
-                    </button>
-                  ) : (
-                    <ButtonLink href="/quiz" variant="secondary" size="lg">
-                      Jogar Quiz 3D
-                    </ButtonLink>
-                  )}
-                </div>
-              </div>
-
-              {/* Espaço central livre para interação direta com a Terra 3D e o foguete */}
-              <div className="hidden lg:col-span-4 lg:block" />
-
-              {/* Régua de altitude limpa em vidro escuro legível à direita, sem colidir com a Terra */}
-              <div className="pointer-events-auto hidden lg:col-span-3 lg:flex lg:justify-end">
-                <nav
-                  aria-label="Camadas da atmosfera da Terra"
-                  className="w-56 rounded-card border border-cosmos-border/80 bg-cosmos-bg/82 p-4 backdrop-blur-md"
-                >
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-widest text-cosmos-text-subtle">
-                    Camadas da Terra
+          {/* Conteúdo editorial à esquerda — metade direita 100% livre para a Terra 3D e o Astronauta */}
+          <Container className="pointer-events-none relative z-10 flex flex-1 items-center py-4">
+            <div className="pointer-events-auto max-w-xl space-y-5">
+              {activeLayerIndex === 0 ? (
+                <>
+                  <p className="font-mono text-xs text-cosmos-cyan">
+                    {currentLayer.name} — {currentLayer.altitudeRange}
                   </p>
-                  <ul className="flex flex-col-reverse gap-1 border-l border-cosmos-border/90 pl-3.5">
-                    {EARTH_ATMOSPHERE_LAYERS.map((layer, idx) => {
-                      const active = idx === activeLayerIndex;
-                      return (
-                        <li key={layer.id}>
-                          <button
-                            type="button"
-                            aria-current={active ? "step" : undefined}
-                            onClick={() => jumpToLayer(idx)}
-                            className={cn(
-                              "group relative flex w-full items-baseline justify-between py-1.5 text-left transition-colors",
-                              active
-                                ? "text-cosmos-text"
-                                : "text-cosmos-text-subtle hover:text-cosmos-text-muted"
-                            )}
-                          >
-                            {active && (
-                              <span
-                                aria-hidden="true"
-                                className="absolute top-1/2 -left-[17px] h-4 w-[2px] -translate-y-1/2 bg-cosmos-cyan"
-                              />
-                            )}
-                            <span
-                              className={cn(
-                                "truncate text-xs",
-                                active ? "font-semibold" : "font-normal"
-                              )}
-                            >
-                              {layer.name.split(" &")[0]}
-                            </span>
-                            <span className="ml-2 shrink-0 font-mono text-[10px] text-cosmos-text-subtle">
-                              {layer.altitudeRange.split(" ")[0]} km
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </nav>
+
+                  <LineRevealTitle
+                    as="h1"
+                    lines={["Da atmosfera da Terra", "ao espaço profundo."]}
+                    className="font-display text-[clamp(2.1rem,4.2vw,3.75rem)] leading-[1.06] font-semibold tracking-[-0.028em] text-cosmos-text"
+                  />
+
+                  <p className="max-w-lg text-[15px] leading-relaxed text-cosmos-text-muted sm:text-base">
+                    {currentLayer.description} Escolha uma camada na barra
+                    abaixo ou clique sobre a Terra para atravessar a atmosfera
+                    até o espaço orbital.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-mono text-xs text-cosmos-cyan">
+                    Altitude · {currentLayer.altitudeRange}
+                  </p>
+
+                  <h2 className="font-display text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-cosmos-text">
+                    {currentLayer.name}
+                  </h2>
+
+                  <p className="text-sm font-medium text-cosmos-accent sm:text-base">
+                    {currentLayer.subtitle}
+                  </p>
+
+                  <p className="max-w-lg text-sm leading-relaxed text-cosmos-text-muted sm:text-[15px]">
+                    {currentLayer.description}
+                  </p>
+                </>
+              )}
+
+              <dl className="grid max-w-lg grid-cols-2 gap-x-6 gap-y-3 border-t border-cosmos-border/80 pt-4">
+                <div>
+                  <dt className="font-mono text-[10px] uppercase tracking-wider text-cosmos-text-subtle">
+                    Temperatura típica
+                  </dt>
+                  <dd className="mt-1 font-mono text-xs text-cosmos-text">
+                    {currentLayer.temperature}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[10px] uppercase tracking-wider text-cosmos-text-subtle">
+                    O que acontece aqui
+                  </dt>
+                  <dd className="mt-1 text-xs leading-snug text-cosmos-text-muted">
+                    {currentLayer.highlightBadge}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="max-w-lg text-xs leading-relaxed text-cosmos-text-subtle">
+                {currentLayer.keyPhenomena.join(" · ")}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <MagneticAction>
+                  <ButtonLink href="/explorar" variant="primary" size="lg">
+                    {isInDeepSpace
+                      ? "Entrar no Explorador 3D →"
+                      : "Explorar o Espaço em 3D →"}
+                  </ButtonLink>
+                </MagneticAction>
+                {!isInDeepSpace ? (
+                  <button
+                    type="button"
+                    onClick={() => jumpToLayer(activeLayerIndex + 1)}
+                    className="inline-flex h-12 items-center gap-2 rounded-control border border-cosmos-border-strong bg-cosmos-surface/75 px-4 font-mono text-xs text-cosmos-text transition-colors hover:border-cosmos-cyan hover:text-cosmos-cyan"
+                  >
+                    Subir para{" "}
+                    {
+                      EARTH_ATMOSPHERE_LAYERS[activeLayerIndex + 1]?.name.split(
+                        " &"
+                      )[0]
+                    }{" "}
+                    ↑
+                  </button>
+                ) : (
+                  <ButtonLink href="/quiz" variant="secondary" size="lg">
+                    Jogar Quiz 3D
+                  </ButtonLink>
+                )}
               </div>
             </div>
           </Container>
 
-          {/* Barra inferior discreta: seletor mobile + relógio UTC + fonte + Modo leve */}
-          <div className="relative z-10 border-t border-cosmos-border/80 bg-cosmos-bg/85 backdrop-blur-md">
-            <Container className="py-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5 lg:hidden">
-                  {EARTH_ATMOSPHERE_LAYERS.map((layer, idx) => (
+          {/* Barra inferior integrada: seletor limpo de camadas atmosféricas (zero sobreposição com a Terra!) */}
+          <div className="relative z-10 border-t border-cosmos-border/80 bg-cosmos-bg/88 backdrop-blur-md">
+            <Container className="py-2.5">
+              <nav
+                aria-label="Selecionar camada atmosférica da Terra"
+                className="grid grid-cols-3 gap-1.5 pb-2.5 sm:grid-cols-6"
+              >
+                {EARTH_ATMOSPHERE_LAYERS.map((layer, idx) => {
+                  const active = idx === activeLayerIndex;
+                  const accent = LAYER_ACCENT_HEX[idx] ?? "#5CE1E6";
+                  return (
                     <button
                       key={layer.id}
                       type="button"
+                      aria-current={active ? "step" : undefined}
                       onClick={() => jumpToLayer(idx)}
                       className={cn(
-                        "rounded-control border px-2 py-1 font-mono text-[10px] transition-colors",
-                        idx === activeLayerIndex
-                          ? "border-cosmos-cyan bg-cosmos-cyan/15 text-cosmos-text"
-                          : "border-cosmos-border bg-cosmos-surface/75 text-cosmos-text-muted"
+                        "group relative flex flex-col items-start rounded-control px-2.5 py-2 text-left transition-colors",
+                        active
+                          ? "bg-white/[0.06] text-cosmos-text"
+                          : "text-cosmos-text-muted hover:bg-white/[0.03] hover:text-cosmos-text"
                       )}
                     >
-                      {layer.name.split(" ")[0]}
+                      <span
+                        aria-hidden="true"
+                        className="mb-1.5 block h-[2px] w-full rounded-full transition-opacity"
+                        style={{
+                          backgroundColor: accent,
+                          opacity: active ? 1 : 0.22,
+                        }}
+                      />
+                      <span className="truncate text-xs font-medium">
+                        {layer.name.split(" &")[0]}
+                      </span>
+                      <span className="mt-0.5 font-mono text-[10px] text-cosmos-text-subtle">
+                        {layer.altitudeRange.replace("Acima de ", "> ")}
+                      </span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
+              </nav>
 
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cosmos-border/60 pt-2">
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] text-cosmos-text-subtle">
                   <span className="text-cosmos-text-muted">{utcClock}</span>
                   <span>
@@ -398,7 +370,7 @@ export function AtmosphericAscentHero() {
                   aria-pressed={liteMode}
                   onClick={toggleLiteMode}
                   className={cn(
-                    "rounded-control border px-2.5 py-1 font-mono text-[11px] transition-colors",
+                    "rounded-control border px-2.5 py-0.5 font-mono text-[11px] transition-colors",
                     liteMode
                       ? "border-cosmos-accent bg-cosmos-accent/12 text-cosmos-accent"
                       : "border-cosmos-border text-cosmos-text-muted hover:border-cosmos-cyan hover:text-cosmos-cyan"
@@ -412,7 +384,7 @@ export function AtmosphericAscentHero() {
         </div>
       </section>
 
-      {/* PORTAL EDITORIAL DE DESTINOS (sem tags de pílula nem numeração de slide) */}
+      {/* PORTAL EDITORIAL DE DESTINOS */}
       <section
         aria-labelledby="portal-heading"
         className="relative z-10 border-t border-cosmos-border bg-cosmos-bg py-16 sm:py-24"
