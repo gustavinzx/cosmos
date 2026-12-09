@@ -168,7 +168,7 @@ export function SpaceWeatherSection({
         <div className="flex flex-col gap-5 lg:col-span-4">
           <div>
             <p className="font-mono text-xs text-cosmos-text-subtle">
-              03 · DONKI
+              DONKI · NOAA SWPC
             </p>
             <h2
               id="space-weather-heading"

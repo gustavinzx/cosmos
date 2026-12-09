@@ -22,7 +22,7 @@ export default function MissoesPage() {
         <header className="flex flex-col gap-6 border-b border-cosmos-border pb-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl space-y-3">
             <p className="font-mono text-xs text-cosmos-text-subtle">
-              01 · Exploração robótica e tripulada · Modelos 3D NASA Science
+              Exploração robótica e tripulada · Modelos 3D NASA Science
             </p>
             <h1 className="text-3xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
               Missões em 3D

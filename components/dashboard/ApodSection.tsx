@@ -84,7 +84,7 @@ export function ApodSection({
         <div className="flex flex-col gap-5 lg:col-span-4">
           <div>
             <p className="font-mono text-xs text-cosmos-text-subtle">
-              01 · APOD
+              APOD · NASA
             </p>
             <h2
               id="apod-heading"

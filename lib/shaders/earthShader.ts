@@ -187,3 +187,166 @@ export const EARTH_ATMO_FRAGMENT_SHADER = /* glsl */ `
     gl_FragColor = vec4(col, rim * sunSide * 0.62);
   }
 `;
+
+/**
+ * Shader híbrido fotorealista da Terra:
+ * Usa as texturas reais 2K da NASA / Solar System Scope (earth.jpg + earth_clouds.jpg)
+ * combinadas com iluminação física em GPU:
+ * - Continentes reais (América do Sul, África, Europa, calotas polares) sem distorção procedural;
+ * - Nuvens reais em deriva independente com sombra suave projetada sobre os oceanos;
+ * - Reflexo especular solar calculado apenas sobre oceanos reais descobertos;
+ * - Terminador crepuscular alaranjado e luzes noturnas continentais discretas;
+ * - Espalhamento atmosférico Rayleigh na borda do globo.
+ */
+export const EARTH_REAL_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vLocalNormal;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPosition;
+
+  void main() {
+    vUv = uv;
+    vLocalNormal = normalize(position);
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPosition = worldPos.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+export const EARTH_REAL_FRAGMENT_SHADER = /* glsl */ `
+  precision highp float;
+
+  uniform sampler2D uDayMap;
+  uniform sampler2D uCloudMap;
+  uniform float uTime;
+  uniform vec3 uSunDir;
+  uniform float uHighlight;
+
+  varying vec2 vUv;
+  varying vec3 vLocalNormal;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPosition;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPosition);
+    vec3 L = normalize(uSunDir);
+
+    // Amostra textura real 2K da Terra (já em espaço sRGB/linear via sampler)
+    vec3 dayTex = texture2D(uDayMap, vUv).rgb;
+
+    // Máscara de oceano a partir da colorimetria real (azul dominante, baixa refletância verde/vermelha)
+    float blueLead = dayTex.b - max(dayTex.r, dayTex.g * 0.92);
+    float oceanMask = smoothstep(0.025, 0.14, blueLead) * (1.0 - smoothstep(0.65, 0.88, dayTex.r));
+    float landMask = 1.0 - oceanMask;
+    float polarMask = smoothstep(0.74, 0.88, abs(vLocalNormal.y));
+
+    // Camada real de nuvens em deriva lenta + sombra projetada suave sobre o solo/mar
+    vec2 cloudUv = vec2(fract(vUv.x + uTime * 0.0022), vUv.y);
+    vec2 shadowUv = vec2(fract(cloudUv.x - 0.0032), clamp(cloudUv.y - 0.0018, 0.0, 1.0));
+    float cloudVal = texture2D(uCloudMap, cloudUv).r;
+    float cloudShadow = texture2D(uCloudMap, shadowUv).r;
+    float clouds = smoothstep(0.18, 0.82, cloudVal);
+
+    // Termos de iluminação solar realistas + crepúsculo no terminador
+    float ndotl = dot(N, L);
+    float diffuse = smoothstep(-0.08, 0.88, ndotl);
+    float nightMask = 1.0 - smoothstep(-0.18, 0.12, ndotl);
+    float twilight = smoothstep(-0.16, 0.02, ndotl) * (1.0 - smoothstep(0.02, 0.24, ndotl));
+
+    // Realce de contraste natural nos continentes e oceanos profundos
+    vec3 surface = dayTex;
+    surface = mix(surface, surface * vec3(0.84, 0.94, 1.12), oceanMask * 0.45);
+    surface *= (1.0 - cloudShadow * 0.24 * diffuse);
+
+    // Lado diurno com ambiente sutil azulado (luz refletida) + nuvens brancas
+    vec3 ambientTint = vec3(0.032, 0.052, 0.095);
+    vec3 litSurface = surface * (ambientTint + vec3(1.06, 1.04, 1.0) * diffuse);
+    vec3 litClouds = vec3(0.95, 0.97, 1.0) * (0.045 + diffuse * 1.04);
+    vec3 color = mix(litSurface, litClouds, clouds * 0.86);
+
+    // Reflexo especular do Sol sobre oceanos reais sem nuvens
+    vec3 H = normalize(L + V);
+    float spec = pow(max(dot(N, H), 0.0), 54.0);
+    float oceanGlint = spec * oceanMask * (1.0 - clouds * 0.92) * smoothstep(0.0, 0.25, ndotl) * 0.58;
+    color += oceanGlint * vec3(0.88, 0.94, 1.0);
+
+    // Luzes urbanas discretas apenas sobre continentes reais temperados no lado noturno
+    float cityPattern = noise2(vUv * vec2(260.0, 130.0)) * noise2(vUv * vec2(90.0, 45.0));
+    float cities =
+      smoothstep(0.32, 0.62, cityPattern) *
+      landMask *
+      (1.0 - polarMask) *
+      (1.0 - clouds * 0.82) *
+      nightMask;
+    color += vec3(1.0, 0.68, 0.26) * cities * 1.55;
+
+    // Crepúsculo suave e espalhamento atmosférico Rayleigh na borda
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.3);
+    vec3 rayleighDay = vec3(0.26, 0.62, 1.0);
+    vec3 rayleighSunset = vec3(0.96, 0.52, 0.24);
+    vec3 atmoRim = mix(rayleighDay, rayleighSunset, twilight * 0.62);
+    color += atmoRim * fresnel * (0.16 + diffuse * 0.95);
+    color += vec3(0.36, 0.88, 0.95) * fresnel * uHighlight * 0.35;
+
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+/**
+ * Halo atmosférico Fresnel genérico (BackSide additive) para qualquer planeta com atmosfera:
+ * Vênus (dourado denso), Marte (poeira salmão), Júpiter/Saturno (creme suave), Urano/Netuno (azul Rayleigh).
+ */
+export const PLANET_ATMO_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPosition;
+
+  void main() {
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPosition = worldPos.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+export const PLANET_ATMO_FRAGMENT_SHADER = /* glsl */ `
+  precision highp float;
+
+  uniform vec3 uSunDir;
+  uniform vec3 uColor;
+  uniform float uIntensity;
+  uniform float uPower;
+
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPosition;
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPosition);
+    vec3 L = normalize(uSunDir);
+
+    float viewDot = dot(-N, V);
+    float rim = pow(clamp(0.7 - viewDot, 0.0, 1.0), uPower);
+    float sunSide = clamp(dot(N, L) * 0.55 + 0.55, 0.14, 1.0);
+
+    gl_FragColor = vec4(uColor, rim * sunSide * uIntensity);
+  }
+`;

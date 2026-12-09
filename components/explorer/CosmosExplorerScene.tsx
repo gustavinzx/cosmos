@@ -15,8 +15,10 @@ import { StylizedAstronaut3D } from "@/components/three/SpaceCharacters";
 import {
   EARTH_ATMO_FRAGMENT_SHADER,
   EARTH_ATMO_VERTEX_SHADER,
-  EARTH_FRAGMENT_SHADER,
-  EARTH_VERTEX_SHADER,
+  EARTH_REAL_FRAGMENT_SHADER,
+  EARTH_REAL_VERTEX_SHADER,
+  PLANET_ATMO_FRAGMENT_SHADER,
+  PLANET_ATMO_VERTEX_SHADER,
 } from "@/lib/shaders/earthShader";
 import {
   SUN_CORONA_FRAGMENT_SHADER,
@@ -260,6 +262,55 @@ function ClickableSun({
   );
 }
 
+const PLANET_ATMOSPHERE_SPEC: Partial<
+  Record<
+    PlanetData["id"],
+    {
+      color: [number, number, number];
+      intensity: number;
+      power: number;
+      scale: number;
+    }
+  >
+> = {
+  venus: {
+    color: [0.95, 0.76, 0.44],
+    intensity: 0.56,
+    power: 2.8,
+    scale: 1.085,
+  },
+  marte: {
+    color: [0.88, 0.5, 0.34],
+    intensity: 0.42,
+    power: 3.3,
+    scale: 1.075,
+  },
+  jupiter: {
+    color: [0.91, 0.8, 0.64],
+    intensity: 0.34,
+    power: 3.4,
+    scale: 1.065,
+  },
+  saturno: {
+    color: [0.93, 0.84, 0.64],
+    intensity: 0.32,
+    power: 3.5,
+    scale: 1.065,
+  },
+  urano: {
+    color: [0.49, 0.89, 0.96],
+    intensity: 0.48,
+    power: 3.0,
+    scale: 1.08,
+  },
+  netuno: {
+    color: [0.29, 0.55, 1.0],
+    intensity: 0.52,
+    power: 3.0,
+    scale: 1.08,
+  },
+};
+
 function ExplorerEarthShader({
   radius,
   segs,
@@ -274,20 +325,32 @@ function ExplorerEarthShader({
   earthPosRef: React.MutableRefObject<THREE.Vector3>;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
+  const [dayMap, cloudMap] = useTexture(
+    ["/textures/earth.jpg", "/textures/earth_clouds.jpg"],
+    (textures) => {
+      const list = Array.isArray(textures) ? textures : [textures];
+      list.forEach((t, idx) => {
+        if (idx === 0) t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        t.wrapS = THREE.RepeatWrapping;
+      });
+    }
+  );
 
   const earthMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        vertexShader: EARTH_VERTEX_SHADER,
-        fragmentShader: EARTH_FRAGMENT_SHADER,
+        vertexShader: EARTH_REAL_VERTEX_SHADER,
+        fragmentShader: EARTH_REAL_FRAGMENT_SHADER,
         uniforms: {
+          uDayMap: { value: dayMap },
+          uCloudMap: { value: cloudMap },
           uTime: { value: 20 },
           uSunDir: { value: new THREE.Vector3(-1, 0, 0) },
-          uLiteMode: { value: liteMode ? 1 : 0 },
           uHighlight: { value: 0 },
         },
       }),
-    [] // eslint-disable-line react-hooks/exhaustive-deps
+    [dayMap, cloudMap]
   );
 
   const atmoMat = useMemo(
@@ -307,10 +370,6 @@ function ExplorerEarthShader({
   );
 
   useEffect(() => {
-    earthMat.uniforms.uLiteMode.value = liteMode ? 1 : 0;
-  }, [liteMode, earthMat]);
-
-  useEffect(() => {
     return () => {
       earthMat.dispose();
       atmoMat.dispose();
@@ -326,7 +385,7 @@ function ExplorerEarthShader({
     (earthMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
     (atmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
     if (meshRef.current && !reducedMotion) {
-      meshRef.current.rotation.y += Math.min(delta, 0.05) * 0.25;
+      meshRef.current.rotation.y += Math.min(delta, 0.05) * 0.22;
     }
   });
 
@@ -336,7 +395,7 @@ function ExplorerEarthShader({
         <sphereGeometry args={[1, segs, segs]} />
       </mesh>
       {!liteMode && (
-        <mesh scale={radius * 1.09} material={atmoMat}>
+        <mesh scale={radius * 1.095} material={atmoMat}>
           <sphereGeometry args={[1, segs, segs]} />
         </mesh>
       )}
@@ -347,29 +406,81 @@ function ExplorerEarthShader({
 function ExplorerTexturedPlanet({
   planet,
   segs,
+  liteMode,
   reducedMotion,
+  planetPosRef,
 }: {
   planet: PlanetData;
   segs: number;
+  liteMode: boolean;
   reducedMotion: boolean;
+  planetPosRef: React.MutableRefObject<THREE.Vector3>;
 }) {
   const tex = useTexture(planet.texture, (t) => {
-    if (!Array.isArray(t)) t.colorSpace = THREE.SRGBColorSpace;
+    if (!Array.isArray(t)) {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+    }
   });
   const meshRef = useRef<THREE.Mesh>(null);
+  const atmoSpec = PLANET_ATMOSPHERE_SPEC[planet.id];
+  const isRocky = planet.id === "mercurio" || planet.id === "marte";
+
+  const atmoMat = useMemo(() => {
+    if (!atmoSpec) return null;
+    return new THREE.ShaderMaterial({
+      vertexShader: PLANET_ATMO_VERTEX_SHADER,
+      fragmentShader: PLANET_ATMO_FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uSunDir: { value: new THREE.Vector3(-1, 0, 0) },
+        uColor: { value: new THREE.Vector3(...atmoSpec.color) },
+        uIntensity: { value: atmoSpec.intensity },
+        uPower: { value: atmoSpec.power },
+      },
+    });
+  }, [atmoSpec]);
+
+  useEffect(() => {
+    return () => {
+      atmoMat?.dispose();
+    };
+  }, [atmoMat]);
+
+  const sunVec = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, delta) => {
     if (meshRef.current && !reducedMotion) {
       meshRef.current.rotation.y +=
         Math.min(delta, 0.05) * planet.rotationSpeed;
     }
+    if (atmoMat) {
+      sunVec.copy(planetPosRef.current).multiplyScalar(-1).normalize();
+      (atmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
+    }
   });
 
   return (
-    <mesh ref={meshRef} scale={planet.visualRadius}>
-      <sphereGeometry args={[1, segs, segs]} />
-      <meshStandardMaterial map={tex} roughness={0.85} metalness={0.03} />
-    </mesh>
+    <group>
+      <mesh ref={meshRef} scale={planet.visualRadius}>
+        <sphereGeometry args={[1, segs, segs]} />
+        <meshStandardMaterial
+          map={tex}
+          bumpMap={isRocky && !liteMode ? tex : undefined}
+          bumpScale={planet.id === "mercurio" ? 0.026 : 0.022}
+          roughness={isRocky ? 0.92 : 0.78}
+          metalness={0.02}
+        />
+      </mesh>
+      {atmoMat && atmoSpec && !liteMode && (
+        <mesh scale={planet.visualRadius * atmoSpec.scale} material={atmoMat}>
+          <sphereGeometry args={[1, Math.min(segs, 56), Math.min(segs, 56)]} />
+        </mesh>
+      )}
+    </group>
   );
 }
 
@@ -479,7 +590,7 @@ function ExplorerPlanetOrbiter({
     else positionsRef.current.set(planet.id, new THREE.Vector3(x, 0, z));
   });
 
-  const segs = liteMode ? 32 : 64;
+  const segs = liteMode ? 36 : 96;
   const hitRadius = Math.max(planet.visualRadius * 1.4, 0.65);
 
   return (
@@ -534,7 +645,9 @@ function ExplorerPlanetOrbiter({
             <ExplorerTexturedPlanet
               planet={planet}
               segs={segs}
+              liteMode={liteMode}
               reducedMotion={reducedMotion}
+              planetPosRef={posRef}
             />
           )}
 
@@ -688,6 +801,59 @@ function SolarSystemExplorerWorld({
 // 2. MODO CAMADAS 3D (CORTE TRANSVERSAL INTERATIVO DE CADA PLANETA E DO SOL)
 // ============================================================================
 
+const BODY_TEXTURE_MAP: Record<ExplorerBodyId, string> = {
+  sol: "/textures/sun.jpg",
+  mercurio: "/textures/mercury.jpg",
+  venus: "/textures/venus.jpg",
+  terra: "/textures/earth.jpg",
+  marte: "/textures/mars.jpg",
+  jupiter: "/textures/jupiter.jpg",
+  saturno: "/textures/saturn.jpg",
+  urano: "/textures/uranus.jpg",
+  netuno: "/textures/neptune.jpg",
+};
+
+function CutawaySaturnRing() {
+  const ringTex = useTexture("/textures/saturn_ring_alpha.png", (t) => {
+    if (!Array.isArray(t)) {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+    }
+  });
+  const geo = useMemo(() => {
+    const inner = 2.25;
+    const outer = 3.55;
+    const g = new THREE.RingGeometry(inner, outer, 96);
+    const pos = g.attributes.position;
+    const uv = g.attributes.uv;
+    const v3 = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v3.fromBufferAttribute(pos, i);
+      const u = (v3.length() - inner) / (outer - inner);
+      uv.setXY(i, u, 0.5);
+    }
+    uv.needsUpdate = true;
+    return g;
+  }, []);
+
+  useEffect(() => {
+    return () => geo.dispose();
+  }, [geo]);
+
+  return (
+    <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]}>
+      <meshStandardMaterial
+        map={ringTex}
+        transparent
+        opacity={0.9}
+        side={THREE.DoubleSide}
+        roughness={0.85}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
 function PlanetCutawayWorld({
   bodyId,
   activeLayerId,
@@ -705,22 +871,41 @@ function PlanetCutawayWorld({
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const spec = PLANET_LAYERS_CATALOG[bodyId];
-  const segs = liteMode ? 32 : 56;
+  const segs = liteMode ? 36 : 72;
 
-  useFrame((_, delta) => {
-    if (groupRef.current && !reducedMotion) {
-      groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.14;
+  const surfaceTex = useTexture(BODY_TEXTURE_MAP[bodyId], (t) => {
+    if (!Array.isArray(t)) {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
     }
   });
 
-  // 90° de recorte (3/4 de esfera) para revelar o interior concêntrico
+  // Última camada sólida/superficial recebe a textura fotorealista real do planeta
+  const outerSurfaceIndex = useMemo(() => {
+    let idx = spec.layers.length - 1;
+    for (let i = spec.layers.length - 1; i >= 0; i--) {
+      if (spec.layers[i].kind !== "atmosfera") {
+        idx = i;
+        break;
+      }
+    }
+    return idx;
+  }, [spec.layers]);
+
+  useFrame((_, delta) => {
+    if (groupRef.current && !reducedMotion) {
+      groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.12;
+    }
+  });
+
+  // 90° de recorte (3/4 de esfera) voltado DIRETAMENTE para a câmera (+Z) já ao abrir
   const phiLength = cutawayOpen ? Math.PI * 1.5 : Math.PI * 2;
-  const phiStart = Math.PI * 0.25;
+  const phiStart = Math.PI * 0.75;
 
   return (
     <>
       <ambientLight intensity={0.62} color="#DCEBFF" />
-      <directionalLight position={[5, 4, 6]} intensity={2.1} color="#FFF8EC" />
+      <directionalLight position={[5, 4, 6]} intensity={2.2} color="#FFF8EC" />
       <directionalLight
         position={[-5, -2, -4]}
         intensity={0.75}
@@ -728,13 +913,16 @@ function PlanetCutawayWorld({
       />
       <Stars radius={90} depth={40} count={1400} factor={2.5} fade speed={0} />
 
-      <group ref={groupRef} rotation={[0.18, -0.65, 0]}>
+      <group ref={groupRef} rotation={[0.24, 0, 0]}>
         {spec.layers.map((layer, index) => {
           const isInnerCore = index === 0;
           const isAtmosphere = layer.kind === "atmosfera";
+          const isOuterSurface = index === outerSurfaceIndex;
           const isActive = activeLayerId === layer.id;
           const r = layer.radiusRatio * 1.85;
-          const scaleBoost = isActive ? 1.03 : 1;
+          const prevR =
+            index > 0 ? spec.layers[index - 1].radiusRatio * 1.85 : 0;
+          const scaleBoost = isActive ? 1.028 : 1;
 
           return (
             <group key={layer.id} scale={scaleBoost}>
@@ -760,28 +948,52 @@ function PlanetCutawayWorld({
                     isInnerCore ? Math.PI * 2 : phiLength,
                   ]}
                 />
-                <meshStandardMaterial
-                  color={layer.colorHex}
-                  emissive={
-                    isActive ? layer.colorHex : (layer.emissiveHex ?? "#000000")
-                  }
-                  emissiveIntensity={
-                    isActive ? 0.45 : layer.emissiveHex ? 0.35 : 0.04
-                  }
-                  roughness={isAtmosphere ? 0.35 : 0.65}
-                  metalness={isInnerCore ? 0.35 : 0.08}
-                  transparent={isAtmosphere}
-                  opacity={isAtmosphere ? (isActive ? 0.44 : 0.22) : 1}
-                  side={THREE.DoubleSide}
-                  depthWrite={!isAtmosphere}
-                />
+                {isOuterSurface ? (
+                  <meshStandardMaterial
+                    map={surfaceTex}
+                    emissive={
+                      bodyId === "sol"
+                        ? "#FF9D3B"
+                        : isActive
+                          ? "#5CE1E6"
+                          : "#000000"
+                    }
+                    emissiveMap={bodyId === "sol" ? surfaceTex : undefined}
+                    emissiveIntensity={
+                      bodyId === "sol" ? 0.65 : isActive ? 0.22 : 0
+                    }
+                    roughness={0.78}
+                    metalness={0.04}
+                    side={THREE.DoubleSide}
+                  />
+                ) : (
+                  <meshStandardMaterial
+                    color={layer.colorHex}
+                    emissive={
+                      isActive
+                        ? layer.colorHex
+                        : (layer.emissiveHex ?? "#000000")
+                    }
+                    emissiveIntensity={
+                      isActive ? 0.45 : layer.emissiveHex ? 0.35 : 0.04
+                    }
+                    roughness={isAtmosphere ? 0.32 : 0.65}
+                    metalness={isInnerCore ? 0.35 : 0.08}
+                    transparent={isAtmosphere}
+                    opacity={isAtmosphere ? (isActive ? 0.44 : 0.2) : 1}
+                    side={THREE.DoubleSide}
+                    depthWrite={!isAtmosphere}
+                  />
+                )}
               </mesh>
 
-              {/* Tampas planas do corte transversal para dar volume sólido às camadas internas */}
+              {/* Faixas anelares do corte transversal (RingGeometry por camada: ZERO Z-fighting!) */}
               {cutawayOpen && !isInnerCore && !isAtmosphere && (
                 <>
                   <mesh rotation={[0, -phiStart, 0]}>
-                    <circleGeometry args={[r, 40, -Math.PI / 2, Math.PI]} />
+                    <ringGeometry
+                      args={[prevR, r, 48, 1, -Math.PI / 2, Math.PI]}
+                    />
                     <meshStandardMaterial
                       color={layer.colorHex}
                       emissive={
@@ -789,13 +1001,15 @@ function PlanetCutawayWorld({
                           ? layer.colorHex
                           : (layer.emissiveHex ?? "#000000")
                       }
-                      emissiveIntensity={isActive ? 0.4 : 0.16}
-                      roughness={0.75}
+                      emissiveIntensity={isActive ? 0.45 : 0.18}
+                      roughness={0.72}
                       side={THREE.DoubleSide}
                     />
                   </mesh>
                   <mesh rotation={[0, -(phiStart + phiLength), 0]}>
-                    <circleGeometry args={[r, 40, Math.PI / 2, Math.PI]} />
+                    <ringGeometry
+                      args={[prevR, r, 48, 1, Math.PI / 2, Math.PI]}
+                    />
                     <meshStandardMaterial
                       color={layer.colorHex}
                       emissive={
@@ -803,8 +1017,8 @@ function PlanetCutawayWorld({
                           ? layer.colorHex
                           : (layer.emissiveHex ?? "#000000")
                       }
-                      emissiveIntensity={isActive ? 0.4 : 0.16}
-                      roughness={0.75}
+                      emissiveIntensity={isActive ? 0.45 : 0.18}
+                      roughness={0.72}
                       side={THREE.DoubleSide}
                     />
                   </mesh>
@@ -813,6 +1027,8 @@ function PlanetCutawayWorld({
             </group>
           );
         })}
+
+        {bodyId === "saturno" && <CutawaySaturnRing />}
       </group>
 
       <OrbitControls

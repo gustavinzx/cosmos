@@ -68,7 +68,7 @@ export function MissionsExplorer({
         </p>
 
         <div className="divide-y divide-cosmos-border/70 border-b border-cosmos-border">
-          {missions.map((mission, idx) => {
+          {missions.map((mission) => {
             const mMeta = mission.missionMeta;
             const active = mission.slug === activeMission.slug;
             return (
@@ -85,7 +85,7 @@ export function MissionsExplorer({
               >
                 <div className="space-y-1">
                   <span className="block font-mono text-[10px] uppercase tracking-wider text-cosmos-text-muted">
-                    {String(idx + 1).padStart(2, "0")} · {mMeta?.agency}
+                    {mMeta?.agency}
                   </span>
                   <span className="block text-sm font-medium text-cosmos-text">
                     {mission.namePt}
@@ -233,33 +233,28 @@ export function MissionsExplorer({
           <h3 className="font-mono text-xs uppercase tracking-widest text-cosmos-text-muted">
             Fatos verificados ({activeMission.facts.length})
           </h3>
-          <ol className="divide-y divide-cosmos-border/70 border-t border-cosmos-border">
-            {activeMission.facts.map((fact, index) => (
+          <ul className="divide-y divide-cosmos-border/70 border-t border-cosmos-border">
+            {activeMission.facts.map((fact) => (
               <li key={fact.id} className="py-4">
-                <div className="flex gap-3">
-                  <span className="font-mono text-xs text-cosmos-accent">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="space-y-1.5">
-                    <p className="text-sm leading-relaxed text-cosmos-text">
-                      {fact.text}
-                    </p>
-                    <p className="font-mono text-[11px] text-cosmos-text-muted">
-                      Fonte:{" "}
-                      <a
-                        href={fact.source.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline decoration-cosmos-border underline-offset-4 hover:text-cosmos-accent"
-                      >
-                        {fact.source.name}
-                      </a>
-                    </p>
-                  </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm leading-relaxed text-cosmos-text">
+                    {fact.text}
+                  </p>
+                  <p className="font-mono text-[11px] text-cosmos-text-muted">
+                    Fonte:{" "}
+                    <a
+                      href={fact.source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-cosmos-border underline-offset-4 hover:text-cosmos-accent"
+                    >
+                      {fact.source.name}
+                    </a>
+                  </p>
                 </div>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
 
         {/* Relacionados */}

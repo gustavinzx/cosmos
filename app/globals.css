@@ -37,12 +37,12 @@ body {
   overflow-x: clip;
 }
 
-/* Hierarquia espacial moderna: títulos em Space Grotesk */
+/* Hierarquia espacial contemporânea: títulos em Sora, corpo em Instrument Sans */
 h1,
 h2,
 h3 {
   font-family: var(--font-display), system-ui, sans-serif;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 

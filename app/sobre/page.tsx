@@ -103,9 +103,7 @@ export default function SobrePage() {
           </h2>
           <div className="grid grid-cols-1 gap-6 border-t border-cosmos-border pt-6 md:grid-cols-3">
             <div className="space-y-2">
-              <p className="font-mono text-xs text-cosmos-accent">
-                01 · Fontes
-              </p>
+              <p className="font-mono text-xs text-cosmos-accent">Fontes</p>
               <p className="text-sm leading-relaxed text-cosmos-text-muted">
                 Todos os fatos da enciclopédia e dos quizzes gerados passam por
                 validação de schema (Zod) exigindo URL oficial HTTPS. Quando não
@@ -114,7 +112,7 @@ export default function SobrePage() {
             </div>
             <div className="space-y-2">
               <p className="font-mono text-xs text-cosmos-accent">
-                02 · Honestidade visual
+                Honestidade visual
               </p>
               <p className="text-sm leading-relaxed text-cosmos-text-muted">
                 Esferas procedurais de exoplanetas e conceitos artísticos da
@@ -125,7 +123,7 @@ export default function SobrePage() {
             </div>
             <div className="space-y-2">
               <p className="font-mono text-xs text-cosmos-accent">
-                03 · Integridade técnica
+                Integridade técnica
               </p>
               <p className="text-sm leading-relaxed text-cosmos-text-muted">
                 A pontuação dos quizzes é sempre recalculada no servidor, o

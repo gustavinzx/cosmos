@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const UNIVERSE_MODULES = [
   {
     href: "/explorar",
-    tag: "Destaque · 4 modos 3D",
+    tag: "Simulador 3D interativo",
     title: "Explorador 3D Completo",
     description:
       "Sistema Solar com Sol clicável, corte de camadas internas 3D dos planetas, constelações reais e astronauta 3D.",
@@ -69,21 +69,18 @@ export default function UniversePage() {
       <Container as="section" className="space-y-12 py-10 sm:py-14">
         <ScaleNavigation current="sistema-solar" />
 
-        {/* Cabeçalho limpo e organizado */}
-        <header className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2.5 rounded-control border border-cosmos-cyan/35 bg-cosmos-surface/75 px-3 py-1 font-mono text-[11px] text-cosmos-cyan">
-            <span>BASE VERIFICADA DO UNIVERSO</span>
-            <span className="text-cosmos-border-strong">·</span>
-            <span>
-              {stats.totalObjects} objetos · {stats.totalFacts} fatos com fonte
-            </span>
-          </div>
-          <h1 className="font-display text-3xl leading-[1.06] font-bold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
-            Universo & Enciclopédia Espacial
+        {/* Cabeçalho limpo e editorial (sem pílula nem borda de badge) */}
+        <header className="max-w-3xl space-y-3">
+          <p className="font-mono text-xs text-cosmos-cyan">
+            {stats.totalObjects} objetos catalogados · {stats.totalFacts} fatos
+            com fonte oficial
+          </p>
+          <h1 className="font-display text-3xl leading-[1.06] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
+            Universo e Enciclopédia Espacial
           </h1>
           <p className="text-base leading-relaxed text-cosmos-text-muted">
-            Escolha um laboratório 3D interativo abaixo ou pesquise diretamente
-            nas fichas científicas verificadas do Sistema Solar (NASA, ESA e
+            Escolha um laboratório 3D interativo abaixo ou consulte diretamente
+            as fichas científicas verificadas do Sistema Solar (NASA, ESA e
             JPL).
           </p>
         </header>

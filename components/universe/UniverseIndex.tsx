@@ -7,7 +7,6 @@ import type { UniverseObject, UniverseObjectType } from "@/lib/universe/schema";
 
 interface UniverseGroupMeta {
   type: UniverseObjectType;
-  index: string;
   title: string;
   description: string;
 }
@@ -15,35 +14,30 @@ interface UniverseGroupMeta {
 const GROUPS: readonly UniverseGroupMeta[] = [
   {
     type: "star",
-    index: "01",
     title: "Estrela",
     description:
       "O Sol, centro gravitacional e fonte primária de energia do Sistema Solar.",
   },
   {
     type: "planet",
-    index: "02",
     title: "Planetas",
     description:
       "Os oito planetas ordenados a partir do Sol — quatro rochosos internos, dois gigantes gasosos e dois gigantes de gelo.",
   },
   {
     type: "moon",
-    index: "03",
     title: "Luas principais",
     description:
       "A Lua terrestre e nove satélites naturais de destaque de Marte, Júpiter, Saturno e Netuno.",
   },
   {
     type: "dwarf-planet",
-    index: "04",
     title: "Planetas anões",
     description:
       "Corpos com massa suficiente para formato aproximadamente esférico que compartilham sua vizinhança orbital.",
   },
   {
     type: "small-body-region",
-    index: "05",
     title: "Regiões de pequenos corpos",
     description:
       "Grandes reservatórios de asteroides e objetos gelados que delimitam as escalas do Sistema Solar.",
@@ -157,7 +151,7 @@ export function UniverseIndex({ objects, parentNames }: UniverseIndexProps) {
             >
               <div className="lg:col-span-4">
                 <p className="font-mono text-xs text-cosmos-text-subtle">
-                  {group.index} · {group.items.length}{" "}
+                  {group.items.length}{" "}
                   {group.items.length === 1 ? "objeto" : "objetos"}
                 </p>
                 <h2

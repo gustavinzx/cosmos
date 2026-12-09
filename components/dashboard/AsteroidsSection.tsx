@@ -108,7 +108,7 @@ export function AsteroidsSection({
         <div className="flex flex-col gap-5 lg:col-span-4">
           <div>
             <p className="font-mono text-xs text-cosmos-text-subtle">
-              02 · NeoWs
+              NeoWs · NASA
             </p>
             <h2
               id="asteroids-heading"

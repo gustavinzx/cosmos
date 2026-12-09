@@ -19,7 +19,7 @@ export default function OrreryPage() {
         <header className="flex flex-col gap-6 border-b border-cosmos-border pb-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl space-y-3">
             <p className="font-mono text-xs text-cosmos-text-subtle">
-              01 · Sistema Solar · Efemérides keplerianas (NASA/JPL)
+              Sistema Solar · Efemérides keplerianas (NASA/JPL)
             </p>
             <h1 className="text-3xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
               Orrery em data real

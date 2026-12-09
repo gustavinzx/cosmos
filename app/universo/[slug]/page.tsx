@@ -190,13 +190,10 @@ export default async function UniverseObjectPage({
               </div>
 
               <ol className="mt-5 divide-y divide-cosmos-border/75">
-                {obj.facts.map((fact, idx) => (
+                {obj.facts.map((fact) => (
                   <li key={fact.id} className="py-4 first:pt-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] text-cosmos-text-subtle">
-                      <span>
-                        {String(idx + 1).padStart(2, "0")} ·{" "}
-                        {DIFFICULTY_LABEL[fact.difficulty]}
-                      </span>
+                      <span>{DIFFICULTY_LABEL[fact.difficulty]}</span>
                       <span>{fact.topic}</span>
                     </div>
                     <p className="mt-2 text-sm leading-relaxed text-cosmos-text sm:text-base">
