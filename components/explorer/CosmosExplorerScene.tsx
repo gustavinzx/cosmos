@@ -1315,10 +1315,10 @@ function ConstellationsWorld({
                 <Line
                   key={`${data.id}-line-${idx}`}
                   points={[pts[a], pts[b]]}
-                  color={active ? "#F4B860" : "#3A5A8C"}
-                  lineWidth={active ? 1.8 : 0.9}
+                  color={active ? "#73BFFF" : "#2D4B7A"}
+                  lineWidth={active ? 1.85 : 0.9}
                   transparent
-                  opacity={active ? 0.88 : 0.36}
+                  opacity={active ? 0.92 : 0.36}
                 />
               ))}
 
@@ -1427,6 +1427,79 @@ function ConstellationsWorld({
 // 4. MODO ASTRONAUTA 3D — VOO LIVRE ENTRE DESTINOS NO ESPAÇO
 // ============================================================================
 
+function AstronautEarthHorizon({ reducedMotion }: { reducedMotion: boolean }) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const [dayMap, cloudMap] = useTexture(
+    ["/textures/earth.jpg", "/textures/earth_clouds.jpg"],
+    (textures) => {
+      const list = Array.isArray(textures) ? textures : [textures];
+      list.forEach((t, idx) => {
+        if (idx === 0) t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        t.wrapS = THREE.RepeatWrapping;
+      });
+    }
+  );
+
+  const earthMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_REAL_VERTEX_SHADER,
+        fragmentShader: EARTH_REAL_FRAGMENT_SHADER,
+        uniforms: {
+          uDayMap: { value: dayMap },
+          uCloudMap: { value: cloudMap },
+          uTime: { value: 14 },
+          uSunDir: { value: new THREE.Vector3(0.45, 0.72, 0.52).normalize() },
+          uHighlight: { value: 0 },
+        },
+      }),
+    [dayMap, cloudMap]
+  );
+
+  const atmoMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_ATMO_VERTEX_SHADER,
+        fragmentShader: EARTH_ATMO_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uSunDir: { value: new THREE.Vector3(0.45, 0.72, 0.52).normalize() },
+        },
+      }),
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      earthMat.dispose();
+      atmoMat.dispose();
+    };
+  }, [earthMat, atmoMat]);
+
+  useFrame((state, delta) => {
+    if (reducedMotion) return;
+    earthMat.uniforms.uTime.value = state.clock.getElapsedTime();
+    if (meshRef.current) {
+      meshRef.current.rotation.y += Math.min(delta, 0.05) * 0.015;
+    }
+  });
+
+  return (
+    <group position={[0.5, -14.2, -7.5]} scale={12.8}>
+      <mesh ref={meshRef} material={earthMat} rotation={[0.25, 1.2, 0]}>
+        <sphereGeometry args={[1, 64, 64]} />
+      </mesh>
+      <mesh material={atmoMat} scale={1.032}>
+        <sphereGeometry args={[1, 48, 48]} />
+      </mesh>
+    </group>
+  );
+}
+
 function AstronautNavigatorWorld({
   selectedBeaconId,
   onSelectBeacon,
@@ -1447,7 +1520,7 @@ function AstronautNavigatorWorld({
     if (!astroRef.current) return;
     const dt = Math.min(delta, 0.05);
     const goal = new THREE.Vector3(...targetBeacon.position).multiplyScalar(
-      0.42
+      0.34
     );
 
     if (reducedMotion) {
@@ -1457,7 +1530,6 @@ function AstronautNavigatorWorld({
     }
     astroRef.current.position.copy(currentPos.current);
 
-    // Gira o astronauta suavemente na direção do portal escolhido
     const lookTarget = new THREE.Vector3(...targetBeacon.position);
     astroRef.current.lookAt(lookTarget);
   });
@@ -1469,8 +1541,8 @@ function AstronautNavigatorWorld({
       <directionalLight position={[4, 6, 5]} intensity={2.2} color="#FFF6E5" />
       <directionalLight
         position={[-4, -2, -3]}
-        intensity={0.85}
-        color="#5CE1E6"
+        intensity={0.95}
+        color="#73BFFF"
       />
       <Stars
         radius={95}
@@ -1479,13 +1551,16 @@ function AstronautNavigatorWorld({
         factor={2.7}
         saturation={0.12}
         fade
-        speed={reducedMotion ? 0 : 0.25}
+        speed={reducedMotion ? 0 : 0.22}
       />
+
+      {/* Horizonte curvo azul-luminoso da Terra sob o astronauta (como na referência!) */}
+      <AstronautEarthHorizon reducedMotion={reducedMotion} />
 
       {/* Astronauta oficial NASA 3D interativo voando com micro-jatos RCS */}
       <group ref={astroRef}>
         <StylizedAstronaut3D
-          scale={1.45}
+          scale={1.6}
           jetpackActive
           reducedMotion={reducedMotion}
         />
@@ -1604,7 +1679,7 @@ export function CosmosExplorerScene(props: CosmosExplorerSceneProps) {
         });
       }}
     >
-      <color attach="background" args={["#060A14"]} />
+      <color attach="background" args={["#050912"]} />
       <ModeCameraSync mode={props.mode} />
       <Suspense fallback={null}>
         {props.mode === "sistema-solar" && (

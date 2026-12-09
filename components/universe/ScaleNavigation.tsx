@@ -22,7 +22,7 @@ const SCALE_STEPS: readonly ScaleStep[] = [
   },
   {
     id: "vizinhanca",
-    label: "Vizinhança estelar",
+    label: "Vizinhança Estelar",
     scale: "10–2 000 al",
     href: "/universo/vizinhanca",
   },
@@ -49,33 +49,30 @@ export function ScaleNavigation({ current, className }: ScaleNavigationProps) {
   return (
     <nav
       aria-label="Navegação por escalas cósmicas"
-      className={cn(
-        "overflow-x-auto border-y border-cosmos-border py-3",
-        className
-      )}
+      className={cn("overflow-x-auto pb-1", className)}
     >
-      <ol className="flex min-w-max items-center gap-2 font-mono text-xs">
-        {SCALE_STEPS.map((step, index) => {
+      <ol className="inline-flex min-w-max items-center gap-1.5 rounded-full border border-cosmos-border bg-cosmos-surface/80 p-1.5 backdrop-blur-md">
+        {SCALE_STEPS.map((step) => {
           const active = step.id === current;
           return (
-            <li key={step.id} className="flex items-center gap-2">
-              {index > 0 && (
-                <span aria-hidden="true" className="text-cosmos-text-subtle">
-                  →
-                </span>
-              )}
+            <li key={step.id}>
               <Link
                 href={step.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-baseline gap-2 rounded-control border px-2.5 py-1 transition-colors",
+                  "inline-flex items-baseline gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-all",
                   active
-                    ? "border-cosmos-accent bg-cosmos-accent/12 text-cosmos-text"
-                    : "border-cosmos-border bg-cosmos-surface/70 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
+                    ? "bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] text-white shadow-[0_6px_18px_-8px_rgba(59,139,255,0.75)]"
+                    : "text-cosmos-text-muted hover:bg-white/[0.05] hover:text-cosmos-text"
                 )}
               >
                 <span>{step.label}</span>
-                <span className="text-[10px] text-cosmos-text-subtle">
+                <span
+                  className={cn(
+                    "font-mono text-[10px]",
+                    active ? "text-white/80" : "text-cosmos-text-subtle"
+                  )}
+                >
                   {step.scale}
                 </span>
               </Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Stars, useTexture } from "@react-three/drei";
+import { Line, Stars, useTexture } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -21,10 +21,10 @@ export interface AtmosphericAscentSceneProps {
 }
 
 /**
- * Cena cinematográfica minimalista da Home:
- * Apenas a Terra fotorealista em alta definição (texturas NASA 2K + nuvens reais em deriva
- * + reflexo especular oceânico + luzes urbanas noturnas + atmosfera Rayleigh azul-cobalto),
- * enquadrada em grande escala à direita com luz solar responsiva ao ponteiro.
+ * Terra cinematográfica em grande escala no lado direito da Hero:
+ * - Terminador crepuscular equilibrado revelando oceanos/nuvens diurnas + luzes urbanas douradas à noite;
+ * - Forte espalhamento atmosférico azul-celeste (#73BFFF);
+ * - Arco orbital finíssimo e satélite discreto orbitando ao redor para dar profundidade espacial.
  */
 function CinematicEarthWorld({
   pointerRef,
@@ -33,7 +33,8 @@ function CinematicEarthWorld({
   onReady,
 }: Omit<AtmosphericAscentSceneProps, "paused" | "onWebglError">) {
   const earthMeshRef = useRef<THREE.Mesh>(null);
-  const smoothMouse = useRef({ x: 0.62, y: 0.58 });
+  const satRef = useRef<THREE.Mesh>(null);
+  const smoothMouse = useRef({ x: 0.52, y: 0.55 });
 
   const [dayMap, cloudMap] = useTexture(
     ["/textures/earth.jpg", "/textures/earth_clouds.jpg"],
@@ -47,6 +48,7 @@ function CinematicEarthWorld({
     }
   );
 
+  // Luz vinda da esquerda/cima criando meia-lua crepuscular com luzes douradas na direita-baixo (como na referência!)
   const earthMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -55,8 +57,8 @@ function CinematicEarthWorld({
         uniforms: {
           uDayMap: { value: dayMap },
           uCloudMap: { value: cloudMap },
-          uTime: { value: 24 },
-          uSunDir: { value: new THREE.Vector3(-0.72, 0.36, 0.58).normalize() },
+          uTime: { value: 18 },
+          uSunDir: { value: new THREE.Vector3(-0.82, 0.42, 0.36).normalize() },
           uHighlight: { value: 0 },
         },
       }),
@@ -73,11 +75,21 @@ function CinematicEarthWorld({
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         uniforms: {
-          uSunDir: { value: new THREE.Vector3(-0.72, 0.36, 0.58).normalize() },
+          uSunDir: { value: new THREE.Vector3(-0.82, 0.42, 0.36).normalize() },
         },
       }),
     []
   );
+
+  // Órbita elíptica ultra-discreta ao redor da Terra (elemento orbital de profundidade)
+  const orbitPts = useMemo(() => {
+    const pts: Array<[number, number, number]> = [];
+    for (let i = 0; i <= 120; i++) {
+      const a = (i / 120) * Math.PI * 2;
+      pts.push([Math.cos(a) * 1.18, Math.sin(a) * 0.26, Math.sin(a) * 1.18]);
+    }
+    return pts;
+  }, []);
 
   useEffect(() => {
     onReady?.();
@@ -91,26 +103,35 @@ function CinematicEarthWorld({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = reducedMotion ? 24 : state.clock.getElapsedTime();
+    const t = reducedMotion ? 18 : state.clock.getElapsedTime();
 
     smoothMouse.current.x +=
-      (pointerRef.current.x - smoothMouse.current.x) * 0.045;
+      (pointerRef.current.x - smoothMouse.current.x) * 0.04;
     smoothMouse.current.y +=
-      (pointerRef.current.y - smoothMouse.current.y) * 0.045;
+      (pointerRef.current.y - smoothMouse.current.y) * 0.04;
 
     earthMat.uniforms.uTime.value = t;
     sunVec
       .set(
-        -0.78 + (smoothMouse.current.x - 0.5) * 0.65,
-        0.34 + (smoothMouse.current.y - 0.5) * 0.42,
-        0.54
+        -0.84 + (smoothMouse.current.x - 0.5) * 0.55,
+        0.44 + (smoothMouse.current.y - 0.5) * 0.35,
+        0.34
       )
       .normalize();
     (earthMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
     (atmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
 
     if (earthMeshRef.current && !reducedMotion) {
-      earthMeshRef.current.rotation.y += dt * 0.032;
+      earthMeshRef.current.rotation.y += dt * 0.028;
+    }
+
+    if (satRef.current && !reducedMotion) {
+      const a = t * 0.22 + 0.8;
+      satRef.current.position.set(
+        Math.cos(a) * 1.18,
+        Math.sin(a) * 0.26,
+        Math.sin(a) * 1.18
+      );
     }
   });
 
@@ -121,28 +142,45 @@ function CinematicEarthWorld({
       <Stars
         radius={95}
         depth={45}
-        count={liteMode ? 600 : 1600}
-        factor={2.1}
-        saturation={0.08}
+        count={liteMode ? 650 : 1800}
+        factor={2.3}
+        saturation={0.12}
         fade
-        speed={reducedMotion ? 0 : 0.12}
+        speed={reducedMotion ? 0 : 0.1}
       />
 
-      {/* Terra cinematográfica em grande escala à direita com horizonte curvo luminoso */}
-      <group position={[1.75, -0.32, -0.35]} scale={2.45}>
+      {/* Terra cinematográfica em grande escala ocupando o lado direito (rotacionada para mostrar Américas/Atlântico/África) */}
+      <group position={[1.52, -0.18, -0.3]} scale={2.18}>
         <mesh
           ref={earthMeshRef}
           material={earthMat}
-          rotation={[0.18, 1.32, -0.21]}
+          rotation={[0.2, 2.85, -0.2]}
         >
           <sphereGeometry args={[1, segments, segments]} />
         </mesh>
 
-        {/* Atmosfera Rayleigh suave em BackSide */}
+        {/* Atmosfera Rayleigh luminosa azul-celeste */}
         {!liteMode && (
-          <mesh material={atmoMat} scale={1.072}>
+          <mesh material={atmoMat} scale={1.085}>
             <sphereGeometry args={[1, 72, 72]} />
           </mesh>
+        )}
+
+        {/* Trilha orbital finíssima e ponto orbital luminoso discreto */}
+        {!liteMode && (
+          <group rotation={[0.22, 0.3, -0.28]}>
+            <Line
+              points={orbitPts}
+              color="#73BFFF"
+              lineWidth={0.75}
+              transparent
+              opacity={0.22}
+            />
+            <mesh ref={satRef} position={[1.18, 0, 0]}>
+              <sphereGeometry args={[0.015, 12, 12]} />
+              <meshBasicMaterial color="#42D9E8" />
+            </mesh>
+          </group>
         )}
       </group>
     </>
@@ -161,9 +199,9 @@ export function AtmosphericAscentScene(props: AtmosphericAscentSceneProps) {
         powerPreference: "high-performance",
         outputColorSpace: THREE.SRGBColorSpace,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.08,
+        toneMappingExposure: 1.1,
       }}
-      aria-label="Visualização 3D cinematográfica da Terra com nuvens em movimento, oceano iluminado pelo Sol e atmosfera azul"
+      aria-label="Visualização 3D cinematográfica da Terra com nuvens reais, luzes urbanas noturnas e atmosfera azul"
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();

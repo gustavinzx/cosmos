@@ -289,23 +289,25 @@ export const EARTH_REAL_FRAGMENT_SHADER = /* glsl */ `
     float oceanGlint = spec * oceanMask * (1.0 - clouds * 0.92) * smoothstep(0.0, 0.25, ndotl) * 0.58;
     color += oceanGlint * vec3(0.88, 0.94, 1.0);
 
-    // Luzes urbanas discretas apenas sobre continentes reais temperados no lado noturno
-    float cityPattern = noise2(vUv * vec2(260.0, 130.0)) * noise2(vUv * vec2(90.0, 45.0));
+    // Luzes urbanas douradas nítidas sobre continentes reais no lado noturno (fiel à estética espacial de referência)
+    float cityCluster = noise2(vUv * vec2(220.0, 110.0)) * noise2(vUv * vec2(74.0, 37.0));
+    float citySparks = noise2(vUv * vec2(440.0, 220.0));
     float cities =
-      smoothstep(0.32, 0.62, cityPattern) *
+      (smoothstep(0.24, 0.56, cityCluster) * 0.8 +
+        smoothstep(0.58, 0.86, cityCluster * citySparks * 1.45) * 1.2) *
       landMask *
       (1.0 - polarMask) *
-      (1.0 - clouds * 0.82) *
+      (1.0 - clouds * 0.72) *
       nightMask;
-    color += vec3(1.0, 0.68, 0.26) * cities * 1.55;
+    color += vec3(1.0, 0.72, 0.28) * cities * 2.35;
 
-    // Crepúsculo suave e espalhamento atmosférico Rayleigh na borda
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.3);
-    vec3 rayleighDay = vec3(0.26, 0.62, 1.0);
-    vec3 rayleighSunset = vec3(0.96, 0.52, 0.24);
-    vec3 atmoRim = mix(rayleighDay, rayleighSunset, twilight * 0.62);
-    color += atmoRim * fresnel * (0.16 + diffuse * 0.95);
-    color += vec3(0.36, 0.88, 0.95) * fresnel * uHighlight * 0.35;
+    // Crepúsculo suave e espalhamento atmosférico Rayleigh azul-celeste (#73BFFF) intenso na borda
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.85);
+    vec3 rayleighDay = vec3(0.42, 0.74, 1.0);
+    vec3 rayleighSunset = vec3(0.98, 0.56, 0.24);
+    vec3 atmoRim = mix(rayleighDay, rayleighSunset, twilight * 0.52);
+    color += atmoRim * fresnel * (0.28 + diffuse * 1.15);
+    color += vec3(0.26, 0.85, 0.91) * fresnel * uHighlight * 0.35;
 
     gl_FragColor = vec4(color, 1.0);
   }

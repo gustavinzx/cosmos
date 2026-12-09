@@ -14,12 +14,12 @@ export function QuizLeaderboard({
   return (
     <section
       aria-labelledby="quiz-leaderboard-heading"
-      className="border-t border-cosmos-border pt-6"
+      className="cosmos-glass rounded-card p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <p className="font-mono text-[11px] text-cosmos-text-subtle">
-            RANKING PÚBLICO
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+            Ranking público
           </p>
           <h2
             id="quiz-leaderboard-heading"

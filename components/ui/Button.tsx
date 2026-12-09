@@ -6,21 +6,21 @@ export type ButtonVariant = "primary" | "secondary" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE_CLASSES =
-  "inline-flex items-center justify-center gap-2 rounded-control font-mono tracking-[0.015em] transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent disabled:pointer-events-none disabled:opacity-45 select-none";
+  "inline-flex items-center justify-center gap-2 rounded-full font-sans font-medium tracking-[-0.01em] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky disabled:pointer-events-none disabled:opacity-45 select-none";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-cosmos-accent text-[#060A14] font-semibold border border-transparent hover:bg-cosmos-accent-hover",
+    "bg-gradient-to-r from-[#2D7EF7] to-[#3EA6FF] text-white border border-white/15 shadow-cosmos-cta hover:from-[#3D8BFF] hover:to-[#56B8FF] hover:shadow-[0_14px_34px_-10px_rgba(66,217,232,0.5)]",
   secondary:
-    "bg-cosmos-surface/90 text-cosmos-text border border-cosmos-border-strong hover:bg-cosmos-elevated hover:border-cosmos-cyan/60 hover:text-white",
+    "bg-cosmos-surface/80 text-cosmos-text border border-cosmos-border backdrop-blur-md hover:bg-cosmos-elevated/90 hover:border-cosmos-sky/45 hover:text-white",
   ghost:
     "bg-transparent text-cosmos-text-muted border border-transparent hover:bg-white/[0.06] hover:text-cosmos-text",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-[11px]",
-  md: "h-10 px-4 text-xs",
-  lg: "h-12 px-6 text-xs",
+  sm: "h-9 px-4 text-xs",
+  md: "h-10 px-5 text-sm",
+  lg: "h-12 px-7 text-sm",
 };
 
 export function getButtonClasses(

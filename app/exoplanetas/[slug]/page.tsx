@@ -130,11 +130,11 @@ export default async function ExoplanetDetailPage({
           </div>
 
           {/* Coluna direita: tabela de medições, comparativo de tamanho e habitabilidade */}
-          <div className="flex flex-col gap-8 lg:col-span-5 lg:pt-12">
-            <div>
+          <div className="flex flex-col gap-6 lg:col-span-5 lg:pt-12">
+            <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] text-cosmos-text-subtle">
-                  COMPARAÇÃO COM A TERRA
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+                  Comparação com a Terra
                 </p>
                 <span className="font-mono text-[11px] text-cosmos-text-subtle">
                   Dados medidos
@@ -255,10 +255,10 @@ export default async function ExoplanetDetailPage({
             <ExoplanetSizeComparison planet={planet} />
 
             {/* Coordenadas celestes */}
-            <div className="border-t border-cosmos-border pt-6">
+            <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] text-cosmos-text-subtle">
-                  COORDENADAS CELESTES (ICRS)
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-cyan">
+                  Coordenadas celestes (ICRS)
                 </p>
                 <span className="font-mono text-[11px] text-cosmos-text-subtle">
                   Dados medidos
@@ -275,10 +275,10 @@ export default async function ExoplanetDetailPage({
             </div>
 
             {/* Avaliação didática (mesmo módulo usado no quiz da Etapa 7) */}
-            <div className="border-t border-cosmos-border pt-6">
+            <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-[11px] text-cosmos-text-subtle">
-                  CRITÉRIO DIDÁTICO DE HABITABILIDADE
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+                  Critério didático de habitabilidade
                 </p>
                 <Badge variant={verdictVariant}>{habitability.label}</Badge>
               </div>

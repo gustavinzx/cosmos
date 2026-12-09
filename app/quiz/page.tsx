@@ -133,22 +133,21 @@ function QuizSkeleton() {
 
 export default function QuizPage({ searchParams }: QuizPageProps) {
   return (
-    <Container as="section" className="py-5 sm:py-7">
-      {/* Cabeçalho compacto e alinhado à esquerda com a eyebrow logo acima */}
-      <header className="max-w-3xl space-y-1.5">
+    <Container as="section" className="py-8 sm:py-10">
+      <header className="max-w-3xl space-y-2">
         <p className="font-mono text-xs text-cosmos-cyan">
-          Habitabilidade · 10 rodadas · Dados reais NASA
+          Desafio interativo · Dados reais da NASA
         </p>
-        <h1 className="font-display text-2xl leading-[1.1] font-medium tracking-[-0.035em] text-cosmos-text sm:text-4xl">
-          Esse planeta é habitável?
+        <h1 className="font-display text-3xl leading-[1.08] font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
+          Quiz Espacial 3D
         </h1>
-        <p className="text-sm leading-relaxed text-cosmos-text-muted">
-          Analise raio, temperatura de equilíbrio e estrela hospedeira para
-          avaliar se água líquida poderia existir na superfície.
+        <p className="text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
+          Teste seus conhecimentos sobre exoplanetas habitáveis, Sistema Solar e
+          galáxias com visualização 3D e pontuação validada no servidor.
         </p>
       </header>
 
-      <div className="mt-4">
+      <div className="mt-6">
         <Suspense fallback={<QuizSkeleton />}>
           <QuizContent searchParams={searchParams} />
         </Suspense>

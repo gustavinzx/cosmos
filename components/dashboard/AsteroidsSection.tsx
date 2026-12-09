@@ -101,15 +101,13 @@ export function AsteroidsSection({
     <Container
       as="section"
       aria-labelledby="asteroids-heading"
-      className="border-t border-cosmos-border py-12 sm:py-16"
+      className="py-6 sm:py-8"
     >
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="cosmos-glass grid grid-cols-1 gap-8 rounded-card p-5 sm:p-8 lg:grid-cols-12">
         {/* Coluna esquerda: contexto e explicação correta de PHA */}
         <div className="flex flex-col gap-5 lg:col-span-4">
           <div>
-            <p className="font-mono text-xs text-cosmos-text-subtle">
-              NeoWs · NASA
-            </p>
+            <p className="font-mono text-xs text-cosmos-cyan">NeoWs · NASA</p>
             <h2
               id="asteroids-heading"
               className="mt-2 text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-3xl"

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import {
   ExoplanetsCatalog,
   type ExoplanetFilterState,
 } from "@/components/exoplanets/ExoplanetsCatalog";
-import { Container, SectionTitle, Skeleton } from "@/components/ui";
+import { Container, Skeleton } from "@/components/ui";
 import {
   filterAndPaginateExoplanets,
   getExoplanetsCatalog,
@@ -177,21 +178,101 @@ async function ExoplanetsCatalogServer({
   );
 }
 
+const FEATURED_WORLDS = [
+  {
+    slug: "trappist-1-e",
+    name: "TRAPPIST-1 e",
+    metric: "0,92 × Terra · 251 K",
+    subtitle: "Planeta rochoso temperado na zona habitável a 40 anos-luz",
+    image: "https://images-assets.nasa.gov/image/PIA21422/PIA21422~medium.jpg",
+    alt: "Conceito artístico oficial do sistema TRAPPIST-1 (NASA/JPL-Caltech)",
+  },
+  {
+    slug: "kepler-452-b",
+    name: "Kepler-452 b",
+    metric: "1,63 × Terra · 265 K",
+    subtitle: "Super-Terra em órbita de uma estrela semelhante ao Sol",
+    image: "https://images-assets.nasa.gov/image/PIA19824/PIA19824~medium.jpg",
+    alt: "Conceito artístico oficial de Kepler-452 b (NASA Ames/JPL-Caltech)",
+  },
+  {
+    slug: "hd-189733-b",
+    name: "HD 189733 b",
+    metric: "12,6 × Terra · 1 191 K",
+    subtitle: "Júpiter quente azul-cobalto com ventos supersônicos",
+    image: "https://images-assets.nasa.gov/image/PIA17999/PIA17999~medium.jpg",
+    alt: "Conceito artístico oficial de Júpiter quente (NASA/ESA)",
+  },
+] as const;
+
 export default function ExoplanetasPage({
   searchParams,
 }: {
   searchParams: Promise<PageSearchParams>;
 }) {
   return (
-    <div className="flex flex-1 flex-col pb-16">
-      <Container as="section" className="py-10 sm:py-16">
-        <SectionTitle
-          as="h1"
-          layout="split"
-          meta="NASA Exoplanet Archive · pscomppars"
-          title="Exoplanetas"
-          description="Planetas confirmados fora do Sistema Solar com raio e temperatura de equilíbrio medidos. Selecione qualquer planeta para abrir sua ficha completa e representação 3D procedural."
-        />
+    <div className="flex flex-1 flex-col pb-20">
+      <Container as="section" className="space-y-8 py-10 sm:py-14">
+        <header className="max-w-3xl space-y-3">
+          <p className="font-mono text-xs text-cosmos-cyan">
+            NASA Exoplanet Archive · pscomppars
+          </p>
+          <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
+            Exoplanetas
+          </h1>
+          <p className="text-base leading-relaxed text-cosmos-text-muted">
+            Descubra mundos além do nosso Sistema Solar. Explore os destaques
+            científicos abaixo ou filtre todo o catálogo confirmado da NASA com
+            visualização 3D procedural.
+          </p>
+        </header>
+
+        {/* Destaques visuais (como painel 8 da referência) */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {FEATURED_WORLDS.map((world) => (
+            <Link
+              key={world.slug}
+              href={`/exoplanetas/${world.slug}`}
+              className="cosmos-glass group flex flex-col overflow-hidden rounded-card transition-all duration-300 hover:-translate-y-1 hover:border-cosmos-sky/50"
+            >
+              <div className="relative h-40 w-full overflow-hidden bg-cosmos-bg-alt">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={world.image}
+                  alt={world.alt}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-cosmos-surface via-cosmos-surface/20 to-transparent"
+                />
+                <span className="absolute top-3 right-3 rounded-full border border-cosmos-border bg-cosmos-bg/80 px-2.5 py-0.5 font-mono text-[10px] text-cosmos-cyan backdrop-blur-md">
+                  Conceito NASA
+                </span>
+              </div>
+              <div className="flex flex-1 items-end justify-between gap-3 p-4">
+                <div>
+                  <h2 className="font-display text-lg font-semibold text-cosmos-text transition-colors group-hover:text-cosmos-sky">
+                    {world.name}
+                  </h2>
+                  <p className="mt-0.5 font-mono text-[11px] text-cosmos-cyan">
+                    {world.metric}
+                  </p>
+                  <p className="mt-1 text-xs text-cosmos-text-muted">
+                    {world.subtitle}
+                  </p>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 font-mono text-sm text-cosmos-sky transition-transform group-hover:translate-x-1"
+                >
+                  →
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
       </Container>
 
       <Container as="section">

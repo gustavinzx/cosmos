@@ -2,9 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  /** Destaque discreto na borda de 1px quando o card é clicável/interativo. */
   interactive?: boolean;
-  /** Aplica padding interno padronizado (`p-5 sm:p-6`). */
   padded?: boolean;
 }
 
@@ -18,9 +16,9 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-card border border-cosmos-border bg-cosmos-surface/90 transition-colors duration-150",
+        "rounded-card border border-cosmos-border bg-cosmos-elevated/72 backdrop-blur-md transition-all duration-200",
         interactive &&
-          "hover:border-cosmos-border-strong hover:bg-cosmos-surface",
+          "hover:-translate-y-0.5 hover:border-cosmos-sky/40 hover:bg-cosmos-elevated/92",
         padded && "p-5 sm:p-6",
         className
       )}
@@ -45,7 +43,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-lg font-semibold tracking-[-0.015em] text-cosmos-text sm:text-xl",
+        "text-lg font-medium tracking-[-0.02em] text-cosmos-text sm:text-xl",
         className
       )}
       {...props}

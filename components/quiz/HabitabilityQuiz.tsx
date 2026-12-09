@@ -367,9 +367,9 @@ export function HabitabilityQuiz({
         </div>
       )}
 
-      {/* Faixa de telemetria compacta para tudo caber na primeira dobra */}
-      <div className="grid grid-cols-2 divide-y divide-cosmos-border border-y border-cosmos-border font-mono sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="py-2 pr-4">
+      {/* Faixa de telemetria compacta em glassmorphism */}
+      <div className="cosmos-glass grid grid-cols-2 divide-y divide-cosmos-border rounded-card font-mono sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="px-4 py-3">
           <p className="text-[10px] text-cosmos-text-subtle">PROGRESSO</p>
           <p className="mt-0.5 text-base text-cosmos-cyan">
             {finished
@@ -377,7 +377,7 @@ export function HabitabilityQuiz({
               : `${String(currentIndex + 1).padStart(2, "0")}/${planets.length}`}
           </p>
         </div>
-        <div className="py-2 sm:px-4">
+        <div className="px-4 py-3">
           <p className="text-[10px] text-cosmos-text-subtle">
             PONTOS DA RODADA
           </p>
@@ -385,7 +385,7 @@ export function HabitabilityQuiz({
             {formatNumberPtBr(score)}
           </p>
         </div>
-        <div className="py-2 pr-4 sm:px-4">
+        <div className="px-4 py-3">
           <p className="text-[10px] text-cosmos-text-subtle">SEQUÊNCIA ATUAL</p>
           <p className="mt-0.5 text-base text-cosmos-text">
             {streak}{" "}
@@ -394,7 +394,7 @@ export function HabitabilityQuiz({
             </span>
           </p>
         </div>
-        <div className="py-2 sm:pl-4">
+        <div className="px-4 py-3">
           <p className="text-[10px] text-cosmos-text-subtle">NÍVEL</p>
           <p className="mt-0.5 text-base text-cosmos-text">{displayedLevel}</p>
         </div>
@@ -404,9 +404,9 @@ export function HabitabilityQuiz({
       {!finished && currentPlanet ? (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Coluna esquerda: planeta interativo em 3D compacto + dados medidos */}
-          <div className="flex flex-col gap-3 lg:col-span-6">
+          <div className="cosmos-glass flex flex-col gap-3 rounded-card p-4 lg:col-span-6">
             {liteMode ? (
-              <div className="relative h-[220px] w-full overflow-hidden rounded-card border border-cosmos-border bg-cosmos-bg sm:h-[245px]">
+              <div className="relative h-[220px] w-full overflow-hidden rounded-control border border-cosmos-border bg-cosmos-bg sm:h-[245px]">
                 <ExoplanetFallbackSvg planet={currentPlanet} />
                 <div className="pointer-events-none absolute top-3 left-3 font-mono text-xs text-cosmos-text">
                   {currentPlanet.name}
@@ -419,7 +419,7 @@ export function HabitabilityQuiz({
                 </div>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-card border border-cosmos-border-strong bg-cosmos-bg">
+              <div className="overflow-hidden rounded-control border border-cosmos-border-strong bg-cosmos-bg">
                 <div className="flex items-center justify-between border-b border-cosmos-border bg-cosmos-surface/85 px-3.5 py-1.5 font-mono text-[11px]">
                   <span className="font-medium text-cosmos-text">
                     {currentPlanet.name}
@@ -436,7 +436,7 @@ export function HabitabilityQuiz({
               </div>
             )}
 
-            <div>
+            <div className="pt-1">
               <div className="flex items-baseline justify-between font-mono text-[10px] text-cosmos-text-subtle">
                 <span>DADOS MEDIDOS DO PLANETA</span>
                 <span className="text-cosmos-cyan/90">
@@ -503,13 +503,23 @@ export function HabitabilityQuiz({
           </div>
 
           {/* Coluna direita: pergunta, 3 opções acessíveis e feedback educativo sóbrio */}
-          <div className="flex flex-col gap-4 lg:col-span-6">
+          <div className="cosmos-glass flex flex-col gap-4 rounded-card p-6 lg:col-span-6">
             <div>
-              <p className="font-mono text-[11px] text-cosmos-cyan">
-                AVALIAÇÃO {String(currentIndex + 1).padStart(2, "0")} DE{" "}
-                {planets.length}
-              </p>
-              <h2 className="mt-1 text-xl leading-[1.18] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-2xl">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-mono text-[11px] text-cosmos-cyan">
+                  AVALIAÇÃO {String(currentIndex + 1).padStart(2, "0")} DE{" "}
+                  {planets.length}
+                </p>
+                <div className="h-1.5 w-24 overflow-hidden rounded-full bg-cosmos-border">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cosmos-primary to-cosmos-cyan transition-all"
+                    style={{
+                      width: `${Math.round(((currentIndex + 1) / Math.max(planets.length, 1)) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+              <h2 className="mt-2 text-xl leading-[1.18] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-2xl">
                 Este planeta poderia ter água líquida na superfície?
               </h2>
               <p className="mt-1.5 text-sm text-cosmos-text-muted">
@@ -521,7 +531,7 @@ export function HabitabilityQuiz({
             <div
               role="group"
               aria-label="Opções de resposta sobre habitabilidade"
-              className="flex flex-col gap-2"
+              className="flex flex-col gap-2.5"
             >
               {QUIZ_CHOICE_OPTIONS.map((option) => {
                 const isSelected = currentChoice === option.value;
@@ -529,17 +539,17 @@ export function HabitabilityQuiz({
                   currentRecord?.assessment.verdict === option.value;
 
                 let stateStyle =
-                  "border-cosmos-border bg-cosmos-surface text-cosmos-text hover:border-cosmos-border-strong";
+                  "border-cosmos-border bg-cosmos-bg/55 text-cosmos-text hover:border-cosmos-sky/50 hover:bg-cosmos-surface/85";
                 let statusText: string | null = null;
 
                 if (currentRecord) {
                   if (isSelected && currentRecord.isCorrect) {
                     stateStyle =
-                      "border-cosmos-success bg-cosmos-success/10 text-cosmos-text";
+                      "border-cosmos-success bg-cosmos-success/12 text-cosmos-text";
                     statusText = "Sua resposta · Correta";
                   } else if (isSelected && !currentRecord.isCorrect) {
                     stateStyle =
-                      "border-cosmos-danger bg-cosmos-danger/10 text-cosmos-text";
+                      "border-cosmos-danger bg-cosmos-danger/12 text-cosmos-text";
                     statusText = "Sua resposta · Incorreta";
                   } else if (isExpected) {
                     stateStyle =
@@ -547,7 +557,7 @@ export function HabitabilityQuiz({
                     statusText = "Classificação esperada";
                   } else {
                     stateStyle =
-                      "border-cosmos-border/60 bg-cosmos-bg text-cosmos-text-subtle";
+                      "border-cosmos-border/60 bg-cosmos-bg/40 text-cosmos-text-subtle";
                   }
                 }
 
@@ -559,12 +569,12 @@ export function HabitabilityQuiz({
                     aria-pressed={isSelected}
                     onClick={() => handleSelectChoice(option.value)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent disabled:cursor-default",
+                      "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky disabled:cursor-default",
                       stateStyle
                     )}
                   >
                     <span className="flex items-baseline gap-3">
-                      <span className="font-mono text-xs text-cosmos-text-subtle">
+                      <span className="font-mono text-xs text-cosmos-sky">
                         [{option.shortcut}]
                       </span>
                       <span className="text-sm font-medium">
@@ -645,10 +655,10 @@ export function HabitabilityQuiz({
         </div>
       ) : (
         /* Resumo final da rodada + revisão completa + links para cada planeta */
-        <div className="flex flex-col gap-8">
-          <div className="flex flex-col gap-4 border-l-2 border-cosmos-accent py-1 pl-4">
-            <p className="font-mono text-xs text-cosmos-accent">
-              RODADA CONCLUÍDA
+        <div className="cosmos-glass flex flex-col gap-8 rounded-card p-6 sm:p-8">
+          <div className="flex flex-col gap-4 border-l-2 border-cosmos-sky py-1 pl-4">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-cosmos-cyan">
+              Rodada concluída
             </p>
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-cosmos-text sm:text-3xl">
               {correctTotal} de {answers.length} acertos ·{" "}
