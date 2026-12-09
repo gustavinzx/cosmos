@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Martian_Mono, Newsreader, Unbounded } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { Navbar } from "@/components/layout/Navbar";
@@ -10,14 +10,22 @@ import { TravelProvider } from "@/components/travel/TravelProvider";
 import { resolveCustomLogoSrc } from "@/lib/brand";
 import "./globals.css";
 
-const ibmPlexSans = IBM_Plex_Sans({
+const unbounded = Unbounded({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const martianMono = Martian_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-mono",
@@ -59,7 +67,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07090D",
+  themeColor: "#05070A",
   colorScheme: "dark",
 };
 
@@ -73,12 +81,12 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`dark ${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`dark ${unbounded.variable} ${newsreader.variable} ${martianMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cosmos-bg font-sans text-cosmos-text">
         <a
           href="#conteudo-principal"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-control focus:bg-cosmos-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-cosmos-bg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-control focus:bg-cosmos-accent focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-medium focus:text-[#14110D]"
         >
           Pular para o conteúdo principal
         </a>
@@ -91,7 +99,7 @@ export default function RootLayout({
               <Navbar customLogoSrc={customLogoSrc} />
               <main
                 id="conteudo-principal"
-                className="relative z-10 flex flex-1 flex-col pt-24 sm:pt-28"
+                className="relative z-10 flex flex-1 flex-col pt-20 sm:pt-24"
               >
                 {children}
               </main>

@@ -342,3 +342,14 @@ A função pura `classifyPlanet` (`lib/exoplanets/classify-planet.ts`) classific
 - **Transição voo de câmera (`TravelWarpCanvas`):** shader WebGL leve de distorção radial periférica e aberração cromática curta em `TravelProvider`, desativado automaticamente em **Modo leve** e `prefers-reduced-motion`.
 - **Clima espacial vivo (`/hoje`):** `LiveSunCanvas` reage em tempo real às classes de erupção solar (`M`/`X`) e CMEs direcionadas à Terra (NASA DONKI / NOAA SWPC GOES).
 - **Tipografia viva e micro-interações:** `LineRevealTitle`, `RollingNumber`, `MagneticAction`, destaque bidirecional linha/barra ↔ 3D (Hero e Orrery) e `FocusRevealImage` (APOD e Galáxias).
+
+---
+
+## 20. Harmonização Editorial 2.0 — Tipografia de 3 Vozes e Arquitetura de Navegação
+
+- **Sistema tipográfico autoral (via `next/font/google`):**
+  - **Display (`Unbounded`, 400/500/600):** aplicada globalmente em `h1`, `h2`, `h3` e na marca `COSMOS`, com tracking `-0.025em` e presença arquitetural de observatório.
+  - **Editorial / Leitura (`Newsreader`, 400/500 normal e itálico):** aplicada ao corpo de texto, subtítulos em itálico e notas científicas, substituindo a sans-serif corporativa por uma voz de revista científica / monografia.
+  - **Telemetria / Interface (`Martian Mono`, 400/500):** aplicada à barra de navegação, botões, tabelas numéricas, coordenadas, datas UTC e legendas de instrumentos.
+- **Paleta refinada:** fundo `#05070A`, superfícies `#0B0F15`, divisórias hairline `#1E2630`, texto `#EEF2F6` / `#B7C2CD` / `#8A96A3` e acento único **Âmbar Solar** `#F2A23A` com tinta `#14110D` nos botões primários.
+- **Navbar arquitetural:** removida a moldura flutuante estilo SaaS em favor de um cabeçalho limpo de largura total com linha inferior de `1px`, fundo transparente sobre o hero que transita para vidro fosco ao rolar, e sublinhado âmbar no item ativo.

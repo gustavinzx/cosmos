@@ -236,7 +236,7 @@ export function LiveSunCanvas(props: LiveSunCanvasProps) {
         />
       </Canvas>
 
-      <div className="pointer-events-none absolute right-2.5 bottom-2 left-2.5 flex items-center justify-between font-mono text-[10px] text-cosmos-text-subtle">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-[#05070A]/92 via-[#05070A]/55 to-transparent px-3 pt-6 pb-2 font-mono text-[10px] text-cosmos-text-subtle">
         <span>SOL · SHADER GLSL</span>
         <span
           className={

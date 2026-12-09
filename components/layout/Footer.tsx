@@ -69,7 +69,7 @@ export function Footer({ customLogoSrc }: FooterProps) {
             >
               <CosmosLogo size={22} customSrc={customLogoSrc} />
             </Link>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-cosmos-text-muted">
+            <p className="mt-4 max-w-sm font-serif text-base leading-relaxed italic text-cosmos-text-muted">
               Plataforma educativa em português do Brasil para explorar o
               universo com dados públicos da NASA e explicações acessíveis sobre
               cada medição científica.
@@ -78,10 +78,10 @@ export function Footer({ customLogoSrc }: FooterProps) {
 
           {/* Coluna 2: Seções */}
           <div className="md:col-span-3">
-            <h2 className="font-mono text-xs text-cosmos-text-subtle">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.12em] text-cosmos-text-subtle">
               Navegação
             </h2>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm">
+            <ul className="mt-4 flex flex-col gap-2.5 font-mono text-xs">
               {INTERNAL_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -97,7 +97,7 @@ export function Footer({ customLogoSrc }: FooterProps) {
 
           {/* Coluna 3: Fontes de dados */}
           <div className="md:col-span-4">
-            <h2 className="font-mono text-xs text-cosmos-text-subtle">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.12em] text-cosmos-text-subtle">
               Fontes de dados
             </h2>
             <ul className="mt-4 flex flex-col gap-2.5 text-sm">

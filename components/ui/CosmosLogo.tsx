@@ -46,8 +46,8 @@ export function CosmosMark({
         strokeWidth="1.85"
         strokeLinecap="round"
       />
-      <circle cx="12" cy="12" r="2.6" fill="#EEF2F6" />
-      <circle cx="18.51" cy="6.54" r="2.1" fill="#E5953A" />
+      <circle cx="12" cy="12" r="2.4" fill="#EEF2F6" />
+      <circle cx="18.51" cy="6.54" r="2.2" fill="#F2A23A" />
     </svg>
   );
 }
@@ -66,15 +66,15 @@ export function CosmosLogo({
   className,
 }: CosmosLogoProps) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex items-center gap-3", className)}>
       <CosmosMark size={size} customSrc={customSrc} />
       <span className="flex items-baseline gap-2.5">
-        <span className="text-base font-semibold tracking-[0.04em] text-cosmos-text">
+        <span className="font-display text-[15px] font-semibold tracking-[0.14em] text-cosmos-text">
           COSMOS
         </span>
         {showSubtitle && (
-          <span className="hidden font-mono text-[11px] text-cosmos-text-subtle sm:inline">
-            OBS / NASA
+          <span className="hidden font-mono text-[10px] tracking-[0.08em] text-cosmos-text-subtle sm:inline">
+            OBS · NASA
           </span>
         )}
       </span>

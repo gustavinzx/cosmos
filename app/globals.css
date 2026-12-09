@@ -3,16 +3,17 @@
 
 :root {
   color-scheme: dark;
-  --cosmos-bg: #07090d;
-  --cosmos-surface: #0e1117;
-  --cosmos-elevated: #161b24;
-  --cosmos-border: #232a36;
-  --cosmos-border-strong: #384254;
+  --cosmos-bg: #05070a;
+  --cosmos-surface: #0b0f15;
+  --cosmos-elevated: #121822;
+  --cosmos-border: #1e2630;
+  --cosmos-border-strong: #2e3a49;
   --cosmos-text: #eef2f6;
-  --cosmos-text-muted: #9ca7b8;
-  --cosmos-text-subtle: #7f8b9e;
-  --cosmos-accent: #e5953a;
-  --cosmos-accent-hover: #f0a44e;
+  --cosmos-text-muted: #b7c2cd;
+  --cosmos-text-subtle: #8a96a3;
+  --cosmos-accent: #f2a23a;
+  --cosmos-accent-hover: #f7b459;
+  --cosmos-ink: #14110d;
   --cosmos-success: #5cc98d;
   --cosmos-danger: #eb6f70;
 }
@@ -28,13 +29,34 @@ body {
   min-height: 100dvh;
   background-color: var(--cosmos-bg);
   color: var(--cosmos-text);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans), Georgia, serif;
+  font-optical-sizing: auto;
+  font-size: 16.5px;
+  line-height: 1.62;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
 }
 
+/* Hierarquia editorial global: títulos arquiteturais em Unbounded */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+/* Tabelas, números e controles mantêm ritmo tabular limpo */
+table,
+th,
+td,
+input,
+select {
+  font-variant-numeric: tabular-nums;
+}
+
 ::selection {
-  background-color: rgba(229, 149, 58, 0.28);
+  background-color: rgba(242, 162, 58, 0.28);
   color: #eef2f6;
 }
 
@@ -63,18 +85,18 @@ body {
   background-image:
     radial-gradient(
       ellipse 65% 48% at 78% 18%,
-      rgba(34, 48, 72, 0.22),
-      transparent 70%
+      rgba(24, 42, 68, 0.22),
+      transparent 72%
     ),
     radial-gradient(
       ellipse 52% 40% at 18% 76%,
-      rgba(26, 36, 54, 0.2),
-      transparent 68%
+      rgba(20, 30, 48, 0.18),
+      transparent 70%
     ),
     radial-gradient(
-      ellipse 38% 30% at 62% 68%,
-      rgba(229, 149, 58, 0.032),
-      transparent 65%
+      ellipse 36% 28% at 62% 68%,
+      rgba(242, 162, 58, 0.032),
+      transparent 66%
     );
 }
 
@@ -94,9 +116,9 @@ body {
 .cosmos-skeleton {
   background-image: linear-gradient(
     90deg,
-    rgba(22, 27, 36, 0.72) 25%,
-    rgba(35, 42, 54, 0.9) 50%,
-    rgba(22, 27, 36, 0.72) 75%
+    rgba(18, 24, 34, 0.72) 25%,
+    rgba(30, 38, 48, 0.92) 50%,
+    rgba(18, 24, 34, 0.72) 75%
   );
   background-size: 200% 100%;
   animation: cosmos-shimmer 1.8s ease-in-out infinite;

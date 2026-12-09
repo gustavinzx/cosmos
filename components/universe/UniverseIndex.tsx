@@ -136,8 +136,8 @@ export function UniverseIndex({ objects, parentNames }: UniverseIndexProps) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por nome (ex.: Europa, Plutão)..."
-            className="h-9 w-full rounded-control border border-cosmos-border-strong bg-cosmos-surface px-3 text-sm text-cosmos-text placeholder:text-cosmos-text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
+            placeholder="Buscar (ex.: Europa, Plutão)..."
+            className="h-9 w-full rounded-control border border-cosmos-border-strong bg-cosmos-surface px-3 font-mono text-xs text-cosmos-text placeholder:text-cosmos-text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
           />
         </div>
       </div>
@@ -206,7 +206,7 @@ export function UniverseIndex({ objects, parentNames }: UniverseIndexProps) {
                             {primaryDatum && (
                               <span>
                                 {primaryDatum.label}:{" "}
-                                <span className="text-cosmos-text">
+                                <span className="whitespace-nowrap text-cosmos-text">
                                   {primaryDatum.value}
                                   {primaryDatum.unit
                                     ? ` ${primaryDatum.unit}`

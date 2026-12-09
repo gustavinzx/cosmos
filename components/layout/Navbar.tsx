@@ -42,6 +42,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
   const { scrollY } = useScroll();
 
   const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [hasFocusInside, setHasFocusInside] = useState(false);
 
@@ -54,6 +55,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
     const previous = lastScrollY.current;
     const delta = latest - previous;
     lastScrollY.current = latest;
+    setScrolled(latest > 24);
 
     if (drawerOpen || hasFocusInside || latest < 64) {
       setHidden(false);
@@ -122,10 +124,15 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
             setHasFocusInside(false);
           }
         }}
-        className="pointer-events-none fixed inset-x-0 top-3 z-50 px-4 sm:top-4 sm:px-6"
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 transition-colors duration-200",
+          scrolled || pathname !== "/"
+            ? "bg-cosmos-bg/82 backdrop-blur-md"
+            : "bg-gradient-to-b from-cosmos-bg/75 to-transparent"
+        )}
       >
-        <div className="pointer-events-auto mx-auto flex h-13 max-w-6xl items-center justify-between rounded-card border border-cosmos-border bg-cosmos-bg/85 px-4 shadow-cosmos-nav backdrop-blur-md sm:h-14 sm:px-6">
-          {/* Marca geométrica + COSMOS + OBS / NASA */}
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between border-b border-cosmos-border/90 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
+          {/* Marca geométrica + COSMOS em Unbounded + OBS · NASA */}
           <Link
             href="/"
             className="flex items-center rounded-control py-1 text-cosmos-text transition-colors hover:text-white"
@@ -134,9 +141,9 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
             <CosmosLogo size={24} customSrc={customLogoSrc} showSubtitle />
           </Link>
 
-          {/* Navegação desktop com sublinhado fino no item ativo */}
+          {/* Navegação desktop em Martian Mono com sublinhado solar no item ativo */}
           <nav aria-label="Navegação principal" className="hidden md:block">
-            <ul className="flex items-center gap-6">
+            <ul className="flex items-center gap-7">
               {NAV_ITEMS.map((item) => {
                 const active = isActiveRoute(item.href);
                 return (
@@ -145,10 +152,10 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative inline-flex items-center py-2 text-sm transition-colors duration-150",
+                        "relative inline-flex items-center py-2 font-mono text-[12px] tracking-[0.015em] transition-colors duration-150",
                         active
-                          ? "font-medium text-cosmos-text"
-                          : "font-normal text-cosmos-text-muted hover:text-cosmos-text"
+                          ? "text-cosmos-text"
+                          : "text-cosmos-text-muted hover:text-cosmos-text"
                       )}
                     >
                       {item.label}
@@ -156,14 +163,14 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                         (prefersReducedMotion ? (
                           <span
                             aria-hidden="true"
-                            className="absolute inset-x-0 bottom-0 h-[1.5px] bg-cosmos-accent"
+                            className="absolute inset-x-0 -bottom-[1px] h-[1.5px] bg-cosmos-accent"
                           />
                         ) : (
                           <motion.span
                             layoutId="cosmos-nav-active-line"
                             aria-hidden="true"
                             transition={COSMOS_LINE_TRANSITION}
-                            className="absolute inset-x-0 bottom-0 h-[1.5px] bg-cosmos-accent"
+                            className="absolute inset-x-0 -bottom-[1px] h-[1.5px] bg-cosmos-accent"
                           />
                         ))}
                     </Link>

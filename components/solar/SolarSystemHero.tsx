@@ -214,7 +214,7 @@ export function SolarSystemHero() {
       ref={trackRef}
       aria-label="Observatório interativo — Terra em shader GLSL e Sistema Solar em 3D"
       className={cn(
-        "relative -mt-24 sm:-mt-28",
+        "relative -mt-20 sm:-mt-24",
         reducedMotion ? "min-h-[100dvh]" : "h-[260vh]"
       )}
     >
@@ -287,7 +287,7 @@ export function SolarSystemHero() {
               "pointer-events-none absolute inset-0 transition-opacity duration-300",
               selectedPlanet
                 ? "bg-gradient-to-t from-cosmos-bg/85 via-transparent to-transparent opacity-60"
-                : "bg-[radial-gradient(ellipse_90%_56%_at_22%_24%,rgba(7,9,13,0.84)_0%,rgba(7,9,13,0.44)_48%,transparent_80%)] lg:bg-[linear-gradient(90deg,rgba(7,9,13,0.86)_0%,rgba(7,9,13,0.62)_34%,rgba(7,9,13,0.14)_58%,transparent_80%)]"
+                : "bg-[radial-gradient(ellipse_96%_68%_at_26%_36%,rgba(5,7,10,0.92)_0%,rgba(5,7,10,0.68)_52%,rgba(5,7,10,0.18)_84%)] lg:bg-[linear-gradient(90deg,rgba(5,7,10,0.9)_0%,rgba(5,7,10,0.66)_36%,rgba(5,7,10,0.14)_60%,transparent_82%)]"
             )}
           />
         </div>
@@ -341,15 +341,16 @@ export function SolarSystemHero() {
               <LineRevealTitle
                 as="h1"
                 lines={["O universo, a partir", "de medições reais."]}
-                className="mt-4 text-4xl leading-[1.03] font-semibold tracking-[-0.035em] text-cosmos-text sm:text-5xl lg:text-[3.85rem]"
+                className="mt-4 font-display text-[clamp(2rem,4.4vw,3.95rem)] leading-[1.06] font-semibold tracking-[-0.025em] text-cosmos-text"
               />
 
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-cosmos-text-muted sm:text-lg">
-                Mova o cursor sobre a Terra para deslocar a luz solar e role a
-                página para viajar até o Sistema Solar completo.
+              <p className="mt-5 max-w-lg font-serif text-lg leading-[1.45] italic text-cosmos-text-muted sm:text-[1.35rem]">
+                Um observatório educativo com dados abertos da NASA. Mova o
+                cursor sobre a Terra e role a página para viajar ao Sistema
+                Solar.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-4">
+              <div className="mt-8 flex flex-wrap items-center gap-6">
                 <MagneticAction>
                   <ButtonLink href="/hoje" variant="primary" size="lg">
                     Explorar hoje no espaço →
@@ -375,10 +376,10 @@ export function SolarSystemHero() {
                 <p className="font-mono text-xs text-cosmos-accent">
                   Fig. 1 — Terra em shader GLSL · dia, noite e atmosfera
                 </p>
-                <h2 className="mt-3 text-3xl leading-[1.06] font-semibold tracking-[-0.03em] text-cosmos-text sm:text-5xl">
+                <h2 className="mt-3 font-display text-[clamp(1.8rem,3.8vw,3.25rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-cosmos-text">
                   Cada ponto de luz é um mundo medido.
                 </h2>
-                <p className="mt-4 max-w-md text-base leading-relaxed text-cosmos-text-muted">
+                <p className="mt-4 max-w-md font-serif text-lg leading-[1.45] italic text-cosmos-text-muted sm:text-xl">
                   Continentes, nuvens em movimento, espalhamento atmosférico e
                   luzes noturnas calculados na GPU em tempo real. Continue
                   rolando para abrir a órbita do Sistema Solar.
@@ -390,7 +391,7 @@ export function SolarSystemHero() {
             <div
               ref={act3Ref}
               className={cn(
-                "max-w-md",
+                "max-w-lg",
                 reducedMotion
                   ? reducedViewMode === "solar"
                     ? "block"
@@ -402,17 +403,17 @@ export function SolarSystemHero() {
               <p className="font-mono text-xs text-cosmos-accent">
                 Fig. 2 — Sistema Solar · Sol em shader GLSL e 8 planetas
               </p>
-              <h2 className="mt-3 text-3xl leading-[1.08] font-semibold tracking-[-0.03em] text-cosmos-text sm:text-4xl">
+              <h2 className="mt-3 font-display text-[clamp(1.6rem,3.1vw,2.65rem)] leading-[1.1] font-semibold tracking-[-0.025em] text-cosmos-text">
                 Clique em qualquer planeta para inspecionar sua ficha.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-cosmos-text-muted">
+              <p className="mt-4 font-serif text-base leading-relaxed italic text-cosmos-text-muted sm:text-lg">
                 As escalas orbitais são comprimidas para legibilidade. Para
                 posições reais por data e distâncias em escala física, abra o{" "}
                 <ButtonLink
                   href="/universo/orrery"
                   variant="ghost"
                   size="sm"
-                  className="inline-flex h-auto px-1 py-0 font-mono text-xs text-cosmos-accent underline underline-offset-4"
+                  className="inline-flex h-auto px-1 py-0 font-mono text-xs not-italic text-cosmos-accent underline underline-offset-4"
                 >
                   Orrery JPL
                 </ButtonLink>
@@ -503,7 +504,7 @@ export function SolarSystemHero() {
                         )
                       }
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 font-mono text-[11px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
+                        "inline-flex items-center gap-1.5 rounded-control border px-2 py-1 font-mono text-[10.5px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
                         active || hovered
                           ? "border-cosmos-accent bg-cosmos-accent/15 text-cosmos-text"
                           : "border-cosmos-border bg-cosmos-surface/85 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
