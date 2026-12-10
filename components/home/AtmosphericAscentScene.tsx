@@ -143,7 +143,7 @@ function HeroEarthGlobe({
     }
   });
 
-  const segments = liteMode ? 48 : 112;
+  const segments = liteMode ? 40 : 64;
 
   return (
     <group>
@@ -325,7 +325,7 @@ function ResponsivePlanetStage(
       <Stars
         radius={95}
         depth={45}
-        count={props.liteMode ? 550 : 1400}
+        count={props.liteMode ? 300 : 700}
         factor={2.0}
         saturation={0.08}
         fade
@@ -356,7 +356,7 @@ function ResponsivePlanetStage(
 export function AtmosphericAscentScene(props: AtmosphericAscentSceneProps) {
   return (
     <Canvas
-      dpr={props.liteMode ? [0.75, 1] : [1, 1.5]}
+      dpr={props.liteMode ? [0.75, 1] : [1, 1.25]}
       frameloop={props.paused ? "never" : "always"}
       camera={{ position: [0, 0, 5.6], fov: 38, near: 0.1, far: 160 }}
       gl={{

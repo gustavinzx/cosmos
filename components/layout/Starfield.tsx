@@ -125,7 +125,11 @@ export function Starfield() {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const suppressStarsForHero = pathname === "/";
+  const suppressStarsForHero =
+    pathname === "/" ||
+    pathname === "/explorar" ||
+    pathname === "/universo/orrery" ||
+    pathname === "/universo/vizinhanca";
 
   useEffect(() => {
     const canvas = canvasRef.current;

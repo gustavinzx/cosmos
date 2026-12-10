@@ -577,7 +577,7 @@ function ShowcasePlanetNode({
     if (tracked) tracked.set(x, y, z);
   });
 
-  const segs = liteMode ? 36 : 80;
+  const segs = liteMode ? 28 : 48;
   const [initX, initY, initZ] = computePos(spec.angle);
 
   return (
@@ -724,7 +724,7 @@ function SolarSystemExplorerWorld({
       <Stars
         radius={140}
         depth={65}
-        count={liteMode ? 1100 : 2600}
+        count={liteMode ? 500 : 1200}
         factor={2.6}
         saturation={0.15}
         fade
@@ -945,7 +945,7 @@ function EarthCutawayWorld({
     }
   });
 
-  const segs = liteMode ? 40 : 72;
+  const segs = liteMode ? 32 : 48;
   // Cunha aberta de 90° voltada diretamente para FRENTE-DIREITA (phi ∈ [0.46π, 0.96π], igual à Tela 3)
   const phiStart = Math.PI * 0.96;
   const phiLength = Math.PI * 1.5;
@@ -1178,7 +1178,7 @@ function ConstellationsWorld({
       <Stars
         radius={85}
         depth={35}
-        count={2800}
+        count={2000}
         factor={2.5}
         saturation={0.2}
         fade
@@ -1486,7 +1486,7 @@ function ModeCameraSync({ mode }: { mode: ExplorerMode }) {
 export function CosmosExplorerScene(props: CosmosExplorerSceneProps) {
   return (
     <Canvas
-      dpr={props.liteMode ? [0.75, 1] : [1, 1.5]}
+      dpr={props.liteMode ? [0.75, 1] : [1, 1.25]}
       frameloop={props.paused ? "never" : "always"}
       camera={{ position: [0.8, 1.2, 16.2], fov: 42, near: 0.1, far: 300 }}
       gl={{

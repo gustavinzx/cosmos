@@ -59,7 +59,7 @@ export const SUN_SURFACE_FRAGMENT_SHADER = /* glsl */ `
   float fbm(vec3 p, bool lite) {
     float amp = 0.5;
     float sum = 0.0;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
       if (lite && i >= 2) break;
       sum += amp * noise3(p);
       p = p * 2.12 + vec3(3.1, 1.7, 5.4);
@@ -83,7 +83,7 @@ export const SUN_SURFACE_FRAGMENT_SHADER = /* glsl */ `
 
     // Granulação convectiva solar em múltiplas escalas
     float granules = fbm(q * 6.5 + warp * 0.75 + vec3(uTime * 0.05), isLite);
-    float fineCells = isLite ? 0.5 : noise3(q * 18.0 - warp * 1.1);
+    float fineCells = 0.5;
     float plasma = mix(granules, fineCells, 0.28);
 
     // Regiões ativas (plages brilhantes / manchas escuras) moduladas pela telemetria real

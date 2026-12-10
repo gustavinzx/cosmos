@@ -1,8 +1,5 @@
 "use client";
 
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
 import { useReducedMotion } from "motion/react";
 import {
   createContext,
@@ -15,16 +12,10 @@ import {
   type ReactNode,
 } from "react";
 
-gsap.registerPlugin(ScrollTrigger);
-
 export interface ReticleLockTarget {
-  /** Identificador único do objeto travado (ex.: "terra", "sol", "saturno"). */
   id: string;
-  /** Rótulo principal em maiúsculas (ex.: "TERRA"). */
   label: string;
-  /** Dado-chave curto (ex.: "12 756 km" ou "CLASSE M2.1"). */
   metric?: string;
-  /** Centro e raio em coordenadas de viewport (px) para o lock-on. */
   x: number;
   y: number;
   radius: number;
@@ -35,12 +26,9 @@ interface ObservatoryContextValue {
   setLiteMode: (value: boolean) => void;
   toggleLiteMode: () => void;
   reducedMotion: boolean;
-  /** Verdadeiro quando efeitos pesados (pós-processamento, Lenis, distorção) devem ficar desligados. */
   effectsReduced: boolean;
-  /** Alvo atual travado pela retícula de observação (atualizado sem re-renderizar a cena 3D). */
   setReticleTarget: (target: ReticleLockTarget | null) => void;
   reticleTargetRef: React.MutableRefObject<ReticleLockTarget | null>;
-  /** Força rolagem programática compatível com Lenis e scroll nativo. */
   scrollToY: (top: number) => void;
 }
 
@@ -79,25 +67,28 @@ function detectSuggestedLiteMode(): boolean {
   ) {
     return true;
   }
-  if (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 2) {
+  if (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4) {
     return true;
   }
   if (
     typeof nav.hardwareConcurrency === "number" &&
-    nav.hardwareConcurrency <= 2
+    nav.hardwareConcurrency <= 4
   ) {
     return true;
   }
   return false;
 }
 
+/**
+ * Provedor leve do Cosmos:
+ * - Sem Lenis nem ticker GSAP global (elimina conflito de roda do mouse com OrbitControls 3D
+ *   e zera uso de CPU em repouso, usando rolagem nativa acelerada por GPU).
+ */
 export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const reducedMotion = Boolean(useReducedMotion());
   const [liteMode, setLiteModeState] = useState(false);
   const reticleTargetRef = useRef<ReticleLockTarget | null>(null);
-  const lenisRef = useRef<Lenis | null>(null);
 
-  // Sincroniza preferência salva ou detecção automática no cliente sem causar mismatch de hidratação
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setLiteModeState(detectSuggestedLiteMode());
@@ -128,54 +119,21 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
 
   const setReticleTarget = useCallback((target: ReticleLockTarget | null) => {
     reticleTargetRef.current = target;
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("cosmos:reticle-change"));
+    }
   }, []);
 
   const effectsReduced = reducedMotion || liteMode;
 
-  // Rolagem suave com inércia (Lenis) sincronizada com GSAP ScrollTrigger — desligada em reduced-motion / Modo leve
-  useEffect(() => {
-    if (effectsReduced) {
-      lenisRef.current?.destroy();
-      lenisRef.current = null;
-      return;
-    }
-
-    const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      touchMultiplier: 1.15,
-    });
-
-    lenisRef.current = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
-
-    const onTick = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(onTick);
-    gsap.ticker.lagSmoothing(0);
-
-    return () => {
-      gsap.ticker.remove(onTick);
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, [effectsReduced]);
-
   const scrollToY = useCallback(
     (top: number) => {
-      if (lenisRef.current && !effectsReduced) {
-        lenisRef.current.scrollTo(top, { duration: 1.1 });
-      } else {
-        window.scrollTo({
-          top,
-          behavior: reducedMotion ? "auto" : "smooth",
-        });
-      }
+      window.scrollTo({
+        top,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
     },
-    [effectsReduced, reducedMotion]
+    [reducedMotion]
   );
 
   const value = useMemo<ObservatoryContextValue>(
