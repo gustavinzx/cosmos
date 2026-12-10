@@ -12,9 +12,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Quiz — Esse planeta é habitável?",
+  title: "Quiz Espacial 3D — Teste seus conhecimentos sobre o universo",
   description:
-    "Avalie dados reais de exoplanetas da NASA para investigar quais mundos poderiam manter água líquida na superfície, com correção educativa e ranking.",
+    "Responda perguntas incríveis sobre astronomia, exoplanetas habitáveis, Sistema Solar e galáxias com correção educativa e ranking global.",
 };
 
 interface QuizPageProps {
@@ -134,16 +134,12 @@ function QuizSkeleton() {
 export default function QuizPage({ searchParams }: QuizPageProps) {
   return (
     <Container as="section" className="py-8 sm:py-10">
-      <header className="max-w-reading space-y-2.5">
-        <p className="font-mono text-xs text-cosmos-text-muted">
-          Desafio interativo · Dados reais da NASA
-        </p>
-        <h1 className="font-display text-3xl leading-[1.08] font-semibold text-cosmos-text sm:text-5xl">
-          Quiz
+      <header className="max-w-reading space-y-2">
+        <h1 className="font-display text-3xl leading-[1.08] font-extrabold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
+          Quiz Espacial 3D
         </h1>
         <p className="text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
-          Teste seus conhecimentos sobre exoplanetas habitáveis, Sistema Solar e
-          galáxias com pontuação validada no servidor.
+          Teste seus conhecimentos sobre o universo
         </p>
       </header>
 

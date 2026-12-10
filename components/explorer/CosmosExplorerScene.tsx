@@ -15,6 +15,7 @@ import {
   SpaceStudioEnvironment,
   StylizedAstronaut3D,
 } from "@/components/three/SpaceCharacters";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import {
   EARTH_ATMO_FRAGMENT_SHADER,
   EARTH_ATMO_VERTEX_SHADER,
@@ -23,6 +24,10 @@ import {
   PLANET_ATMO_FRAGMENT_SHADER,
   PLANET_ATMO_VERTEX_SHADER,
 } from "@/lib/shaders/earthShader";
+import {
+  LAYER_INTERIOR_FRAGMENT_SHADER,
+  LAYER_INTERIOR_VERTEX_SHADER,
+} from "@/lib/shaders/planetLayerShader";
 import {
   SUN_CORONA_FRAGMENT_SHADER,
   SUN_CORONA_VERTEX_SHADER,
@@ -34,10 +39,16 @@ import {
   CONSTELLATIONS,
 } from "@/lib/solar/constellations";
 import type { ExplorerBodyId } from "@/lib/solar/planet-layers";
-import { COSMOS_COLORS } from "@/lib/design/tokens";
-import { PLANETS, SUN_CONFIG, type PlanetData } from "@/lib/solar/planets";
+import { PLANETS, type PlanetData } from "@/lib/solar/planets";
 
-export type ExplorerMode = "sistema-solar" | "constelacoes" | "astronauta";
+export type ExplorerMode =
+  "sistema-solar" | "camadas" | "constelacoes" | "astronauta";
+
+export type EarthCoreLayerId =
+  | "terra-crosta"
+  | "terra-manto"
+  | "terra-nucleo-externo"
+  | "terra-nucleo-interno";
 
 export interface AstronautBeacon {
   id: string;
@@ -51,43 +62,27 @@ export interface AstronautBeacon {
 
 export const ASTRONAUT_BEACONS: readonly AstronautBeacon[] = [
   {
-    id: "sistema-solar",
-    label: "Sistema Solar 3D",
-    subtitle: "Sol clicável + 8 planetas em alta resolução",
-    targetMode: "sistema-solar",
-    position: [-3.4, 0.9, -1.2],
+    id: "conquistas",
+    label: "Conquistas Espaciais",
+    subtitle: "História da exploração humana, sondas e estações em órbita",
+    href: "/universo",
+    position: [-2.6, 0.9, -0.8],
     color: COSMOS_COLORS.ignition,
   },
   {
-    id: "constelacoes",
-    label: "Constelações 3D",
-    subtitle: "Céu noturno real com estrelas IAU",
-    targetMode: "constelacoes",
-    position: [0, 2.5, -2.8],
-    color: COSMOS_COLORS.coldData,
-  },
-  {
-    id: "vizinhanca",
-    label: "Vizinhança Estelar",
-    subtitle: "Estrelas e exoplanetas em coordenadas ICRS",
-    href: "/universo/vizinhanca",
-    position: [-3.0, -1.3, 1.4],
-    color: COSMOS_COLORS.success,
-  },
-  {
-    id: "galaxias",
-    label: "Galáxias",
-    subtitle: "Via Láctea, Andrômeda e Grupo Local",
-    href: "/universo/galaxias",
-    position: [3.1, -1.2, 1.3],
+    id: "missoes",
+    label: "Missões da NASA",
+    subtitle: "Modelos 3D oficiais da ISS, Hubble, Voyager e James Webb",
+    href: "/universo/missoes",
+    position: [-2.4, -0.1, 0.4],
     color: COSMOS_COLORS.warning,
   },
   {
-    id: "missoes",
-    label: "Missões 3D NASA",
-    subtitle: "Modelos GLB oficiais sob demanda",
-    href: "/universo/missoes",
-    position: [3.2, 1.1, -1.0],
+    id: "equipamentos",
+    label: "Equipamentos & Orrery",
+    subtitle: "Trajes EVA, telemetria orbital e efemérides JPL em data real",
+    href: "/universo/orrery",
+    position: [-2.2, -1.1, 0.9],
     color: COSMOS_COLORS.coldData,
   },
 ] as const;
@@ -96,6 +91,10 @@ export interface CosmosExplorerSceneProps {
   mode: ExplorerMode;
   selectedBodyId: ExplorerBodyId | null;
   onSelectBody: (id: ExplorerBodyId | null) => void;
+  orbitAnimating: boolean;
+  cameraZoomFocused: boolean;
+  activeLayerId: EarthCoreLayerId;
+  onSelectLayer: (id: EarthCoreLayerId) => void;
   selectedConstellationId: string;
   onSelectConstellation: (id: string) => void;
   showConstellationLines: boolean;
@@ -109,10 +108,26 @@ export interface CosmosExplorerSceneProps {
 }
 
 // ============================================================================
-// 1. MODO SISTEMA SOLAR (SOL CLICÁVEL + PLANETAS ALTA RESOLUÇÃO)
+// 1. SISTEMA SOLAR EM LINHA DIAGONAL CINEMATOGRÁFICA (TELA 2 DA REFERÊNCIA)
 // ============================================================================
 
-function ClickableSun({
+const SUN_ORIGIN = new THREE.Vector3(-12.2, -1.35, 0);
+
+const SHOWCASE_PLANET_SPECS: Record<
+  PlanetData["id"],
+  { dist: number; radius: number; angle: number }
+> = {
+  mercurio: { dist: 4.5, radius: 0.3, angle: 0.04 },
+  venus: { dist: 5.7, radius: 0.46, angle: 0.06 },
+  terra: { dist: 7.1, radius: 0.52, angle: 0.08 },
+  marte: { dist: 8.4, radius: 0.42, angle: 0.1 },
+  jupiter: { dist: 10.2, radius: 1.08, angle: 0.11 },
+  saturno: { dist: 12.2, radius: 0.84, angle: 0.12 },
+  urano: { dist: 13.8, radius: 0.58, angle: 0.13 },
+  netuno: { dist: 15.1, radius: 0.54, angle: 0.14 },
+};
+
+function ShowcaseSun({
   isSelected,
   onSelect,
   reducedMotion,
@@ -135,7 +150,7 @@ function ClickableSun({
         fragmentShader: SUN_SURFACE_FRAGMENT_SHADER,
         uniforms: {
           uTime: { value: 0 },
-          uActivity: { value: 0.42 },
+          uActivity: { value: 0.48 },
           uLiteMode: { value: liteMode ? 1 : 0 },
         },
       }),
@@ -152,8 +167,8 @@ function ClickableSun({
         blending: THREE.AdditiveBlending,
         uniforms: {
           uTime: { value: 0 },
-          uActivity: { value: 0.42 },
-          uHasCme: { value: 0.25 },
+          uActivity: { value: 0.55 },
+          uHasCme: { value: 0.3 },
         },
       }),
     []
@@ -181,12 +196,8 @@ function ClickableSun({
 
   useFrame((state, delta) => {
     const t = reducedMotion ? 10 : state.clock.getElapsedTime();
-    if (surfaceMatRef.current) {
-      surfaceMatRef.current.uniforms.uTime.value = t;
-    }
-    if (coronaMatRef.current) {
-      coronaMatRef.current.uniforms.uTime.value = t;
-    }
+    if (surfaceMatRef.current) surfaceMatRef.current.uniforms.uTime.value = t;
+    if (coronaMatRef.current) coronaMatRef.current.uniforms.uTime.value = t;
     if (meshRef.current && !reducedMotion) {
       meshRef.current.rotation.y += Math.min(delta, 0.05) * 0.04;
     }
@@ -195,13 +206,13 @@ function ClickableSun({
     }
   });
 
-  const segs = liteMode ? 32 : 64;
+  const sunRadius = 3.45;
+  const segs = liteMode ? 36 : 64;
 
   return (
-    <group position={[0, 0, 0]}>
+    <group position={[SUN_ORIGIN.x, SUN_ORIGIN.y, SUN_ORIGIN.z]}>
       <mesh
         ref={meshRef}
-        scale={SUN_CONFIG.visualRadius}
         material={surfaceMat}
         onClick={(e) => {
           e.stopPropagation();
@@ -218,50 +229,29 @@ function ClickableSun({
           document.body.style.cursor = "auto";
         }}
       >
-        <sphereGeometry args={[1, segs, segs]} />
+        <sphereGeometry args={[sunRadius, segs, segs]} />
       </mesh>
 
-      {/* Anel discreto apenas em hover antes do foco (nunca corta o astro quando focado) */}
-      {hovered && !isSelected && (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <ringGeometry
-            args={[
-              SUN_CONFIG.visualRadius * 1.16,
-              SUN_CONFIG.visualRadius * 1.21,
-              64,
-            ]}
-          />
-          <meshBasicMaterial
-            color="#F4B860"
-            transparent
-            opacity={0.65}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
-
-      {!liteMode && (
-        <mesh ref={coronaRef} material={coronaMat} scale={9.4}>
-          <planeGeometry args={[1, 1]} />
-        </mesh>
-      )}
+      <mesh ref={coronaRef} material={coronaMat}>
+        <planeGeometry args={[sunRadius * 4.4, sunRadius * 4.4]} />
+      </mesh>
 
       <pointLight
         position={[0, 0, 0]}
-        intensity={2.75}
+        intensity={3.1}
         distance={0}
         decay={0}
-        color="#FFFDF8"
+        color="#FFF8EB"
       />
 
-      {hovered && !isSelected && (
+      {(hovered || isSelected) && (
         <Html
-          position={[0, SUN_CONFIG.visualRadius + 0.65, 0]}
+          position={[2.2, sunRadius * 0.72, 0]}
           center
           zIndexRange={[15, 0]}
         >
-          <span className="rounded-tag border border-cosmos-accent/60 bg-cosmos-bg/90 px-2 py-0.5 font-mono text-[11px] whitespace-nowrap text-cosmos-text">
-            Sol · Estrela G2V (clique)
+          <span className="rounded-full border border-cosmos-warning/60 bg-cosmos-bg/90 px-2.5 py-0.5 font-sans text-[11px] font-medium whitespace-nowrap text-cosmos-text">
+            Sol · Estrela G2V
           </span>
         </Html>
       )}
@@ -284,36 +274,31 @@ const PLANET_ATMOSPHERE_SPEC: Partial<
     color: [0.95, 0.76, 0.44],
     intensity: 0.56,
     power: 2.8,
-    scale: 1.085,
+    scale: 1.08,
   },
-  marte: {
-    color: [0.88, 0.5, 0.34],
-    intensity: 0.42,
-    power: 3.3,
-    scale: 1.075,
-  },
+  marte: { color: [0.88, 0.5, 0.34], intensity: 0.42, power: 3.3, scale: 1.07 },
   jupiter: {
     color: [0.91, 0.8, 0.64],
-    intensity: 0.34,
-    power: 3.4,
-    scale: 1.065,
+    intensity: 0.36,
+    power: 3.3,
+    scale: 1.06,
   },
   saturno: {
     color: [0.93, 0.84, 0.64],
     intensity: 0.32,
-    power: 3.5,
-    scale: 1.065,
+    power: 3.4,
+    scale: 1.06,
   },
   urano: {
     color: [0.49, 0.89, 0.96],
-    intensity: 0.48,
-    power: 3.0,
+    intensity: 0.52,
+    power: 2.9,
     scale: 1.08,
   },
   netuno: {
     color: [0.29, 0.55, 1.0],
-    intensity: 0.52,
-    power: 3.0,
+    intensity: 0.58,
+    power: 2.9,
     scale: 1.08,
   },
 };
@@ -323,13 +308,11 @@ function ExplorerEarthShader({
   segs,
   liteMode,
   reducedMotion,
-  earthPosRef,
 }: {
   radius: number;
   segs: number;
   liteMode: boolean;
   reducedMotion: boolean;
-  earthPosRef: React.MutableRefObject<THREE.Vector3>;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const [dayMap, cloudMap] = useTexture(
@@ -353,7 +336,7 @@ function ExplorerEarthShader({
           uDayMap: { value: dayMap },
           uCloudMap: { value: cloudMap },
           uTime: { value: 20 },
-          uSunDir: { value: new THREE.Vector3(-1, 0, 0) },
+          uSunDir: { value: new THREE.Vector3(-0.88, 0.22, 0.42).normalize() },
           uHighlight: { value: 0 },
         },
       }),
@@ -370,39 +353,27 @@ function ExplorerEarthShader({
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         uniforms: {
-          uSunDir: { value: new THREE.Vector3(-1, 0, 0) },
+          uSunDir: { value: new THREE.Vector3(-0.88, 0.22, 0.42).normalize() },
         },
       }),
     []
   );
 
   const earthMatRef = useRef<THREE.ShaderMaterial | null>(null);
-  const atmoMatRef = useRef<THREE.ShaderMaterial | null>(null);
-
   useEffect(() => {
     earthMatRef.current = earthMat;
-    atmoMatRef.current = atmoMat;
     return () => {
       earthMatRef.current = null;
-      atmoMatRef.current = null;
       earthMat.dispose();
       atmoMat.dispose();
     };
   }, [earthMat, atmoMat]);
 
-  const sunVec = useMemo(() => new THREE.Vector3(), []);
-
   useFrame((state, delta) => {
-    const t = reducedMotion ? 20 : state.clock.getElapsedTime();
-    sunVec.copy(earthPosRef.current).multiplyScalar(-1).normalize();
     if (earthMatRef.current) {
-      earthMatRef.current.uniforms.uTime.value = t;
-      (earthMatRef.current.uniforms.uSunDir.value as THREE.Vector3).copy(
-        sunVec
-      );
-    }
-    if (atmoMatRef.current) {
-      (atmoMatRef.current.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
+      earthMatRef.current.uniforms.uTime.value = reducedMotion
+        ? 20
+        : state.clock.getElapsedTime();
     }
     if (meshRef.current && !reducedMotion) {
       meshRef.current.rotation.y += Math.min(delta, 0.05) * 0.22;
@@ -415,7 +386,7 @@ function ExplorerEarthShader({
         <sphereGeometry args={[1, segs, segs]} />
       </mesh>
       {!liteMode && (
-        <mesh scale={radius * 1.095} material={atmoMat}>
+        <mesh scale={radius * 1.1} material={atmoMat}>
           <sphereGeometry args={[1, segs, segs]} />
         </mesh>
       )}
@@ -425,16 +396,16 @@ function ExplorerEarthShader({
 
 function ExplorerTexturedPlanet({
   planet,
+  radius,
   segs,
   liteMode,
   reducedMotion,
-  planetPosRef,
 }: {
   planet: PlanetData;
+  radius: number;
   segs: number;
   liteMode: boolean;
   reducedMotion: boolean;
-  planetPosRef: React.MutableRefObject<THREE.Vector3>;
 }) {
   const tex = useTexture(planet.texture, (t) => {
     if (!Array.isArray(t)) {
@@ -456,7 +427,7 @@ function ExplorerTexturedPlanet({
       side: THREE.BackSide,
       blending: THREE.AdditiveBlending,
       uniforms: {
-        uSunDir: { value: new THREE.Vector3(-1, 0, 0) },
+        uSunDir: { value: new THREE.Vector3(-0.9, 0.2, 0.38).normalize() },
         uColor: { value: new THREE.Vector3(...atmoSpec.color) },
         uIntensity: { value: atmoSpec.intensity },
         uPower: { value: atmoSpec.power },
@@ -470,33 +441,27 @@ function ExplorerTexturedPlanet({
     };
   }, [atmoMat]);
 
-  const sunVec = useMemo(() => new THREE.Vector3(), []);
-
   useFrame((_, delta) => {
     if (meshRef.current && !reducedMotion) {
       meshRef.current.rotation.y +=
         Math.min(delta, 0.05) * planet.rotationSpeed;
     }
-    if (atmoMat) {
-      sunVec.copy(planetPosRef.current).multiplyScalar(-1).normalize();
-      (atmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
-    }
   });
 
   return (
     <group>
-      <mesh ref={meshRef} scale={planet.visualRadius}>
+      <mesh ref={meshRef} scale={radius}>
         <sphereGeometry args={[1, segs, segs]} />
         <meshStandardMaterial
           map={tex}
           bumpMap={isRocky && !liteMode ? tex : undefined}
-          bumpScale={planet.id === "mercurio" ? 0.026 : 0.022}
-          roughness={isRocky ? 0.92 : 0.78}
-          metalness={0.02}
+          bumpScale={planet.id === "mercurio" ? 0.025 : 0.02}
+          roughness={isRocky ? 0.9 : 0.72}
+          metalness={0.03}
         />
       </mesh>
       {atmoMat && atmoSpec && !liteMode && (
-        <mesh scale={planet.visualRadius * atmoSpec.scale} material={atmoMat}>
+        <mesh scale={radius * atmoSpec.scale} material={atmoMat}>
           <sphereGeometry args={[1, Math.min(segs, 56), Math.min(segs, 56)]} />
         </mesh>
       )}
@@ -504,58 +469,52 @@ function ExplorerTexturedPlanet({
   );
 }
 
-function ExplorerSaturnRing({ planet }: { planet: PlanetData }) {
-  const ring = planet.ring;
-  const ringTex = useTexture(
-    ring ? ring.texture : "/textures/mercury.jpg",
-    (t) => {
-      if (!Array.isArray(t)) t.colorSpace = THREE.SRGBColorSpace;
-    }
-  );
+function ShowcaseSaturnRing({ radius }: { radius: number }) {
+  const ringTex = useTexture("/textures/saturn_ring_alpha.png", (t) => {
+    if (!Array.isArray(t)) t.colorSpace = THREE.SRGBColorSpace;
+  });
 
   const geo = useMemo(() => {
-    if (!ring) return null;
-    const g = new THREE.RingGeometry(ring.innerRadius, ring.outerRadius, 96);
+    const inner = radius * 1.32;
+    const outer = radius * 2.25;
+    const g = new THREE.RingGeometry(inner, outer, 96);
     const pos = g.attributes.position;
     const uv = g.attributes.uv;
     const v3 = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       v3.fromBufferAttribute(pos, i);
-      const u =
-        (v3.length() - ring.innerRadius) /
-        (ring.outerRadius - ring.innerRadius);
+      const u = (v3.length() - inner) / (outer - inner);
       uv.setXY(i, u, 0.5);
     }
     uv.needsUpdate = true;
     return g;
-  }, [ring]);
+  }, [radius]);
 
   useEffect(() => {
-    return () => {
-      geo?.dispose();
-    };
+    return () => geo.dispose();
   }, [geo]);
 
-  if (!ring || !geo) return null;
-
   return (
-    <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh geometry={geo} rotation={[-Math.PI / 2.45, 0.16, -0.22]}>
       <meshStandardMaterial
         map={ringTex}
+        color="#f0dfbc"
+        emissive="#8d7a55"
+        emissiveIntensity={0.28}
         transparent
-        opacity={0.92}
+        opacity={0.94}
         side={THREE.DoubleSide}
-        roughness={0.88}
+        roughness={0.8}
         depthWrite={false}
       />
     </mesh>
   );
 }
 
-function ExplorerPlanetOrbiter({
+function ShowcasePlanetNode({
   planet,
   isSelected,
-  hasSelection,
+  orbitAnimating,
   onSelect,
   positionsRef,
   reducedMotion,
@@ -563,77 +522,84 @@ function ExplorerPlanetOrbiter({
 }: {
   planet: PlanetData;
   isSelected: boolean;
-  hasSelection: boolean;
+  orbitAnimating: boolean;
   onSelect: () => void;
   positionsRef: React.MutableRefObject<Map<ExplorerBodyId, THREE.Vector3>>;
   reducedMotion: boolean;
   liteMode: boolean;
 }) {
+  const spec = SHOWCASE_PLANET_SPECS[planet.id];
   const groupRef = useRef<THREE.Group>(null);
-  const angleRef = useRef(planet.initialAngle);
-  const posRef = useRef(
-    new THREE.Vector3(
-      Math.cos(planet.initialAngle) * planet.visualDistance,
-      0,
-      Math.sin(planet.initialAngle) * planet.visualDistance
-    )
-  );
+  const phaseRef = useRef(0);
   const [hovered, setHovered] = useState(false);
+
+  // Inclinação diagonal elegante igual à Tela 2 da referência (~13 graus)
+  const diagonalSlope = 0.23;
+
+  const computePos = (theta: number): [number, number, number] => {
+    const dx = Math.cos(theta) * spec.dist;
+    const dz = Math.sin(theta) * spec.dist * 0.68;
+    const x = SUN_ORIGIN.x + dx;
+    const y = SUN_ORIGIN.y + dx * diagonalSlope;
+    const z = dz;
+    return [x, y, z];
+  };
 
   const orbitPts = useMemo(() => {
     const pts: Array<[number, number, number]> = [];
-    for (let i = 0; i <= 128; i++) {
-      const a = (i / 128) * Math.PI * 2;
-      pts.push([
-        Math.cos(a) * planet.visualDistance,
-        0,
-        Math.sin(a) * planet.visualDistance,
-      ]);
+    for (let i = 0; i <= 120; i++) {
+      const a = -1.05 + (i / 120) * 2.1;
+      const dx = Math.cos(a) * spec.dist;
+      const dz = Math.sin(a) * spec.dist * 0.68;
+      pts.push([SUN_ORIGIN.x + dx, SUN_ORIGIN.y + dx * diagonalSlope, dz]);
     }
     return pts;
-  }, [planet.visualDistance]);
+  }, [spec.dist]);
 
   useEffect(() => {
-    positionsRef.current.set(planet.id, posRef.current.clone());
-  }, [planet.id, positionsRef]);
+    const [ix, iy, iz] = computePos(spec.angle);
+    positionsRef.current.set(planet.id, new THREE.Vector3(ix, iy, iz));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planet.id, spec.angle, spec.dist]);
 
   useFrame((_, delta) => {
-    if (!reducedMotion) {
-      angleRef.current += Math.min(delta, 0.05) * planet.orbitalSpeed * 0.28;
+    if (orbitAnimating && !reducedMotion) {
+      phaseRef.current += Math.min(delta, 0.05) * planet.orbitalSpeed * 0.35;
+    } else if (!orbitAnimating) {
+      phaseRef.current *= 0.9;
     }
-    const x = Math.cos(angleRef.current) * planet.visualDistance;
-    const z = Math.sin(angleRef.current) * planet.visualDistance;
-    posRef.current.set(x, 0, z);
-    if (groupRef.current) groupRef.current.position.set(x, 0, z);
+    const theta = spec.angle + Math.sin(phaseRef.current) * 0.45;
+    const [x, y, z] = computePos(theta);
+    if (groupRef.current) {
+      groupRef.current.position.set(x, y, z);
+    }
     const tracked = positionsRef.current.get(planet.id);
-    if (tracked) tracked.set(x, 0, z);
-    else positionsRef.current.set(planet.id, new THREE.Vector3(x, 0, z));
+    if (tracked) tracked.set(x, y, z);
   });
 
-  const segs = liteMode ? 36 : 96;
-  const hitRadius = Math.max(planet.visualRadius * 1.4, 0.65);
+  const segs = liteMode ? 36 : 80;
+  const [initX, initY, initZ] = computePos(spec.angle);
 
   return (
     <group>
       <Line
         points={orbitPts}
-        color={isSelected || hovered ? "#F4B860" : "#273C63"}
-        lineWidth={isSelected || hovered ? 1.4 : 0.85}
+        color={isSelected || hovered ? "#4DA6FF" : "#1D3866"}
+        lineWidth={isSelected || hovered ? 1.6 : 0.9}
         transparent
-        opacity={isSelected || hovered ? 0.9 : hasSelection ? 0.14 : 0.55}
+        opacity={isSelected || hovered ? 0.85 : 0.45}
       />
 
-      <group
-        ref={groupRef}
-        position={[
-          Math.cos(planet.initialAngle) * planet.visualDistance,
-          0,
-          Math.sin(planet.initialAngle) * planet.visualDistance,
-        ]}
-      >
-        <group rotation={[0, 0, THREE.MathUtils.degToRad(planet.axialTiltDeg)]}>
+      <group ref={groupRef} position={[initX, initY, initZ]}>
+        <group
+          rotation={[
+            0.12,
+            0,
+            THREE.MathUtils.degToRad(Math.min(planet.axialTiltDeg, 28)),
+          ]}
+        >
           <mesh
-            scale={hitRadius}
+            scale={Math.max(spec.radius * 1.38, 0.58)}
             onClick={(e) => {
               e.stopPropagation();
               onSelect();
@@ -649,57 +615,50 @@ function ExplorerPlanetOrbiter({
               document.body.style.cursor = "auto";
             }}
           >
-            <sphereGeometry args={[1, 14, 14]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            <sphereGeometry args={[1, 16, 16]} />
+            <meshBasicMaterial
+              transparent
+              opacity={0}
+              depthWrite={false}
+              colorWrite={false}
+            />
           </mesh>
 
           {planet.id === "terra" ? (
             <ExplorerEarthShader
-              radius={planet.visualRadius}
+              radius={spec.radius}
               segs={segs}
               liteMode={liteMode}
               reducedMotion={reducedMotion}
-              earthPosRef={posRef}
             />
           ) : (
             <ExplorerTexturedPlanet
               planet={planet}
+              radius={spec.radius}
               segs={segs}
               liteMode={liteMode}
               reducedMotion={reducedMotion}
-              planetPosRef={posRef}
             />
           )}
 
-          {planet.ring && <ExplorerSaturnRing planet={planet} />}
-
-          {/* Sem anel 3D quando o planeta está focado (nunca corta Terra nem anéis de Saturno) */}
-          {hovered && !isSelected && !planet.ring && (
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <ringGeometry
-                args={[
-                  planet.visualRadius * 1.25,
-                  planet.visualRadius * 1.31,
-                  48,
-                ]}
-              />
-              <meshBasicMaterial
-                color="#F4B860"
-                transparent
-                opacity={0.62}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
+          {planet.id === "saturno" && (
+            <ShowcaseSaturnRing radius={spec.radius} />
           )}
         </group>
 
-        {hovered && !isSelected && (
+        {(hovered || isSelected) && (
           <Html
-            position={[0, planet.visualRadius + 0.55, 0]}
+            position={[0, spec.radius + 0.52, 0]}
             center
             zIndexRange={[15, 0]}
           >
-            <span className="rounded-tag border border-cosmos-accent/65 bg-cosmos-bg/92 px-2 py-0.5 font-mono text-[11px] whitespace-nowrap text-cosmos-text">
+            <span
+              className={`rounded-full border px-2.5 py-0.5 font-sans text-[11px] font-medium whitespace-nowrap ${
+                isSelected
+                  ? "border-cosmos-accent bg-cosmos-cta/35 text-cosmos-text"
+                  : "border-cosmos-border bg-cosmos-bg/90 text-cosmos-text-muted"
+              }`}
+            >
               {planet.name}
             </span>
           </Html>
@@ -712,86 +671,67 @@ function ExplorerPlanetOrbiter({
 function SolarSystemExplorerWorld({
   selectedBodyId,
   onSelectBody,
+  orbitAnimating,
+  cameraZoomFocused,
   reducedMotion,
   liteMode,
 }: {
   selectedBodyId: ExplorerBodyId | null;
   onSelectBody: (id: ExplorerBodyId | null) => void;
+  orbitAnimating: boolean;
+  cameraZoomFocused: boolean;
   reducedMotion: boolean;
   liteMode: boolean;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const positionsRef = useRef<Map<ExplorerBodyId, THREE.Vector3>>(
-    new Map([["sol", new THREE.Vector3(0, 0, 0)]])
-  );
-  const prevTargetRef = useRef(new THREE.Vector3(0, 0, 0));
-  const lastSelectedRef = useRef<ExplorerBodyId | null>(null);
   const { camera } = useThree();
+  const positionsRef = useRef<Map<ExplorerBodyId, THREE.Vector3>>(
+    new Map([["sol", SUN_ORIGIN.clone()]])
+  );
 
-  useFrame((_, delta) => {
+  useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    const dt = Math.min(delta, 0.05);
 
-    if (selectedBodyId !== lastSelectedRef.current) {
-      lastSelectedRef.current = selectedBodyId;
-      if (!selectedBodyId) {
-        camera.position.set(0, 15.5, 29.5);
-        controls.target.set(0, 0, 0);
-        prevTargetRef.current.set(0, 0, 0);
-        controls.update();
-      } else {
-        const targetPos =
-          positionsRef.current.get(selectedBodyId) ??
-          new THREE.Vector3(0, 0, 0);
-        const radius =
-          selectedBodyId === "sol"
-            ? SUN_CONFIG.visualRadius
-            : (PLANETS.find((p) => p.id === selectedBodyId)?.visualRadius ??
-              0.6);
-        const dist = Math.max(radius * 3.8, 2.2);
-        camera.position.set(
-          targetPos.x + dist * 0.72,
-          targetPos.y + dist * 0.45,
-          targetPos.z + dist * 0.82
-        );
-        controls.target.copy(targetPos);
-        prevTargetRef.current.copy(targetPos);
-        controls.update();
-      }
+    if (!cameraZoomFocused || !selectedBodyId) {
+      camera.position.set(0.5, 3.4, 15.8);
+      controls.target.set(-0.6, 0.2, 0);
+      controls.update();
       return;
     }
 
-    if (selectedBodyId) {
-      const livePos =
-        positionsRef.current.get(selectedBodyId) ?? new THREE.Vector3(0, 0, 0);
-      const step = reducedMotion ? 1 : Math.min(1, dt * 6);
-      const move = livePos
-        .clone()
-        .sub(prevTargetRef.current)
-        .multiplyScalar(step);
-      camera.position.add(move);
-      controls.target.lerp(livePos, step);
-      prevTargetRef.current.copy(controls.target);
-      controls.update();
-    }
-  });
+    const pos =
+      positionsRef.current.get(selectedBodyId) ?? new THREE.Vector3(0, 0, 0);
+    const r =
+      selectedBodyId === "sol"
+        ? 3.45
+        : (SHOWCASE_PLANET_SPECS[selectedBodyId]?.radius ?? 0.8);
+    const dist = Math.max(r * 4.4, 3.4);
+    camera.position.set(pos.x + 0.8, pos.y + dist * 0.25, pos.z + dist);
+    controls.target.copy(pos);
+    controls.update();
+  }, [cameraZoomFocused, selectedBodyId, camera]);
 
   return (
     <>
-      <ambientLight intensity={0.48} color="#D4E4FF" />
-      <hemisphereLight args={["#DCEBFF", "#0A1428", 0.35]} />
+      <ambientLight intensity={0.52} color="#D8E8FF" />
+      <directionalLight
+        position={[-14, 4, 8]}
+        intensity={1.55}
+        color="#FFF5E4"
+      />
+      <hemisphereLight args={["#DCEBFF", "#061024", 0.38]} />
       <Stars
-        radius={160}
-        depth={70}
-        count={liteMode ? 1100 : 2800}
-        factor={2.8}
-        saturation={0.12}
+        radius={140}
+        depth={65}
+        count={liteMode ? 1100 : 2600}
+        factor={2.6}
+        saturation={0.15}
         fade
-        speed={reducedMotion ? 0 : 0.18}
+        speed={reducedMotion ? 0 : 0.14}
       />
 
-      <ClickableSun
+      <ShowcaseSun
         isSelected={selectedBodyId === "sol"}
         onSelect={() => onSelectBody("sol")}
         reducedMotion={reducedMotion}
@@ -799,11 +739,11 @@ function SolarSystemExplorerWorld({
       />
 
       {PLANETS.map((planet) => (
-        <ExplorerPlanetOrbiter
+        <ShowcasePlanetNode
           key={planet.id}
           planet={planet}
           isSelected={selectedBodyId === planet.id}
-          hasSelection={selectedBodyId !== null}
+          orbitAnimating={orbitAnimating}
           onSelect={() => onSelectBody(planet.id)}
           positionsRef={positionsRef}
           reducedMotion={reducedMotion}
@@ -815,15 +755,344 @@ function SolarSystemExplorerWorld({
         ref={controlsRef}
         enableDamping
         dampingFactor={0.07}
-        minDistance={1.4}
-        maxDistance={85}
+        minDistance={2.4}
+        maxDistance={42}
       />
     </>
   );
 }
 
 // ============================================================================
-// 3. MODO CONSTELAÇÕES 3D (ESFERA CELESTE REAL J2000)
+// 2. MODO CAMADAS DA TERRA 3D — CORTE INCANDESCENTE DE 90° (TELA 3 DA REFERÊNCIA)
+// ============================================================================
+
+function createCutawayCrossSectionTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = size / 2;
+
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  // Núcleo interno (0 -> 0.24)
+  grad.addColorStop(0.0, "#FFFCE6");
+  grad.addColorStop(0.22, "#FFE074");
+  // Núcleo externo (0.24 -> 0.54)
+  grad.addColorStop(0.25, "#FF9E2C");
+  grad.addColorStop(0.52, "#E85B1A");
+  // Manto (0.54 -> 0.94)
+  grad.addColorStop(0.55, "#B82914");
+  grad.addColorStop(0.92, "#7C170E");
+  // Crosta azul fina (0.94 -> 1.0)
+  grad.addColorStop(0.95, "#1E4B8F");
+  grad.addColorStop(1.0, "#3898FF");
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function EarthCutawayWorld({
+  activeLayerId,
+  onSelectLayer,
+  reducedMotion,
+  liteMode,
+}: {
+  activeLayerId: EarthCoreLayerId;
+  onSelectLayer: (id: EarthCoreLayerId) => void;
+  reducedMotion: boolean;
+  liteMode: boolean;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const [earthMap, cloudMap] = useTexture(
+    ["/textures/earth.jpg", "/textures/earth_clouds.jpg"],
+    (textures) => {
+      const list = Array.isArray(textures) ? textures : [textures];
+      list.forEach((t, idx) => {
+        if (idx === 0) t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+      });
+    }
+  );
+
+  const crossTex = useMemo(() => createCutawayCrossSectionTexture(), []);
+  useEffect(() => {
+    return () => {
+      crossTex?.dispose();
+    };
+  }, [crossTex]);
+
+  const innerCoreMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: LAYER_INTERIOR_VERTEX_SHADER,
+        fragmentShader: LAYER_INTERIOR_FRAGMENT_SHADER,
+        uniforms: {
+          uBaseColor: { value: new THREE.Color("#FFE484") },
+          uAccentColor: { value: new THREE.Color("#FFFDF0") },
+          uTime: { value: 0 },
+          uMode: { value: 0 },
+          uHighlight: { value: 0 },
+        },
+      }),
+    []
+  );
+
+  const outerCoreMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: LAYER_INTERIOR_VERTEX_SHADER,
+        fragmentShader: LAYER_INTERIOR_FRAGMENT_SHADER,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uBaseColor: { value: new THREE.Color("#E85D1A") },
+          uAccentColor: { value: new THREE.Color("#FFB838") },
+          uTime: { value: 0 },
+          uMode: { value: 1 },
+          uHighlight: { value: 0 },
+        },
+      }),
+    []
+  );
+
+  const mantleMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: LAYER_INTERIOR_VERTEX_SHADER,
+        fragmentShader: LAYER_INTERIOR_FRAGMENT_SHADER,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uBaseColor: { value: new THREE.Color("#8B1C11") },
+          uAccentColor: { value: new THREE.Color("#E04819") },
+          uTime: { value: 0 },
+          uMode: { value: 2 },
+          uHighlight: { value: 0 },
+        },
+      }),
+    []
+  );
+
+  const atmoMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_ATMO_VERTEX_SHADER,
+        fragmentShader: EARTH_ATMO_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uSunDir: { value: new THREE.Vector3(-0.7, 0.55, 0.45).normalize() },
+        },
+      }),
+    []
+  );
+
+  const matsRef = useRef<{
+    inner: THREE.ShaderMaterial;
+    outer: THREE.ShaderMaterial;
+    mantle: THREE.ShaderMaterial;
+  } | null>(null);
+
+  useEffect(() => {
+    matsRef.current = {
+      inner: innerCoreMat,
+      outer: outerCoreMat,
+      mantle: mantleMat,
+    };
+    return () => {
+      matsRef.current = null;
+      innerCoreMat.dispose();
+      outerCoreMat.dispose();
+      mantleMat.dispose();
+      atmoMat.dispose();
+    };
+  }, [innerCoreMat, outerCoreMat, mantleMat, atmoMat]);
+
+  useEffect(() => {
+    if (!matsRef.current) return;
+    matsRef.current.inner.uniforms.uHighlight.value =
+      activeLayerId === "terra-nucleo-interno" ? 1 : 0;
+    matsRef.current.outer.uniforms.uHighlight.value =
+      activeLayerId === "terra-nucleo-externo" ? 1 : 0;
+    matsRef.current.mantle.uniforms.uHighlight.value =
+      activeLayerId === "terra-manto" ? 1 : 0;
+  }, [activeLayerId]);
+
+  useFrame((state, delta) => {
+    const t = reducedMotion ? 8 : state.clock.getElapsedTime();
+    if (matsRef.current) {
+      matsRef.current.inner.uniforms.uTime.value = t;
+      matsRef.current.outer.uniforms.uTime.value = t;
+      matsRef.current.mantle.uniforms.uTime.value = t;
+    }
+    if (groupRef.current && !reducedMotion) {
+      groupRef.current.rotation.y =
+        Math.sin(state.clock.getElapsedTime() * 0.35) * 0.05;
+      void delta;
+    }
+  });
+
+  const segs = liteMode ? 40 : 72;
+  // Cunha aberta de 90° voltada diretamente para FRENTE-DIREITA (phi ∈ [0.46π, 0.96π], igual à Tela 3)
+  const phiStart = Math.PI * 0.96;
+  const phiLength = Math.PI * 1.5;
+
+  // Semicírculo vertical para fechar as duas paredes da cunha cortada
+  const semiDiskGeo = useMemo(
+    () => new THREE.CircleGeometry(1.0, 64, -Math.PI / 2, Math.PI),
+    []
+  );
+  useEffect(() => {
+    return () => semiDiskGeo.dispose();
+  }, [semiDiskGeo]);
+
+  return (
+    <>
+      <ambientLight intensity={0.55} color="#DCEBFF" />
+      <directionalLight position={[-6, 5, 6]} intensity={2.1} color="#FFF8EC" />
+      <pointLight
+        position={[0.5, 0.1, 1.4]}
+        intensity={2.8}
+        distance={9}
+        color="#FF9A3C"
+      />
+      <Stars
+        radius={110}
+        depth={50}
+        count={liteMode ? 900 : 2000}
+        factor={2.4}
+        fade
+        speed={0}
+      />
+
+      <group
+        ref={groupRef}
+        position={[-2.05, -0.24, 0]}
+        scale={1.86}
+        rotation={[0.2, 0, 0]}
+      >
+        {/* 1. Núcleo Interno incandescente (esfera inteira brilhando no centro da cunha!) */}
+        <mesh
+          material={innerCoreMat}
+          scale={activeLayerId === "terra-nucleo-interno" ? 0.29 : 0.26}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectLayer("terra-nucleo-interno");
+          }}
+        >
+          <sphereGeometry args={[1, segs, segs]} />
+        </mesh>
+
+        {/* 2. Núcleo Externo fundido */}
+        <mesh
+          material={outerCoreMat}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectLayer("terra-nucleo-externo");
+          }}
+        >
+          <sphereGeometry args={[0.54, segs, segs, phiStart, phiLength]} />
+        </mesh>
+
+        {/* 3. Manto rochoso quente */}
+        <mesh
+          material={mantleMat}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectLayer("terra-manto");
+          }}
+        >
+          <sphereGeometry args={[0.94, segs, segs, phiStart, phiLength]} />
+        </mesh>
+
+        {/* 4. Crosta & Oceanos fotorealistas + camada de nuvens */}
+        <mesh
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectLayer("terra-crosta");
+          }}
+        >
+          <sphereGeometry args={[1.0, segs, segs, phiStart, phiLength]} />
+          <meshStandardMaterial
+            map={earthMap}
+            roughness={0.72}
+            metalness={0.06}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+
+        {!liteMode && (
+          <mesh>
+            <sphereGeometry args={[1.012, segs, segs, phiStart, phiLength]} />
+            <meshStandardMaterial
+              map={cloudMap}
+              alphaMap={cloudMap}
+              transparent
+              opacity={0.45}
+              depthWrite={false}
+            />
+          </mesh>
+        )}
+
+        {/* Paredes planas da cunha cortada exibindo o gradiente térmico concêntrico */}
+        {crossTex && (
+          <>
+            <mesh
+              geometry={semiDiskGeo}
+              rotation={[0, phiStart + Math.PI, 0]}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectLayer("terra-manto");
+              }}
+            >
+              <meshBasicMaterial map={crossTex} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh
+              geometry={semiDiskGeo}
+              rotation={[0, phiStart + phiLength + Math.PI, 0]}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectLayer("terra-nucleo-externo");
+              }}
+            >
+              <meshBasicMaterial map={crossTex} side={THREE.DoubleSide} />
+            </mesh>
+          </>
+        )}
+
+        {/* Halo atmosférico azul */}
+        {!liteMode && (
+          <mesh material={atmoMat} scale={1.09}>
+            <sphereGeometry args={[1, 56, 56]} />
+          </mesh>
+        )}
+      </group>
+
+      <OrbitControls
+        enableDamping
+        dampingFactor={0.07}
+        minDistance={4.2}
+        maxDistance={12}
+      />
+    </>
+  );
+}
+
+// ============================================================================
+// 3. MODO CONSTELAÇÕES 3D (TELA 4 DA REFERÊNCIA)
 // ============================================================================
 
 function createStarGlowTexture(): THREE.CanvasTexture | null {
@@ -837,9 +1106,9 @@ function createStarGlowTexture(): THREE.CanvasTexture | null {
   const half = size / 2;
   const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
   grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-  grad.addColorStop(0.18, "rgba(255, 255, 255, 0.85)");
-  grad.addColorStop(0.45, "rgba(220, 238, 255, 0.25)");
-  grad.addColorStop(1, "rgba(220, 238, 255, 0)");
+  grad.addColorStop(0.2, "rgba(185, 225, 255, 0.9)");
+  grad.addColorStop(0.48, "rgba(77, 166, 255, 0.32)");
+  grad.addColorStop(1, "rgba(77, 166, 255, 0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
@@ -890,7 +1159,6 @@ function ConstellationsWorld({
     });
   }, []);
 
-  // Aponta a câmera suavemente do observador central em direção à constelação selecionada
   useEffect(() => {
     const found = constellationGeometries.find(
       (c) => c.data.id === selectedConstellationId
@@ -906,25 +1174,24 @@ function ConstellationsWorld({
 
   return (
     <>
-      <ambientLight intensity={0.8} />
+      <ambientLight intensity={0.85} />
       <Stars
-        radius={80}
-        depth={30}
-        count={2600}
+        radius={85}
+        depth={35}
+        count={2800}
         factor={2.5}
-        saturation={0.15}
+        saturation={0.2}
         fade
         speed={reducedMotion ? 0 : 0.08}
       />
 
-      {/* Grade equatorial celeste sutil */}
       <mesh>
         <sphereGeometry args={[sphereRadius + 1.2, 24, 16]} />
         <meshBasicMaterial
-          color="#1E2D4A"
+          color="#1D3866"
           wireframe
           transparent
-          opacity={0.12}
+          opacity={0.1}
         />
       </mesh>
 
@@ -937,8 +1204,8 @@ function ConstellationsWorld({
                 <Line
                   key={`${data.id}-line-${idx}`}
                   points={[pts[a], pts[b]]}
-                  color={active ? "#73BFFF" : "#2D4B7A"}
-                  lineWidth={active ? 1.85 : 0.9}
+                  color={active ? "#5CE1E6" : "#26487D"}
+                  lineWidth={active ? 1.9 : 0.95}
                   transparent
                   opacity={active ? 0.92 : 0.36}
                 />
@@ -948,17 +1215,16 @@ function ConstellationsWorld({
               const starSize = Math.max(
                 0.24,
                 (3.8 - Math.min(3.5, Math.max(-1.5, star.mag))) *
-                  (active ? 0.17 : 0.12)
+                  (active ? 0.18 : 0.12)
               );
               const isStarHovered = hoveredStarId === star.id;
               return (
                 <group key={star.id} position={pts[idx]}>
-                  {/* Brilho estelar radial suave (evita círculos chapados) */}
                   {starGlowTex && (
                     <sprite
                       scale={[
-                        starSize * (isStarHovered ? 12 : active ? 9.5 : 6.5),
-                        starSize * (isStarHovered ? 12 : active ? 9.5 : 6.5),
+                        starSize * (isStarHovered ? 13 : active ? 10 : 6.5),
+                        starSize * (isStarHovered ? 13 : active ? 10 : 6.5),
                         1,
                       ]}
                     >
@@ -966,7 +1232,7 @@ function ConstellationsWorld({
                         map={starGlowTex}
                         color={star.colorHex}
                         transparent
-                        opacity={isStarHovered ? 1 : active ? 0.88 : 0.55}
+                        opacity={isStarHovered ? 1 : active ? 0.92 : 0.55}
                         blending={THREE.AdditiveBlending}
                         depthWrite={false}
                       />
@@ -995,14 +1261,13 @@ function ConstellationsWorld({
                     <meshBasicMaterial color="#FFFFFF" />
                   </mesh>
 
-                  {/* Nome da estrela aparece SOMENTE no hover (zero colisão no Cruzeiro do Sul!) */}
                   {isStarHovered && showNames && (
                     <Html
                       position={[0, starSize + 1.15, 0]}
                       center
                       zIndexRange={[15, 0]}
                     >
-                      <span className="rounded-tag border border-cosmos-accent/60 bg-cosmos-bg/92 px-2 py-0.5 font-mono text-[10px] whitespace-nowrap text-cosmos-text shadow-cosmos-nav">
+                      <span className="rounded-full border border-cosmos-accent/60 bg-cosmos-bg/92 px-2.5 py-0.5 font-mono text-[10px] whitespace-nowrap text-cosmos-text">
                         {star.name}{" "}
                         <span className="text-cosmos-cold">
                           mag {star.mag.toFixed(1)}
@@ -1018,16 +1283,16 @@ function ConstellationsWorld({
               <Html
                 position={[center.x, center.y + 3.6, center.z]}
                 center
-                style={{ pointerEvents: "auto" }}
                 zIndexRange={[15, 0]}
+                style={{ pointerEvents: "auto" }}
               >
                 <button
                   type="button"
                   onClick={() => onSelectConstellation(data.id)}
-                  className={`rounded-tag border px-2 py-0.5 font-mono text-[10px] whitespace-nowrap transition-colors ${
+                  className={`rounded-full border px-2.5 py-0.5 font-sans text-[11px] font-medium whitespace-nowrap transition-colors ${
                     active
-                      ? "border-cosmos-accent bg-cosmos-bg/92 text-cosmos-accent"
-                      : "border-cosmos-border bg-cosmos-bg/70 text-cosmos-text-muted hover:border-cosmos-accent/60 hover:text-cosmos-text"
+                      ? "border-cosmos-accent bg-cosmos-cta/35 text-cosmos-text"
+                      : "border-cosmos-border bg-cosmos-bg/75 text-cosmos-text-muted hover:border-cosmos-accent/60 hover:text-cosmos-text"
                   }`}
                 >
                   {data.namePt}
@@ -1051,7 +1316,7 @@ function ConstellationsWorld({
 }
 
 // ============================================================================
-// 4. MODO ASTRONAUTA 3D — VOO LIVRE ENTRE DESTINOS NO ESPAÇO
+// 4. MODO ASTRONAUTA 3D SOBRE O HORIZONTE AZUL DA TERRA (TELA 5 DA REFERÊNCIA)
 // ============================================================================
 
 function AstronautEarthHorizon({ reducedMotion }: { reducedMotion: boolean }) {
@@ -1077,8 +1342,8 @@ function AstronautEarthHorizon({ reducedMotion }: { reducedMotion: boolean }) {
           uDayMap: { value: dayMap },
           uCloudMap: { value: cloudMap },
           uTime: { value: 14 },
-          uSunDir: { value: new THREE.Vector3(0.45, 0.72, 0.52).normalize() },
-          uHighlight: { value: 0 },
+          uSunDir: { value: new THREE.Vector3(0.25, 0.86, 0.44).normalize() },
+          uHighlight: { value: 0.25 },
         },
       }),
     [dayMap, cloudMap]
@@ -1094,7 +1359,7 @@ function AstronautEarthHorizon({ reducedMotion }: { reducedMotion: boolean }) {
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         uniforms: {
-          uSunDir: { value: new THREE.Vector3(0.45, 0.72, 0.52).normalize() },
+          uSunDir: { value: new THREE.Vector3(0.25, 0.86, 0.44).normalize() },
         },
       }),
     []
@@ -1117,191 +1382,122 @@ function AstronautEarthHorizon({ reducedMotion }: { reducedMotion: boolean }) {
       earthMatRef.current.uniforms.uTime.value = state.clock.getElapsedTime();
     }
     if (meshRef.current) {
-      meshRef.current.rotation.y += Math.min(delta, 0.05) * 0.015;
+      meshRef.current.rotation.y += Math.min(delta, 0.05) * 0.014;
     }
   });
 
   return (
-    <group position={[0.5, -14.2, -7.5]} scale={12.8}>
-      <mesh ref={meshRef} material={earthMat} rotation={[0.25, 1.2, 0]}>
+    <group position={[1.4, -10.4, -4.5]} scale={10.2}>
+      <mesh ref={meshRef} material={earthMat} rotation={[0.3, 1.35, 0]}>
         <sphereGeometry args={[1, 64, 64]} />
       </mesh>
-      <mesh material={atmoMat} scale={1.032}>
-        <sphereGeometry args={[1, 48, 48]} />
+      <mesh material={atmoMat} scale={1.06}>
+        <sphereGeometry args={[1, 56, 56]} />
       </mesh>
     </group>
   );
 }
 
 function AstronautNavigatorWorld({
-  selectedBeaconId,
-  onSelectBeacon,
   reducedMotion,
 }: {
-  selectedBeaconId: string;
-  onSelectBeacon: (id: string) => void;
   reducedMotion: boolean;
 }) {
-  const astroRef = useRef<THREE.Group>(null);
-  const currentPos = useRef(new THREE.Vector3(0, 0, 0));
+  const astroGroupRef = useRef<THREE.Group>(null);
 
-  const targetBeacon =
-    ASTRONAUT_BEACONS.find((b) => b.id === selectedBeaconId) ??
-    ASTRONAUT_BEACONS[0];
-
-  useFrame((_, delta) => {
-    if (!astroRef.current) return;
-    const dt = Math.min(delta, 0.05);
-    const goal = new THREE.Vector3(...targetBeacon.position).multiplyScalar(
-      0.34
-    );
-
-    if (reducedMotion) {
-      currentPos.current.copy(goal);
-    } else {
-      currentPos.current.lerp(goal, Math.min(1, dt * 3.2));
-    }
-    astroRef.current.position.copy(currentPos.current);
-
-    const lookTarget = new THREE.Vector3(...targetBeacon.position);
-    astroRef.current.lookAt(lookTarget);
+  useFrame((state) => {
+    if (!astroGroupRef.current || reducedMotion) return;
+    const t = state.clock.getElapsedTime();
+    astroGroupRef.current.position.y = 0.22 + Math.sin(t * 0.9) * 0.11;
+    astroGroupRef.current.rotation.z = -0.22 + Math.sin(t * 0.65) * 0.05;
+    astroGroupRef.current.rotation.y = -0.38 + Math.cos(t * 0.5) * 0.08;
   });
 
   return (
     <>
       <SpaceStudioEnvironment />
-      <ambientLight intensity={0.45} color="#D4E4FF" />
-      <directionalLight position={[4, 6, 5]} intensity={2.2} color="#FFF6E5" />
+      <ambientLight intensity={0.45} color="#D8E8FF" />
       <directionalLight
-        position={[-4, -2, -3]}
-        intensity={0.95}
-        color="#73BFFF"
+        position={[-5, 6, 7]}
+        intensity={2.65}
+        color="#FFF9EE"
       />
+      <directionalLight
+        position={[4, -4, 3]}
+        intensity={1.55}
+        color="#4DA6FF"
+      />
+
       <Stars
         radius={95}
-        depth={45}
-        count={2400}
-        factor={2.7}
-        saturation={0.12}
+        depth={40}
+        count={2200}
+        factor={2.5}
         fade
-        speed={reducedMotion ? 0 : 0.22}
+        speed={reducedMotion ? 0 : 0.12}
       />
 
-      {/* Horizonte curvo azul-luminoso da Terra sob o astronauta (como na referência!) */}
       <AstronautEarthHorizon reducedMotion={reducedMotion} />
 
-      {/* Astronauta oficial NASA 3D interativo voando com micro-jatos RCS */}
-      <group ref={astroRef}>
+      {/* Astronauta EVA da NASA em destaque no centro-direita (igual à Tela 5) */}
+      <group
+        ref={astroGroupRef}
+        position={[0.82, -0.04, 0.45]}
+        rotation={[0.14, -0.4, -0.22]}
+      >
         <StylizedAstronaut3D
-          scale={1.6}
-          jetpackActive
+          scale={1.82}
+          jetpackActive={!reducedMotion}
           reducedMotion={reducedMotion}
         />
       </group>
 
-      {/* Balizas / Portais orbitais clicáveis ao redor */}
-      {ASTRONAUT_BEACONS.map((beacon) => {
-        const active = beacon.id === selectedBeaconId;
-        return (
-          <group key={beacon.id} position={beacon.position}>
-            <Line
-              points={[
-                [0, 0, 0],
-                [
-                  -beacon.position[0] * 0.58,
-                  -beacon.position[1] * 0.58,
-                  -beacon.position[2] * 0.58,
-                ],
-              ]}
-              color={active ? beacon.color : "#233658"}
-              lineWidth={active ? 1.5 : 0.7}
-              transparent
-              opacity={active ? 0.75 : 0.3}
-            />
-            <mesh
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectBeacon(beacon.id);
-              }}
-              onPointerOver={() => {
-                document.body.style.cursor = "pointer";
-              }}
-              onPointerOut={() => {
-                document.body.style.cursor = "auto";
-              }}
-            >
-              <octahedronGeometry args={[active ? 0.34 : 0.24, 1]} />
-              <meshStandardMaterial
-                color={beacon.color}
-                emissive={beacon.color}
-                emissiveIntensity={active ? 0.65 : 0.25}
-                wireframe={!active}
-              />
-            </mesh>
-            <Html position={[0, 0.58, 0]} center zIndexRange={[15, 0]}>
-              <button
-                type="button"
-                onClick={() => onSelectBeacon(beacon.id)}
-                className={`rounded-tag border px-2 py-0.5 font-mono text-[10px] whitespace-nowrap transition-colors ${
-                  active
-                    ? "border-cosmos-accent bg-cosmos-bg/95 text-cosmos-text"
-                    : "border-cosmos-border bg-cosmos-bg/85 text-cosmos-text-muted hover:border-cosmos-accent/60 hover:text-cosmos-text"
-                }`}
-              >
-                {beacon.label}
-              </button>
-            </Html>
-          </group>
-        );
-      })}
-
       <OrbitControls
         enableDamping
         dampingFactor={0.07}
-        minDistance={4}
-        maxDistance={14}
+        minDistance={3.4}
+        maxDistance={12}
       />
     </>
   );
 }
 
 // ============================================================================
-// RESET DE CÂMERA AO TROCAR DE MODO (MANTÉM UM ÚNICO CANVAS WEBGL PERSISTENTE)
+// SINCRONIZAÇÃO DE CÂMERA ENTRE OS 4 MODOS
 // ============================================================================
 
 function ModeCameraSync({ mode }: { mode: ExplorerMode }) {
   const { camera } = useThree();
   useEffect(() => {
-    if (mode === "astronauta") {
-      camera.position.set(0, 1.4, 7.6);
-      camera.lookAt(0, 0, 0);
-    } else if (mode === "sistema-solar") {
-      camera.position.set(0, 15.5, 29.5);
-      camera.lookAt(0, 0, 0);
+    if (mode === "sistema-solar") {
+      camera.position.set(0.5, 3.4, 15.8);
+      camera.lookAt(-0.6, 0.2, 0);
+    } else if (mode === "camadas") {
+      camera.position.set(0, 0.4, 7.6);
+      camera.lookAt(0, -0.1, 0);
+    } else if (mode === "astronauta") {
+      camera.position.set(0, 0.45, 6.6);
+      camera.lookAt(0.2, -0.05, 0);
     }
   }, [mode, camera]);
   return null;
 }
-
-// ============================================================================
-// CANVAS PRINCIPAL DO EXPLORADOR 3D (PERSISTENTE ENTRE OS MODOS)
-// ============================================================================
 
 export function CosmosExplorerScene(props: CosmosExplorerSceneProps) {
   return (
     <Canvas
       dpr={props.liteMode ? [0.75, 1] : [1, 1.5]}
       frameloop={props.paused ? "never" : "always"}
-      camera={{ position: [0, 15.5, 29.5], fov: 44, near: 0.1, far: 300 }}
+      camera={{ position: [0.8, 1.2, 16.2], fov: 42, near: 0.1, far: 300 }}
       gl={{
         antialias: !props.liteMode,
         alpha: false,
         powerPreference: "high-performance",
         outputColorSpace: THREE.SRGBColorSpace,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.04,
+        toneMappingExposure: 1.06,
       }}
-      aria-label="Simulador 3D interativo do Cosmos: Sistema Solar com Sol clicável, constelações e navegador espacial"
+      aria-label="Simulador 3D interativo do Cosmos: Sistema Solar, Camadas da Terra, Constelações e Astronauta 3D"
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
@@ -1316,6 +1512,16 @@ export function CosmosExplorerScene(props: CosmosExplorerSceneProps) {
           <SolarSystemExplorerWorld
             selectedBodyId={props.selectedBodyId}
             onSelectBody={props.onSelectBody}
+            orbitAnimating={props.orbitAnimating}
+            cameraZoomFocused={props.cameraZoomFocused}
+            reducedMotion={props.reducedMotion}
+            liteMode={props.liteMode}
+          />
+        )}
+        {props.mode === "camadas" && (
+          <EarthCutawayWorld
+            activeLayerId={props.activeLayerId}
+            onSelectLayer={props.onSelectLayer}
             reducedMotion={props.reducedMotion}
             liteMode={props.liteMode}
           />
@@ -1330,11 +1536,7 @@ export function CosmosExplorerScene(props: CosmosExplorerSceneProps) {
           />
         )}
         {props.mode === "astronauta" && (
-          <AstronautNavigatorWorld
-            selectedBeaconId={props.selectedBeaconId}
-            onSelectBeacon={props.onSelectBeacon}
-            reducedMotion={props.reducedMotion}
-          />
+          <AstronautNavigatorWorld reducedMotion={props.reducedMotion} />
         )}
       </Suspense>
     </Canvas>

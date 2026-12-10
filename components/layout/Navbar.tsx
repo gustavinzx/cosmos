@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Gauge, Info, Menu, Search, X } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import { CosmosLogo } from "@/components/ui/CosmosLogo";
 import { cn } from "@/lib/cn";
 import {
@@ -26,16 +27,17 @@ interface NavItem {
 }
 
 /**
- * Navegação simplificada Design 3.0 (Estágio H1):
- * Exoplanetas, Galáxias, Missões e Mapa Estelar ficam agrupados em Universo.
+ * Cabeçalho global idêntico às 11 telas de referência:
+ * Logo COSMOS à esquerda, 6 rotas centrais com sublinhado luminoso azul no ativo,
+ * e botões circulares utilitários discretos à direita.
  */
 const NAV_ITEMS: readonly NavItem[] = [
   { label: "Início", href: "/" },
-  { label: "Sistema Solar", href: "/explorar" },
-  { label: "Hoje", href: "/hoje" },
+  { label: "Explorar 3D", href: "/explorar" },
+  { label: "Hoje no espaço", href: "/hoje" },
   { label: "Universo", href: "/universo" },
-  { label: "Quiz", href: "/quiz" },
-  { label: "Sobre", href: "/sobre" },
+  { label: "Exoplanetas", href: "/exoplanetas" },
+  { label: "Quiz 3D", href: "/quiz" },
 ];
 
 export interface NavbarProps {
@@ -46,6 +48,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
   const pathname = usePathname();
   const prefersReducedMotion = useReducedMotion();
   const { scrollY } = useScroll();
+  const { liteMode, toggleLiteMode } = useObservatory();
 
   const [hidden, setHidden] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -61,12 +64,12 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
     const delta = latest - previous;
     lastScrollY.current = latest;
 
-    if (drawerOpen || hasFocusInside || latest < 64) {
+    if (drawerOpen || hasFocusInside || latest < 68) {
       setHidden(false);
       return;
     }
 
-    if (delta > 8) {
+    if (delta > 10) {
       setHidden(true);
     } else if (delta < -6) {
       setHidden(false);
@@ -102,14 +105,6 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
 
   function isActiveRoute(href: string): boolean {
     if (href === "/") return pathname === "/";
-    if (href === "/universo") {
-      return (
-        pathname === "/universo" ||
-        pathname.startsWith("/universo/") ||
-        pathname === "/exoplanetas" ||
-        pathname.startsWith("/exoplanetas/")
-      );
-    }
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
@@ -136,19 +131,19 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
             setHasFocusInside(false);
           }
         }}
-        className="fixed inset-x-0 top-0 z-40 border-b border-cosmos-border bg-cosmos-bg/95 backdrop-blur-md"
+        className="fixed inset-x-0 top-0 z-40 border-b border-cosmos-border/70 bg-cosmos-bg/85 backdrop-blur-xl"
       >
-        <div className="mx-auto flex h-16 max-w-content items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-[68px] max-w-content items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="flex items-center rounded-control py-1 text-cosmos-text transition-opacity hover:opacity-90"
+            className="flex items-center rounded-full py-1 text-cosmos-text transition-opacity hover:opacity-90"
             aria-label="Cosmos — Ir para o início"
           >
-            <CosmosLogo size={22} customSrc={customLogoSrc} />
+            <CosmosLogo size={26} customSrc={customLogoSrc} />
           </Link>
 
           <nav aria-label="Navegação principal" className="hidden md:block">
-            <ul className="flex items-center gap-6 lg:gap-8">
+            <ul className="flex items-center gap-5 lg:gap-7">
               {NAV_ITEMS.map((item) => {
                 const active = isActiveRoute(item.href);
                 return (
@@ -157,9 +152,9 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative inline-flex h-16 items-center text-sm font-medium transition-colors duration-150",
+                        "relative inline-flex h-[68px] items-center text-[13px] font-medium transition-colors duration-150",
                         active
-                          ? "text-cosmos-text"
+                          ? "font-semibold text-cosmos-text"
                           : "text-cosmos-text-muted hover:text-cosmos-text"
                       )}
                     >
@@ -168,14 +163,14 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                         (prefersReducedMotion ? (
                           <span
                             aria-hidden="true"
-                            className="absolute inset-x-0 bottom-0 h-0.5 bg-cosmos-accent"
+                            className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-cosmos-accent"
                           />
                         ) : (
                           <motion.span
                             layoutId="cosmos-nav-active-line"
                             aria-hidden="true"
                             transition={COSMOS_LINE_TRANSITION}
-                            className="absolute inset-x-0 bottom-0 h-0.5 bg-cosmos-accent"
+                            className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-cosmos-accent shadow-[0_0_12px_rgba(77,166,255,0.85)]"
                           />
                         ))}
                     </Link>
@@ -184,6 +179,46 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
               })}
             </ul>
           </nav>
+
+          {/* Ações rápidas circulares à direita (como na referência) */}
+          <div className="hidden items-center gap-2 md:flex">
+            <Link
+              href="/exoplanetas"
+              aria-label="Pesquisar exoplanetas e catálogos"
+              title="Pesquisar exoplanetas"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-cosmos-border/80 bg-cosmos-surface/75 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={toggleLiteMode}
+              aria-pressed={liteMode}
+              aria-label={`Modo leve 3D: ${liteMode ? "ativado" : "desativado"}`}
+              title={`Modo leve: ${liteMode ? "ON" : "OFF"}`}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors",
+                liteMode
+                  ? "border-cosmos-accent bg-cosmos-cta/25 text-cosmos-accent"
+                  : "border-cosmos-border/80 bg-cosmos-surface/75 text-cosmos-text-muted hover:border-cosmos-accent/50 hover:text-cosmos-text"
+              )}
+            >
+              <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <Link
+              href="/sobre"
+              aria-label="Sobre o projeto Cosmos"
+              title="Sobre o Cosmos"
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors",
+                pathname === "/sobre"
+                  ? "border-cosmos-accent bg-cosmos-cta/25 text-cosmos-accent"
+                  : "border-cosmos-border/80 bg-cosmos-surface/75 text-cosmos-text-muted hover:border-cosmos-accent/50 hover:text-cosmos-text"
+              )}
+            >
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
 
           <button
             ref={menuButtonRef}
@@ -196,7 +231,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 ? "Fechar menu de navegação"
                 : "Abrir menu de navegação"
             }
-            className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-cosmos-border bg-cosmos-surface text-cosmos-text transition-colors hover:border-cosmos-border-strong md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface text-cosmos-text transition-colors hover:border-cosmos-border-strong md:hidden"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -233,7 +268,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                   onClick={() => setDrawerOpen(false)}
                   className="text-cosmos-text"
                 >
-                  <CosmosLogo size={20} customSrc={customLogoSrc} />
+                  <CosmosLogo size={22} customSrc={customLogoSrc} />
                 </Link>
 
                 <button
@@ -241,15 +276,18 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Fechar menu de navegação"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-cosmos-border bg-cosmos-bg text-cosmos-text transition-colors hover:border-cosmos-border-strong"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-bg text-cosmos-text transition-colors hover:border-cosmos-border-strong"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
               <nav aria-label="Navegação mobile" className="mt-6 flex-1">
-                <ul className="flex flex-col gap-1">
-                  {NAV_ITEMS.map((item) => {
+                <ul className="flex flex-col gap-1.5">
+                  {[
+                    ...NAV_ITEMS,
+                    { label: "Sobre o Cosmos", href: "/sobre" },
+                  ].map((item) => {
                     const active = isActiveRoute(item.href);
                     return (
                       <li key={item.href}>
@@ -260,11 +298,15 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                           className={cn(
                             "flex items-center justify-between rounded-control px-3.5 py-3 text-sm font-medium transition-colors",
                             active
-                              ? "border border-cosmos-accent/40 bg-cosmos-elevated text-cosmos-accent"
+                              ? "border border-cosmos-accent/45 bg-cosmos-cta/20 text-cosmos-text"
                               : "text-cosmos-text-muted hover:bg-cosmos-elevated hover:text-cosmos-text"
                           )}
                         >
                           <span>{item.label}</span>
+                          <ArrowUpRight
+                            className="h-3.5 w-3.5 opacity-60"
+                            aria-hidden="true"
+                          />
                         </Link>
                       </li>
                     );
@@ -272,8 +314,8 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 </ul>
               </nav>
 
-              <p className="border-t border-cosmos-border pt-4 font-mono text-xs leading-relaxed text-cosmos-text-muted">
-                Observatório espacial interativo com dados abertos da NASA.
+              <p className="border-t border-cosmos-border pt-4 text-xs leading-relaxed text-cosmos-text-muted">
+                Explore. Aprenda. Descubra. Dados científicos abertos da NASA.
               </p>
             </motion.div>
           </div>

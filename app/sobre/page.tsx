@@ -1,12 +1,12 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, ButtonLink, Container, DataTable } from "@/components/ui";
+import { Badge, Container, DataTable } from "@/components/ui";
 import { JPL_EPHEMERIS_SOURCE } from "@/lib/solar/ephemeris";
 import { getUniverseObjectsByType, getUniverseStats } from "@/lib/universe";
 
 export const metadata: Metadata = {
-  title: "Sobre o Cosmos — Fontes, licenças e metodologia",
+  title: "Sobre o Cosmos — Conheça nosso projeto",
   description:
     "Conheça a proposta educativa do Cosmos, todas as fontes de dados científicas utilizadas (NASA, JPL, ESA, NOAA), créditos de texturas e modelos 3D.",
 };
@@ -71,48 +71,92 @@ export default function SobrePage() {
   const missions = getUniverseObjectsByType("mission");
 
   return (
-    <div className="flex flex-1 flex-col pb-20">
-      <Container as="section" className="space-y-12 py-10 sm:py-14">
-        <header className="max-w-reading space-y-5">
-          <p className="font-mono text-xs text-cosmos-text-muted">
-            Observatório educacional independente · {stats.totalObjects} objetos
-            · {stats.totalFacts} fatos com fonte HTTPS
-          </p>
-          <h1 className="font-display text-3xl font-semibold text-cosmos-text sm:text-5xl">
-            Sobre o Cosmos
-          </h1>
-          <p className="text-base leading-relaxed text-cosmos-text-muted">
-            O Cosmos é uma plataforma educativa independente em português do
-            Brasil dedicada a tornar dados públicos de astronomia legíveis,
-            verificáveis e exploráveis em 3D. Cada número, fato, imagem e modelo
-            tridimensional expõe sua fonte oficial e seus limites científicos —
-            sem especulação e sem endosso institucional.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <ButtonLink href="/explorar" variant="primary" size="md">
-              Explorar Sistema Solar
-            </ButtonLink>
-            <a
-              href="#sobre-fontes"
-              className="inline-flex h-10 items-center justify-center rounded-control border border-cosmos-border bg-cosmos-surface px-5 text-sm font-medium text-cosmos-text transition-colors hover:border-cosmos-border-strong hover:bg-cosmos-elevated"
-            >
-              Ver fontes e APIs
-            </a>
-          </div>
-        </header>
+    <div className="relative flex flex-1 flex-col overflow-hidden pb-20">
+      {/* Hero dividido idêntico à Tela 10 da referência (texto + 3 checks + planeta gigante à direita) */}
+      <section className="relative overflow-hidden py-14 sm:py-20">
+        {/* Esfera planetária iluminada gigante à direita */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 -right-36 z-0 hidden h-[520px] w-[520px] -translate-y-1/2 overflow-hidden rounded-full border border-cosmos-accent/30 shadow-[0_0_110px_rgba(45,135,255,0.32)] md:block lg:-right-24 lg:h-[620px] lg:w-[620px]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/textures/mercury.jpg"
+            alt=""
+            className="h-full w-full scale-150 object-cover brightness-110 contrast-125 hue-rotate-190 saturate-150"
+          />
+          <div className="absolute inset-0 rounded-full bg-gradient-to-br from-cosmos-accent/25 via-transparent to-cosmos-bg/90" />
+          <div className="absolute inset-0 rounded-full ring-2 ring-cosmos-accent/35 ring-inset" />
+        </div>
 
-        {/* Princípios editoriais */}
+        <Container className="relative z-10">
+          <div className="max-w-xl space-y-6">
+            <div>
+              <h1 className="font-display text-4xl font-extrabold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
+                Sobre o Cosmos
+              </h1>
+              <p className="mt-2 text-base font-medium text-cosmos-text-muted sm:text-lg">
+                Conheça nosso projeto
+              </p>
+            </div>
+
+            <p className="text-base leading-relaxed text-cosmos-text-muted">
+              O Cosmos é uma plataforma educacional que combina ciência,
+              tecnologia e interatividade para levar você ainda mais longe — com{" "}
+              {stats.totalObjects} objetos catalogados e {stats.totalFacts}{" "}
+              fatos verificados em fontes oficiais.
+            </p>
+
+            <ul className="space-y-3.5 pt-1">
+              {[
+                "Dados da NASA e fontes confiáveis",
+                "Experiência 3D imersiva",
+                "Aprendizado interativo",
+              ].map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-3 text-sm font-medium text-cosmos-text sm:text-base"
+                >
+                  <CheckCircle2
+                    className="h-5 w-5 shrink-0 text-cosmos-accent"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-3.5 pt-3">
+              <a
+                href="#fontes"
+                className="cosmos-btn-glow inline-flex h-11 items-center justify-center gap-2 rounded-full border border-cosmos-accent/40 px-6 text-sm font-semibold text-cosmos-text transition-all"
+              >
+                <span>Saiba mais</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+
+              <Link
+                href="/explorar"
+                className="inline-flex h-11 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface/80 px-6 text-sm font-medium text-cosmos-text backdrop-blur-md transition-colors hover:border-cosmos-accent/50 hover:bg-cosmos-elevated"
+              >
+                Abrir Explorar 3D
+              </Link>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <Container as="div" className="space-y-10 pt-4">
+        {/* Princípios científicos */}
         <section
           aria-labelledby="sobre-principios"
-          className="space-y-6 rounded-panel border border-cosmos-border bg-cosmos-surface p-6 sm:p-8"
+          className="cosmos-glass space-y-6 rounded-panel p-6 sm:p-8"
         >
           <div className="space-y-1">
-            <p className="font-mono text-xs text-cosmos-text-muted">
-              Metodologia
-            </p>
+            <p className="font-mono text-xs text-cosmos-accent">Metodologia</p>
             <h2
               id="sobre-principios"
-              className="font-display text-xl font-semibold text-cosmos-text sm:text-2xl"
+              className="font-display text-xl font-bold text-cosmos-text sm:text-2xl"
             >
               Princípios científicos e educativos
             </h2>
@@ -120,7 +164,7 @@ export default function SobrePage() {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div className="space-y-2 border-l-2 border-cosmos-accent pl-4">
-              <h3 className="font-sans text-sm font-semibold text-cosmos-text">
+              <h3 className="font-display text-sm font-bold text-cosmos-text">
                 Fontes verificadas
               </h3>
               <p className="text-sm leading-relaxed text-cosmos-text-muted">
@@ -130,18 +174,17 @@ export default function SobrePage() {
               </p>
             </div>
             <div className="space-y-2 border-l-2 border-cosmos-border-strong pl-4">
-              <h3 className="font-sans text-sm font-semibold text-cosmos-text">
+              <h3 className="font-display text-sm font-bold text-cosmos-text">
                 Honestidade visual
               </h3>
               <p className="text-sm leading-relaxed text-cosmos-text-muted">
                 Esferas procedurais de exoplanetas e conceitos artísticos da
                 NASA são sempre rotulados como representações ilustrativas —
-                nunca como fotografias reais. O critério de habitabilidade do
-                quiz é explicitamente didático.
+                nunca como fotografias reais.
               </p>
             </div>
             <div className="space-y-2 border-l-2 border-cosmos-border-strong pl-4">
-              <h3 className="font-sans text-sm font-semibold text-cosmos-text">
+              <h3 className="font-display text-sm font-bold text-cosmos-text">
                 Integridade técnica
               </h3>
               <p className="text-sm leading-relaxed text-cosmos-text-muted">
@@ -155,22 +198,23 @@ export default function SobrePage() {
 
         {/* APIs e fontes de dados */}
         <section
+          id="fontes"
           aria-labelledby="sobre-fontes"
-          className="space-y-5 rounded-panel border border-cosmos-border bg-cosmos-surface p-6 sm:p-8"
+          className="cosmos-glass space-y-5 rounded-panel p-6 sm:p-8"
         >
           <div className="space-y-1">
-            <p className="font-mono text-xs text-cosmos-text-muted">
+            <p className="font-mono text-xs text-cosmos-accent">
               Transparência de dados
             </p>
             <h2
               id="sobre-fontes"
-              className="font-display text-xl font-semibold text-cosmos-text sm:text-2xl"
+              className="font-display text-xl font-bold text-cosmos-text sm:text-2xl"
             >
               Fontes de dados e APIs públicas
             </h2>
           </div>
 
-          <div className="divide-y divide-cosmos-border border-t border-cosmos-border">
+          <div className="divide-y divide-cosmos-border/70 border-t border-cosmos-border/70">
             {DATA_APIS.map((api) => (
               <div
                 key={api.code}
@@ -178,7 +222,7 @@ export default function SobrePage() {
               >
                 <div className="space-y-1.5 md:col-span-3">
                   <div className="flex items-center gap-2">
-                    <Badge variant="neutral">{api.code}</Badge>
+                    <Badge variant="accent">{api.code}</Badge>
                     <Badge variant="success">API pública</Badge>
                   </div>
                   <p className="text-sm font-semibold text-cosmos-text">
@@ -208,28 +252,27 @@ export default function SobrePage() {
         {/* Texturas planetárias & Modelos 3D */}
         <section
           aria-labelledby="sobre-creditos-3d"
-          className="space-y-6 rounded-panel border border-cosmos-border bg-cosmos-surface p-6 sm:p-8"
+          className="cosmos-glass space-y-6 rounded-panel p-6 sm:p-8"
         >
           <div className="space-y-1">
-            <p className="font-mono text-xs text-cosmos-text-muted">
+            <p className="font-mono text-xs text-cosmos-accent">
               Atribuições e licenças
             </p>
             <h2
               id="sobre-creditos-3d"
-              className="font-display text-xl font-semibold text-cosmos-text sm:text-2xl"
+              className="font-display text-xl font-bold text-cosmos-text sm:text-2xl"
             >
               Créditos de texturas e modelos 3D
             </h2>
           </div>
 
-          <div className="space-y-2 rounded-control border border-cosmos-border bg-cosmos-bg p-5">
+          <div className="space-y-2 rounded-control border border-cosmos-border bg-cosmos-bg/80 p-5">
             <h3 className="text-sm font-semibold text-cosmos-text">
               Texturas planetárias do Sistema Solar e do Orrery
             </h3>
             <p className="text-sm leading-relaxed text-cosmos-text-muted">
               Mapas de superfície do Sol, Mercúrio, Vênus, Terra, nuvens
-              terrestres, Marte, Júpiter, Saturno (incluindo alfa dos anéis),
-              Urano e Netuno fornecidos por{" "}
+              terrestres, Marte, Júpiter, Saturno, Urano e Netuno fornecidos por{" "}
               <a
                 href="https://www.solarsystemscope.com/textures/"
                 target="_blank"
@@ -245,139 +288,108 @@ export default function SobrePage() {
                 rel="noopener noreferrer"
                 className="text-cosmos-accent underline-offset-4 hover:underline"
               >
-                Creative Commons Attribution 4.0 International (CC BY 4.0)
+                CC BY 4.0
               </a>
-              , baseados em levantamentos de elevação e imagem da NASA.
+              .
             </p>
           </div>
 
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-cosmos-text">
-              Modelos 3D (GLB sob demanda — NASA Science 3D Resources)
-            </h3>
-            <DataTable className="bg-cosmos-bg">
-              <table className="w-full min-w-[600px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-cosmos-border font-mono text-xs text-cosmos-text-muted">
-                    <th className="px-4 py-3 font-normal">Modelo</th>
-                    <th className="px-4 py-3 font-normal">Crédito oficial</th>
-                    <th className="px-4 py-3 font-normal">Tamanho</th>
-                    <th className="px-4 py-3 font-normal">Página oficial</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-cosmos-border font-mono text-xs">
-                  <tr className="hover:bg-cosmos-surface">
+          <DataTable className="bg-cosmos-bg/80">
+            <table className="w-full min-w-[600px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-cosmos-border font-mono text-xs text-cosmos-text-muted">
+                  <th className="px-4 py-3 font-normal">Modelo</th>
+                  <th className="px-4 py-3 font-normal">Crédito oficial</th>
+                  <th className="px-4 py-3 font-normal">Tamanho</th>
+                  <th className="px-4 py-3 font-normal">Página oficial</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-cosmos-border/70 font-mono text-xs">
+                <tr className="hover:bg-cosmos-surface">
+                  <td className="px-4 py-3 font-sans text-sm text-cosmos-text">
+                    Astronauta (EVA)
+                  </td>
+                  <td className="px-4 py-3 text-cosmos-text-muted">
+                    DigitalSpace Corporation / NASA Science 3D Resources
+                  </td>
+                  <td className="px-4 py-3 text-cosmos-text-muted">745 KB</td>
+                  <td className="px-4 py-3">
+                    <a
+                      href="https://science.nasa.gov/3d-resources/astronaut/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-cosmos-accent underline-offset-4 hover:underline"
+                    >
+                      NASA 3D Resources ↗
+                    </a>
+                  </td>
+                </tr>
+                <tr className="hover:bg-cosmos-surface">
+                  <td className="px-4 py-3 font-sans text-sm text-cosmos-text">
+                    Saturn V (Veículo Lançador)
+                  </td>
+                  <td className="px-4 py-3 text-cosmos-text-muted">
+                    NASA/Michael D. Carbajal
+                  </td>
+                  <td className="px-4 py-3 text-cosmos-text-muted">905 KB</td>
+                  <td className="px-4 py-3">
+                    <a
+                      href="https://science.nasa.gov/3d-resources/saturn-v/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-cosmos-accent underline-offset-4 hover:underline"
+                    >
+                      NASA 3D Resources ↗
+                    </a>
+                  </td>
+                </tr>
+                <tr className="hover:bg-cosmos-surface">
+                  <td className="px-4 py-3 font-sans text-sm text-cosmos-text">
+                    Estação Espacial Internacional (ISS)
+                  </td>
+                  <td className="px-4 py-3 text-cosmos-text-muted">
+                    NASA/Michael D. Carbajal
+                  </td>
+                  <td className="px-4 py-3 text-cosmos-text-muted">466 KB</td>
+                  <td className="px-4 py-3">
+                    <a
+                      href="https://science.nasa.gov/3d-resources/international-space-station-iss-b/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-cosmos-accent underline-offset-4 hover:underline"
+                    >
+                      NASA 3D Resources ↗
+                    </a>
+                  </td>
+                </tr>
+                {missions.map((mission) => (
+                  <tr key={mission.id} className="hover:bg-cosmos-surface">
                     <td className="px-4 py-3 font-sans text-sm text-cosmos-text">
-                      Astronauta (EVA)
+                      {mission.namePt}
                     </td>
                     <td className="px-4 py-3 text-cosmos-text-muted">
-                      DigitalSpace Corporation / NASA Science 3D Resources
-                    </td>
-                    <td className="px-4 py-3 text-cosmos-text-muted">745 KB</td>
-                    <td className="px-4 py-3">
-                      <a
-                        href="https://science.nasa.gov/3d-resources/astronaut/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-cosmos-accent underline-offset-4 hover:underline"
-                      >
-                        NASA 3D Resources ↗
-                      </a>
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-cosmos-surface">
-                    <td className="px-4 py-3 font-sans text-sm text-cosmos-text">
-                      Saturn V (Veículo Lançador)
+                      {mission.missionMeta?.modelCredit}
                     </td>
                     <td className="px-4 py-3 text-cosmos-text-muted">
-                      NASA/Michael D. Carbajal
+                      {mission.missionMeta?.modelSizeKb} KB
                     </td>
-                    <td className="px-4 py-3 text-cosmos-text-muted">905 KB</td>
                     <td className="px-4 py-3">
-                      <a
-                        href="https://science.nasa.gov/3d-resources/saturn-v/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-cosmos-accent underline-offset-4 hover:underline"
-                      >
-                        NASA 3D Resources ↗
-                      </a>
+                      {mission.missionMeta ? (
+                        <a
+                          href={mission.missionMeta.modelPageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-cosmos-accent underline-offset-4 hover:underline"
+                        >
+                          NASA 3D Resources ↗
+                        </a>
+                      ) : null}
                     </td>
                   </tr>
-                  <tr className="hover:bg-cosmos-surface">
-                    <td className="px-4 py-3 font-sans text-sm text-cosmos-text">
-                      Estação Espacial Internacional (ISS)
-                    </td>
-                    <td className="px-4 py-3 text-cosmos-text-muted">
-                      NASA/Michael D. Carbajal
-                    </td>
-                    <td className="px-4 py-3 text-cosmos-text-muted">466 KB</td>
-                    <td className="px-4 py-3">
-                      <a
-                        href="https://science.nasa.gov/3d-resources/international-space-station-iss-b/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-cosmos-accent underline-offset-4 hover:underline"
-                      >
-                        NASA 3D Resources ↗
-                      </a>
-                    </td>
-                  </tr>
-                  {missions.map((mission) => (
-                    <tr key={mission.id} className="hover:bg-cosmos-surface">
-                      <td className="px-4 py-3 font-sans text-sm text-cosmos-text">
-                        {mission.namePt}
-                      </td>
-                      <td className="px-4 py-3 text-cosmos-text-muted">
-                        {mission.missionMeta?.modelCredit}
-                      </td>
-                      <td className="px-4 py-3 text-cosmos-text-muted">
-                        {mission.missionMeta?.modelSizeKb} KB
-                      </td>
-                      <td className="px-4 py-3">
-                        {mission.missionMeta ? (
-                          <a
-                            href={mission.missionMeta.modelPageUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-cosmos-accent underline-offset-4 hover:underline"
-                          >
-                            NASA 3D Resources ↗
-                          </a>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </DataTable>
-          </div>
-        </section>
-
-        {/* Aviso legal / não afiliação */}
-        <section className="rounded-panel border border-cosmos-border bg-cosmos-surface p-6 text-sm leading-relaxed text-cosmos-text-muted">
-          <p>
-            <strong className="font-semibold text-cosmos-text">
-              Aviso de independência:
-            </strong>{" "}
-            O Cosmos é um projeto educacional independente e não possui
-            afiliação, patrocínio ou endosso da NASA, ESA, JPL/Caltech ou NOAA.
-            Voltar para{" "}
-            <Link
-              href="/"
-              className="text-cosmos-accent underline-offset-4 hover:underline"
-            >
-              a página inicial
-            </Link>{" "}
-            ou explorar o{" "}
-            <Link
-              href="/universo"
-              className="text-cosmos-accent underline-offset-4 hover:underline"
-            >
-              catálogo do universo
-            </Link>
-            .
-          </p>
+                ))}
+              </tbody>
+            </table>
+          </DataTable>
         </section>
       </Container>
     </div>

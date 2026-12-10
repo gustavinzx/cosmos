@@ -156,7 +156,7 @@ function HeroEarthGlobe({
       </mesh>
 
       {!liteMode && (
-        <mesh material={atmoMat} scale={1.075}>
+        <mesh material={atmoMat} scale={1.105}>
           <sphereGeometry args={[1, 72, 72]} />
         </mesh>
       )}
@@ -316,9 +316,9 @@ function ResponsivePlanetStage(
   const { viewport } = useThree();
   const isNarrow = viewport.width < 5.2;
 
-  const posX = isNarrow ? 0.45 : viewport.width * 0.21;
-  const posY = isNarrow ? 0.42 : 0.04;
-  const globeScale = isNarrow ? 1.18 : Math.min(1.56, viewport.width * 0.215);
+  const posX = isNarrow ? 0.38 : viewport.width * 0.225;
+  const posY = isNarrow ? 0.35 : 0.06;
+  const globeScale = isNarrow ? 1.24 : Math.min(1.9, viewport.width * 0.255);
 
   return (
     <>

@@ -1,70 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Container } from "@/components/ui";
+import { Container } from "@/components/ui";
 import { ScaleNavigation } from "@/components/universe/ScaleNavigation";
 import { UniverseIndex } from "@/components/universe/UniverseIndex";
+import { UniverseShowcaseTabs } from "@/components/universe/UniverseShowcaseTabs";
 import { getAllUniverseObjects, getUniverseStats } from "@/lib/universe";
 
 export const metadata: Metadata = {
-  title: "Universo — Base de conhecimento, exoplanetas, galáxias e missões",
+  title: "Universo e Enciclopédia Espacial",
   description:
-    "Índice do Sistema Solar, catálogo de exoplanetas confirmados, mapa estelar 3D, galáxias, Orrery com data real e missões espaciais da NASA.",
+    "Aprenda sobre o cosmos em detalhes: Galáxias, Sistema Solar, Estrelas, Missões 3D e Orrery em data real com fontes científicas verificadas.",
 };
-
-const UNIVERSE_MODULES = [
-  {
-    href: "/exoplanetas",
-    tag: "Conceito artístico",
-    title: "Exoplanetas confirmados",
-    description:
-      "Mais de cinco mil mundos fora do Sistema Solar com filtros científicos e esferas 3D procedurais.",
-    image: "https://images-assets.nasa.gov/image/PIA21422/PIA21422~medium.jpg",
-    alt: "Conceito artístico oficial do sistema TRAPPIST-1 (NASA/JPL-Caltech)",
-    credit: "NASA / JPL-Caltech",
-  },
-  {
-    href: "/universo/galaxias",
-    tag: "0,16 a 65 M al",
-    title: "Galáxias e Grupo Local",
-    description:
-      "Via Láctea, Andrômeda, M51 e mais 9 galáxias com imagens reais NASA/Hubble e diagrama de distâncias.",
-    image:
-      "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002039/GSFC_20171208_Archive_e002039~medium.jpg",
-    alt: "Região de formação estelar capturada pelo Telescópio Espacial Hubble (NASA/ESA)",
-    credit: "NASA / ESA Hubble",
-  },
-  {
-    href: "/universo/orrery",
-    tag: "NASA / JPL",
-    title: "Orrery em data real",
-    description:
-      "Posições planetárias de 1800 a 2050, modo distâncias e tamanhos reais e régua de tempo-luz.",
-    image: "https://images-assets.nasa.gov/image/PIA19824/PIA19824~medium.jpg",
-    alt: "Conceito planetário iluminado por sua estrela hospedeira (NASA/JPL)",
-    credit: "NASA / JPL",
-  },
-  {
-    href: "/universo/missoes",
-    tag: "7 modelos GLB",
-    title: "Missões espaciais em 3D",
-    description:
-      "Naves e observatórios oficiais da NASA carregados sob demanda com fichas científicas verificadas.",
-    image:
-      "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/3d/resources/model/parker-solar-probe/Parker%20Solar%20Probe.png?w=1024&h=576&fit=clip",
-    alt: "Modelo 3D da Parker Solar Probe (NASA)",
-    credit: "NASA 3D Resources",
-  },
-  {
-    href: "/universo/vizinhanca",
-    tag: "10 a 2 000 al",
-    title: "Vizinhança estelar 3D",
-    description:
-      "Estrelas hospedeiras de exoplanetas em coordenadas ICRS reais com anéis de distância.",
-    image: "https://images-assets.nasa.gov/image/PIA19341/PIA19341~medium.jpg",
-    alt: "Campo estelar profundo registrado pela NASA",
-    credit: "NASA / JPL",
-  },
-] as const;
 
 export default function UniversePage() {
   const allObjects = getAllUniverseObjects();
@@ -83,88 +29,42 @@ export default function UniversePage() {
 
   return (
     <div className="flex flex-1 flex-col pb-20">
-      <Container as="section" className="space-y-10 py-10 sm:py-14">
-        <header className="max-w-reading space-y-3">
-          <p className="font-mono text-xs text-cosmos-text-muted">
-            {stats.totalObjects} objetos catalogados · {stats.totalFacts} fatos
-            com fonte oficial
-          </p>
-          <h1 className="font-display text-3xl leading-[1.08] font-semibold text-cosmos-text sm:text-5xl">
-            Universo
+      <Container as="section" className="space-y-8 py-8 sm:py-12">
+        {/* Cabeçalho idêntico à Tela 7 da referência */}
+        <header className="max-w-reading space-y-2">
+          <h1 className="font-display text-3xl leading-[1.1] font-extrabold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
+            Universo e<span className="block">Enciclopédia Espacial</span>
           </h1>
-          <p className="text-base leading-relaxed text-cosmos-text-muted">
-            Navegue pelas escalas cósmicas: do Sistema Solar aos exoplanetas
-            confirmados, estrelas vizinhas, galáxias e missões espaciais.
+          <p className="text-sm text-cosmos-text-muted sm:text-base">
+            Aprenda sobre o cosmos em detalhes ({stats.totalObjects} objetos e{" "}
+            {stats.totalFacts} fatos verificados)
           </p>
         </header>
 
-        <ScaleNavigation current="sistema-solar" />
+        {/* Vitrine interativa com abas e card dividido igual à Tela 7 */}
+        <UniverseShowcaseTabs />
 
-        {/* Vitrine de áreas dentro de Universo */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-6">
-          {UNIVERSE_MODULES.map((mod, idx) => (
-            <Link
-              key={mod.href}
-              href={mod.href}
-              className={`group flex flex-col overflow-hidden rounded-panel border border-cosmos-border bg-cosmos-surface transition-colors hover:border-cosmos-border-strong hover:bg-cosmos-elevated ${
-                idx < 2 ? "lg:col-span-3" : "lg:col-span-2"
-              }`}
-            >
-              <div
-                className={`cosmos-image-veil w-full ${
-                  idx < 2 ? "aspect-[16/9]" : "aspect-[4/3]"
-                }`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={mod.image}
-                  alt={mod.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute top-3 left-3 z-10">
-                  <Badge variant="neutral" className="bg-cosmos-bg/90">
-                    {mod.tag}
-                  </Badge>
-                </span>
-                <span className="absolute right-3 bottom-2 z-10 font-mono text-[10px] text-cosmos-text/85">
-                  {mod.credit}
-                </span>
-              </div>
-
-              <div className="flex flex-1 flex-col justify-between p-5">
-                <div>
-                  <h2 className="font-sans text-lg font-semibold text-cosmos-text transition-colors group-hover:text-cosmos-accent">
-                    {mod.title}
-                  </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-cosmos-text-muted">
-                    {mod.description}
-                  </p>
-                </div>
-                <span className="mt-4 inline-flex items-center font-mono text-xs text-cosmos-accent">
-                  Abrir →
-                </span>
-              </div>
-            </Link>
-          ))}
+        {/* Navegação por escalas cósmicas */}
+        <div className="pt-2">
+          <ScaleNavigation current="sistema-solar" />
         </div>
 
-        {/* Catálogo do Sistema Solar */}
-        <div className="rounded-panel border border-cosmos-border bg-cosmos-surface p-6 sm:p-8">
-          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-cosmos-border pb-4">
+        {/* Catálogo completo de fichas científicas do Sistema Solar */}
+        <div className="cosmos-glass rounded-panel p-6 sm:p-8">
+          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-cosmos-border/70 pb-4">
             <div>
-              <p className="font-mono text-xs text-cosmos-text-muted">
-                Índice científico verificado
+              <p className="font-mono text-xs text-cosmos-accent">
+                Fichas científicas verificadas · NASA / JPL / ESA
               </p>
-              <h2 className="mt-1 font-display text-xl font-semibold text-cosmos-text sm:text-2xl">
-                Corpos do Sistema Solar ({solarObjects.length})
+              <h2 className="mt-1 font-display text-xl font-bold text-cosmos-text sm:text-2xl">
+                Catálogo do Sistema Solar ({solarObjects.length})
               </h2>
             </div>
             <Link
               href="/explorar"
-              className="font-mono text-xs text-cosmos-accent underline-offset-4 hover:underline"
+              className="text-xs font-medium text-cosmos-accent hover:underline"
             >
-              Ver em 3D no Sistema Solar →
+              Explorar em 3D →
             </Link>
           </div>
           <UniverseIndex objects={solarObjects} parentNames={parentNames} />

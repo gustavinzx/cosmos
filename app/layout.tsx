@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, JetBrains_Mono, Unbounded } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { Navbar } from "@/components/layout/Navbar";
@@ -7,18 +7,17 @@ import { Starfield } from "@/components/layout/Starfield";
 import { ObservationReticle } from "@/components/signature/ObservationReticle";
 import { ObservatoryProvider } from "@/components/signature/ObservatoryProvider";
 import { TravelProvider } from "@/components/travel/TravelProvider";
-import { resolveCustomLogoSrc } from "@/lib/brand";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
 import "./globals.css";
 
-const unboundedDisplay = Unbounded({
+const plusJakartaDisplay = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-display",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const interSans = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
@@ -37,25 +36,26 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
   ),
   title: {
-    default: "Cosmos — Observatório Espacial Interativo em 3D",
+    default: "Cosmos — Explore o Universo em 3D",
     template: "%s | Cosmos",
   },
   description:
-    "Explore o Sistema Solar em 3D, o clima espacial do dia, exoplanetas confirmados, galáxias, missões da NASA e quizzes científicos com dados abertos.",
+    "Explore o Sistema Solar em 3D, camadas da Terra, constelações, o espaço hoje, exoplanetas confirmados e o Quiz Espacial 3D com dados abertos da NASA.",
   applicationName: "Cosmos",
   keywords: [
     "astronomia",
     "NASA",
     "exoplanetas",
     "sistema solar 3D",
+    "camadas da Terra",
     "constelações",
     "espaço",
     "educação",
   ],
   openGraph: {
-    title: "Cosmos — Observatório Espacial Interativo em 3D",
+    title: "Cosmos — Explore o Universo em 3D",
     description:
-      "Sistema Solar em 3D, clima espacial, exoplanetas, galáxias e quizzes científicos com dados abertos da NASA.",
+      "Sistema Solar em 3D, camadas da Terra, constelações, exoplanetas e Quiz Espacial 3D com dados da NASA.",
     locale: "pt_BR",
     type: "website",
     siteName: "Cosmos",
@@ -76,17 +76,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const customLogoSrc = resolveCustomLogoSrc();
-
   return (
     <html
       lang="pt-BR"
-      className={`dark ${unboundedDisplay.variable} ${dmSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`dark ${plusJakartaDisplay.variable} ${interSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cosmos-bg font-sans text-cosmos-text">
         <a
           href="#conteudo-principal"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-control focus:bg-cosmos-accent focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-cosmos-ink"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-full focus:bg-cosmos-cta focus:px-4 focus:py-2 focus:font-sans focus:text-xs focus:font-semibold focus:text-cosmos-text"
         >
           Pular para o conteúdo principal
         </a>
@@ -96,14 +94,14 @@ export default function RootLayout({
         <MotionProvider>
           <ObservatoryProvider>
             <TravelProvider>
-              <Navbar customLogoSrc={customLogoSrc} />
+              <Navbar />
               <main
                 id="conteudo-principal"
-                className="relative z-10 flex flex-1 flex-col pt-16"
+                className="relative z-10 flex flex-1 flex-col pt-[68px]"
               >
                 {children}
               </main>
-              <Footer customLogoSrc={customLogoSrc} />
+              <Footer />
               <ObservationReticle />
             </TravelProvider>
           </ObservatoryProvider>

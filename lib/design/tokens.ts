@@ -1,64 +1,66 @@
 /**
- * Cosmos — Fonte Única da Verdade de Design Tokens (v3 — Direção "Embarque").
+ * Cosmos — Fonte Única da Verdade de Design Tokens (Observatório Espacial Deep Navy).
  *
- * Espelha integralmente o documento `DESIGN.md` v3:
- * - Paleta com contraste WCAG 2.1 AA/AAA validado (ver `lib/design/tokens.test.ts`);
- * - Tipografia, raios, escala de espaçamento 4/8 px, larguras máximas, `z-index` e movimento;
- * - Verificado em `app/` e `components/` pelo script `npm run check:tokens`.
+ * Alinhado fielmente à direção visual oficial das 11 telas de referência do Cosmos:
+ * - Fundo azul-noite profundo (#040814), painéis translúcidos safira (#0A1428),
+ *   bordas gelo sutis, botões em pílula azul-elétrico (#1868E3 -> #3898FF) e
+ *   tipografia limpa Plus Jakarta Sans + Inter + JetBrains Mono.
+ * - Contraste WCAG 2.1 AA/AAA validado em `lib/design/tokens.test.ts`.
  */
 
 export const COSMOS_COLORS = {
-  /** Fundo principal ("Noite") */
-  night: "#0B0A1F",
-  /** Painéis, tabelas e barras estruturais */
-  surface: "#13122B",
-  /** Elevação discreta em hover / linha selecionada */
-  elevated: "#1B193B",
-  /** Divisórias e bordas estruturais de 1px */
-  line: "#2A2850",
-  /** Contorno de hover / foco estrutural */
-  lineStrong: "#3E3B70",
-  /** Texto principal */
-  text: "#F4F2FB",
-  /** Texto secundário e legendas */
-  textMuted: "#B5B1CC",
-  /** Acento único da interface ("Ignição") — sempre texto `#0B0A1F` em botão sólido */
-  ignition: "#FF7A4D",
-  /** Estado hover do acento Ignição */
-  ignitionHover: "#FF916B",
-  /** Exclusivo para gráficos e valores de baixa temperatura / distância (nunca em links ou rótulos) */
-  coldData: "#7DD3FC",
+  /** Fundo principal azul-noite espacial */
+  night: "#040814",
+  /** Superfície de painéis e cards safira escuro */
+  surface: "#0A1428",
+  /** Superfície elevada em hover / seleção */
+  elevated: "#10203E",
+  /** Borda sutil azul-gelo de 1px */
+  line: "#1B3159",
+  /** Contorno enfatizado em hover / foco */
+  lineStrong: "#2F5696",
+  /** Texto principal branco-gelo */
+  text: "#F2F7FF",
+  /** Texto secundário azul-ardósia */
+  textMuted: "#94A9C9",
+  /** Acento luminoso azul-celeste para links, indicadores ativos e ícones (AAA sobre night/surface) */
+  ignition: "#4DA6FF",
+  /** Hover luminoso do acento */
+  ignitionHover: "#73BAFF",
+  /** Azul sólido de botões primários com texto branco (contraste >= 4.8:1 AA com #F2F7FF) */
+  ctaBlue: "#1766E0",
+  /** Hover do botão primário */
+  ctaBlueHover: "#2477F5",
+  /** Ciano atmosférico para dados científicos, estrelas e métricas */
+  coldData: "#5CE1E6",
   /** Estado positivo / nominal */
   success: "#4ADE80",
-  /** Estado crítico / erro / PHA */
+  /** Estado crítico / erro / PHA / camadas quentes */
   alert: "#F87171",
-  /** Estado de atenção / intermediário */
-  warning: "#FACC15",
+  /** Âmbar solar / temperatura quente / atenção */
+  warning: "#F5B84B",
 } as const;
 
-/** Gradientes permitidos exclusivamente DENTRO das cenas 3D (nunca na interface HTML). */
 export const COSMOS_SCENE_PALETTE = {
-  duskZenith: "#0B0A1F",
-  duskIndigo: "#121036",
-  duskMagenta: "#5B235D",
-  duskCoral: "#E86B58",
-  terrainDark: "#24193A",
-  terrainLit: "#6E3A53",
-  exhaustCore: "#FFF4D6",
-  exhaustFlame: "#FF7A4D",
+  duskZenith: "#040814",
+  duskIndigo: "#0B1938",
+  duskMagenta: "#254C9B",
+  duskCoral: "#4DA6FF",
+  terrainDark: "#081226",
+  terrainLit: "#1B3B73",
+  exhaustCore: "#F2F7FF",
+  exhaustFlame: "#4DA6FF",
 } as const;
 
 export const COSMOS_TYPOGRAPHY = {
-  /** Conjunto principal (validado via specimen PT-BR no Estágio H1) */
   primary: {
-    display: "Unbounded",
-    sans: "DM Sans",
+    display: "Plus Jakarta Sans",
+    sans: "Inter",
     mono: "JetBrains Mono",
   },
-  /** Conjunto alternativo caso Unbounded apresente problemas de acentuação em PT-BR */
   alternative: {
     display: "Sora",
-    sans: "Inter",
+    sans: "DM Sans",
     mono: "IBM Plex Mono",
   },
   cssVars: {
@@ -70,10 +72,10 @@ export const COSMOS_TYPOGRAPHY = {
     display: {
       min: "2.5rem",
       max: "4.5rem",
-      lineHeight: 1.04,
+      lineHeight: 1.06,
       tracking: "-0.03em",
     },
-    h1: { min: "1.875rem", max: "3rem", lineHeight: 1.1, tracking: "-0.025em" },
+    h1: { min: "2rem", max: "3.25rem", lineHeight: 1.1, tracking: "-0.025em" },
     h2: { min: "1.375rem", max: "2rem", lineHeight: 1.18, tracking: "-0.02em" },
     h3: {
       min: "1.0625rem",
@@ -81,7 +83,7 @@ export const COSMOS_TYPOGRAPHY = {
       lineHeight: 1.3,
       tracking: "-0.01em",
     },
-    lead: { min: "1.0625rem", max: "1.125rem", lineHeight: 1.6, tracking: "0" },
+    lead: { min: "1rem", max: "1.125rem", lineHeight: 1.6, tracking: "0" },
     body: { min: "0.9375rem", max: "1rem", lineHeight: 1.65, tracking: "0" },
     telemetry: {
       min: "1rem",
@@ -100,17 +102,12 @@ export const COSMOS_TYPOGRAPHY = {
 
 export const COSMOS_RADII = {
   none: "0px",
-  /** Etiquetas técnicas estritamente funcionais (ex.: PHA, Conceito artístico) */
-  tag: "4px",
-  /** Botões, inputs, selects e abas */
-  control: "10px",
-  /** Painéis, tabelas emolduradas e modais */
-  panel: "12px",
-  /** Reservado estritamente a elementos geométricos circulares (ex.: avatares/pontos de gráfico) */
+  tag: "9999px",
+  control: "12px",
+  panel: "18px",
   circle: "9999px",
 } as const;
 
-/** Escala estrita de espaçamento 4/8 px (em pixels e rem). */
 export const COSMOS_SPACING = {
   1: "4px",
   2: "8px",
@@ -126,20 +123,18 @@ export const COSMOS_SPACING = {
 
 export const COSMOS_LAYOUT = {
   columns: 12,
-  contentMaxWidth: "1200px",
+  contentMaxWidth: "1240px",
   textMaxWidth: "720px",
   gutterMobile: "16px",
   gutterTablet: "24px",
   gutterDesktop: "32px",
-  navbarHeight: "64px",
+  navbarHeight: "68px",
 } as const;
 
-/** Hierarquia única de `z-index` para eliminar sobreposições entre Starfield, Canvas, `<Html>`, HUD e Navbar. */
 export const COSMOS_Z_INDEX = {
   starfield: 0,
   sceneCanvas: 1,
   content: 10,
-  /** Limite máximo obrigatório para `zIndexRange={[COSMOS_Z_INDEX.sceneHtmlMax, 0]}` em `<Html>` do drei */
   sceneHtmlMax: 15,
   hud: 20,
   panel: 30,
@@ -182,14 +177,13 @@ export const COSMOS_IMAGE_TREATMENT = {
     editorial: "4 / 3",
     portrait: "1 / 1",
   },
-  /** Véu índigo discreto nas sombras para harmonizar acervos heterogêneos (NASA, ESA, Hubble) */
-  shadowVeil: "rgba(11, 10, 31, 0.22)",
+  shadowVeil: "rgba(4, 8, 20, 0.22)",
   artistConceptBadge: "Conceito artístico",
 } as const;
 
 export const COSMOS_DESIGN_TOKENS = {
-  version: "3.0.0",
-  codename: "Embarque",
+  version: "3.1.0",
+  codename: "DeepSpaceObservatory",
   colors: COSMOS_COLORS,
   scenePalette: COSMOS_SCENE_PALETTE,
   typography: COSMOS_TYPOGRAPHY,

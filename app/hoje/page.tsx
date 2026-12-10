@@ -15,9 +15,9 @@ import { getApod, getAsteroids, getSpaceWeather } from "@/lib/nasa/services";
 import type { ApodData, AsteroidsData, SpaceWeatherData } from "@/types/nasa";
 
 export const metadata: Metadata = {
-  title: "Hoje no espaço",
+  title: "Hoje no Espaço — Imagens da NASA, Asteroides e Clima Espacial",
   description:
-    "Painel diário com imagem astronômica do dia (APOD), asteroides próximos nos próximos 7 dias (NeoWs) e clima espacial (DONKI) com dados oficiais da NASA.",
+    "As últimas imagens astronômicas da NASA, aproximações de asteroides próximos (NeoWs) e atividade solar em tempo real (DONKI e NOAA).",
 };
 
 function getFriendlyError(error: unknown, fallback: string): string {
@@ -115,68 +115,56 @@ async function SpaceWeatherServerBlock() {
 
 export default function HojePage() {
   return (
-    <div className="flex flex-1 flex-col pb-16">
-      {/* Cabeçalho de revista científica digital (fiel ao painel 6 da referência) */}
-      <Container as="section" className="pt-8 pb-8 sm:pt-12 sm:pb-10">
-        <div className="flex flex-col justify-between gap-6 border-b border-cosmos-border pb-8 lg:flex-row lg:items-end">
-          <div className="max-w-reading space-y-3">
-            <p className="font-mono text-xs text-cosmos-text-muted">
-              Boletim diário · NASA APOD · NeoWs · DONKI e NOAA
-            </p>
-            <h1 className="font-display text-3xl font-semibold text-cosmos-text sm:text-5xl">
-              Hoje no espaço
+    <div className="flex flex-1 flex-col pb-20">
+      {/* Cabeçalho idêntico à Tela 6 da referência */}
+      <Container as="section" className="pt-8 pb-4 sm:pt-10 sm:pb-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
+              Hoje no Espaço
             </h1>
-            <p className="text-base leading-relaxed text-cosmos-text-muted">
-              As últimas imagens astronômicas, aproximações de asteroides e
-              atividade solar capturadas em tempo real pelas missões e
-              observatórios espaciais.
+            <p className="mt-1.5 text-sm text-cosmos-text-muted sm:text-base">
+              As últimas notícias, registros astronômicos e imagens da NASA
             </p>
           </div>
 
           <nav
-            aria-label="Seções do boletim diário"
-            className="flex flex-wrap items-center gap-2 font-mono text-xs"
+            aria-label="Seções de Hoje no Espaço"
+            className="flex flex-wrap items-center gap-2 text-xs"
           >
             <a
               href="#apod-heading"
-              className="rounded-control border border-cosmos-border bg-cosmos-surface px-3.5 py-2 text-cosmos-text-muted transition-colors hover:border-cosmos-border-strong hover:text-cosmos-accent"
+              className="rounded-full border border-cosmos-accent/45 bg-cosmos-cta/20 px-3.5 py-1.5 font-medium text-cosmos-text"
             >
-              Imagem do dia
+              Destaque do dia
             </a>
             <a
               href="#asteroids-heading"
-              className="rounded-control border border-cosmos-border bg-cosmos-surface px-3.5 py-2 text-cosmos-text-muted transition-colors hover:border-cosmos-border-strong hover:text-cosmos-accent"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
             >
-              Asteroides próximos
+              Asteroides NeoWs
             </a>
             <a
               href="#space-weather-heading"
-              className="rounded-control border border-cosmos-border bg-cosmos-surface px-3.5 py-2 text-cosmos-text-muted transition-colors hover:border-cosmos-border-strong hover:text-cosmos-accent"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
             >
-              Clima espacial
+              Clima Solar
             </a>
           </nav>
         </div>
       </Container>
 
-      {/* Bloco 1 — Imagem do Dia */}
       <Suspense fallback={<ApodSectionSkeleton />}>
         <ApodServerBlock />
       </Suspense>
 
-      {/* Bloco 2 — Asteroides Próximos */}
       <Suspense fallback={<AsteroidsSectionSkeleton />}>
         <AsteroidsServerBlock />
       </Suspense>
 
-      {/* Bloco 3 — Clima Espacial */}
       <Suspense fallback={<SpaceWeatherSectionSkeleton />}>
-        <SpaceWeatherSectionServerWrapper />
+        <SpaceWeatherServerBlock />
       </Suspense>
     </div>
   );
-}
-
-function SpaceWeatherSectionServerWrapper() {
-  return <SpaceWeatherServerBlock />;
 }

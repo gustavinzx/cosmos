@@ -3,22 +3,24 @@
 
 :root {
   color-scheme: dark;
-  --cosmos-night: #0b0a1f;
-  --cosmos-bg: #0b0a1f;
-  --cosmos-surface: #13122b;
-  --cosmos-elevated: #1b193b;
-  --cosmos-line: #2a2850;
-  --cosmos-border: #2a2850;
-  --cosmos-border-strong: #3e3b70;
-  --cosmos-text: #f4f2fb;
-  --cosmos-text-muted: #b5b1cc;
-  --cosmos-ignition: #ff7a4d;
-  --cosmos-ignition-hover: #ff916b;
-  --cosmos-accent: #ff7a4d;
-  --cosmos-cold: #7dd3fc;
+  --cosmos-night: #040814;
+  --cosmos-bg: #040814;
+  --cosmos-surface: #0a1428;
+  --cosmos-elevated: #10203e;
+  --cosmos-line: #1b3159;
+  --cosmos-border: #1b3159;
+  --cosmos-border-strong: #2f5696;
+  --cosmos-text: #f2f7ff;
+  --cosmos-text-muted: #94a9c9;
+  --cosmos-ignition: #4da6ff;
+  --cosmos-ignition-hover: #73baff;
+  --cosmos-accent: #4da6ff;
+  --cosmos-cta: #1766e0;
+  --cosmos-cta-hover: #2477f5;
+  --cosmos-cold: #5ce1e6;
   --cosmos-success: #4ade80;
   --cosmos-alert: #f87171;
-  --cosmos-warning: #facc15;
+  --cosmos-warning: #f5b84b;
 }
 
 html {
@@ -57,6 +59,17 @@ body {
   position: relative;
   min-height: 100dvh;
   background-color: var(--cosmos-night);
+  background-image:
+    radial-gradient(
+      ellipse 80% 55% at 72% 18%,
+      rgba(29, 98, 220, 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 45% at 15% 75%,
+      rgba(18, 52, 122, 0.14),
+      transparent 70%
+    );
   color: var(--cosmos-text);
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 16px;
@@ -67,14 +80,14 @@ body {
 
 h1,
 h2 {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 h3 {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
@@ -87,7 +100,7 @@ select {
 }
 
 ::selection {
-  background-color: rgba(255, 122, 77, 0.28);
+  background-color: rgba(77, 166, 255, 0.28);
   color: var(--cosmos-text);
 }
 
@@ -96,16 +109,46 @@ select {
   outline-offset: 2px;
 }
 
-/* Superfície única de painel Design 3.0 (borda 1px, raio 12px, sem glow ou sombra colorida) */
+/* Painéis translúcidos azul-safira escuro da referência oficial */
 .cosmos-panel,
 .cosmos-glass,
 .cosmos-card-surface {
-  background-color: var(--cosmos-surface);
-  border: 1px solid var(--cosmos-line);
-  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    rgba(13, 27, 54, 0.82) 0%,
+    rgba(8, 17, 36, 0.88) 100%
+  );
+  border: 1px solid rgba(118, 174, 255, 0.16);
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 18px 45px rgba(2, 6, 18, 0.55),
+    inset 0 1px 0 rgba(186, 218, 255, 0.08);
 }
 
-/* Tratamento cromático único para fotografias e conceitos artísticos */
+/* Destaque em degradê azul-periwinkle para palavras-chave de título ("Universo", "Cosmos") */
+.cosmos-text-gradient {
+  background: linear-gradient(92deg, #64b8ff 0%, #8ea4ff 52%, #b095ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Botão primário em pílula azul-elétrico com brilho atmosférico suave */
+.cosmos-btn-glow {
+  background: linear-gradient(90deg, #1d74f5 0%, #3898ff 100%);
+  box-shadow:
+    0 8px 26px rgba(35, 130, 255, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.cosmos-btn-glow:hover {
+  background: linear-gradient(90deg, #2b82ff 0%, #4da6ff 100%);
+  box-shadow:
+    0 10px 32px rgba(48, 145, 255, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
 .cosmos-image-veil {
   position: relative;
   overflow: hidden;
@@ -117,11 +160,13 @@ select {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-color: rgba(11, 10, 31, 0.22);
-  mix-blend-mode: multiply;
+  background: linear-gradient(
+    180deg,
+    rgba(4, 8, 20, 0.05) 0%,
+    rgba(4, 8, 20, 0.52) 100%
+  );
 }
 
-/* Fundo espacial base (quieto — a cor mora nas cenas e fotografias) */
 .cosmos-space-bg {
   position: fixed;
   inset: 0;
@@ -134,10 +179,15 @@ select {
 .cosmos-nebula-veil {
   position: absolute;
   inset: 0;
-  background-color: transparent;
+  background:
+    radial-gradient(
+      circle at 78% 24%,
+      rgba(42, 118, 255, 0.12),
+      transparent 48%
+    ),
+    radial-gradient(circle at 18% 68%, rgba(28, 78, 184, 0.1), transparent 52%);
 }
 
-/* Skeleton de carregamento */
 @keyframes cosmos-shimmer {
   0% {
     background-position: 200% 0;

@@ -60,9 +60,9 @@ export function ScaleNavigation({ current, className }: ScaleNavigationProps) {
                 href={step.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-baseline gap-2 rounded-[8px] px-3.5 py-2 text-xs transition-colors",
+                  "inline-flex items-baseline gap-2 rounded-full px-4 py-2 text-xs transition-all",
                   active
-                    ? "bg-cosmos-accent font-bold text-cosmos-ink"
+                    ? "cosmos-btn-glow font-semibold text-cosmos-text"
                     : "font-medium text-cosmos-text-muted hover:bg-cosmos-elevated hover:text-cosmos-text"
                 )}
               >

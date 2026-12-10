@@ -469,14 +469,14 @@ export function OrreryExplorer({ initialIsoDate }: { initialIsoDate: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href={`/universo/${followedReading.planet.universeSlug}`}
-                className="border border-cosmos-accent bg-cosmos-accent px-3.5 py-2 font-mono text-xs font-medium text-cosmos-ink font-bold transition-colors hover:bg-cosmos-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
+                className="cosmos-btn-glow rounded-full border border-cosmos-accent/50 px-4 py-2 text-xs font-semibold text-cosmos-text transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
               >
                 Abrir ficha completa
               </Link>
               <button
                 type="button"
                 onClick={() => setFollowedPlanetId(null)}
-                className="border border-cosmos-border px-3.5 py-2 font-mono text-xs text-cosmos-text-muted transition-colors hover:border-cosmos-text/40 hover:text-cosmos-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
+                className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-4 py-2 text-xs text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
               >
                 Voltar à visão geral
               </button>

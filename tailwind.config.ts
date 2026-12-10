@@ -30,6 +30,8 @@ const config: Config = {
           accent: COSMOS_COLORS.ignition,
           ignition: COSMOS_COLORS.ignition,
           "accent-hover": COSMOS_COLORS.ignitionHover,
+          cta: COSMOS_COLORS.ctaBlue,
+          "cta-hover": COSMOS_COLORS.ctaBlueHover,
           cold: COSMOS_COLORS.coldData,
           ink: COSMOS_COLORS.night,
           success: COSMOS_COLORS.success,

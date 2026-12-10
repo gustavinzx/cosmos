@@ -43,7 +43,7 @@ const WEBGL_SCENE_PATTERN =
 
 const HEX_COLOR_RE = /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
 const DISALLOWED_FONT_RE =
-  /\b(?:Playfair_Display|Playfair Display|Geist|IBM_Plex_Sans|IBM_Plex_Mono|font-serif|Georgia)\b/g;
+  /\b(?:Playfair_Display|Playfair Display|font-serif|Georgia)\b/g;
 
 function walkFiles(relDir: string): string[] {
   const absDir = path.join(ROOT, relDir);

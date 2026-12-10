@@ -178,13 +178,13 @@ export const EARTH_ATMO_FRAGMENT_SHADER = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPosition);
     vec3 L = normalize(uSunDir);
 
-    // Casca renderizada em BackSide: brilho azul-ciano suave sem borda dura externa
+    // Casca renderizada em BackSide: brilho azul-elétrico atmosférico amplo e cinematográfico
     float viewDot = dot(-N, V);
-    float rim = pow(clamp(0.58 - viewDot, 0.0, 1.0), 3.4);
-    float sunSide = smoothstep(-0.22, 0.85, dot(N, L));
-    vec3 col = mix(vec3(0.14, 0.56, 1.0), vec3(0.45, 0.9, 1.0), sunSide);
+    float rim = pow(clamp(0.72 - viewDot, 0.0, 1.0), 2.5);
+    float sunSide = smoothstep(-0.45, 0.85, dot(N, L));
+    vec3 col = mix(vec3(0.16, 0.52, 1.0), vec3(0.42, 0.82, 1.0), sunSide);
 
-    gl_FragColor = vec4(col, rim * (0.04 + sunSide * 0.94) * 1.15);
+    gl_FragColor = vec4(col, rim * (0.22 + sunSide * 0.88) * 1.35);
   }
 `;
 
@@ -299,7 +299,7 @@ export const EARTH_REAL_FRAGMENT_SHADER = /* glsl */ `
       (1.0 - polarMask) *
       (1.0 - clouds * 0.75) *
       nightMask;
-    color += vec3(0.98, 0.74, 0.34) * cities * 1.35;
+    color += vec3(1.0, 0.76, 0.32) * cities * 2.15;
 
     // Espalhamento atmosférico Rayleigh azul-ciano intenso na borda iluminada (estilo cinematográfico)
     float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.55);

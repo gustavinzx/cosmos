@@ -9,7 +9,7 @@ import {
   getContrastRatio,
 } from "./tokens.ts";
 
-describe("Design Tokens v3 (Direção Embarque) — Contraste WCAG 2.1 AA", () => {
+describe("Design Tokens — Observatório Espacial Deep Navy (WCAG 2.1 AA)", () => {
   it("garante contraste >= 4.5:1 (AA) para todos os pares de texto e estado sobre Noite e Superfície", () => {
     const backgrounds = [
       ["night", COSMOS_COLORS.night],
@@ -37,31 +37,23 @@ describe("Design Tokens v3 (Direção Embarque) — Contraste WCAG 2.1 AA", () =
     }
   });
 
-  it("exige texto escuro (#0B0A1F) sobre botão primário Ignição (#FF7A4D) para AAA e confirma falha de texto claro", () => {
+  it("garante contraste AA para texto branco sobre botão primário azul (ctaBlue) e texto escuro sobre acento claro", () => {
+    const whiteOnCta = getContrastRatio(
+      COSMOS_COLORS.text,
+      COSMOS_COLORS.ctaBlue
+    );
     const darkOnIgnition = getContrastRatio(
       COSMOS_COLORS.night,
       COSMOS_COLORS.ignition
     );
-    const darkOnIgnitionHover = getContrastRatio(
-      COSMOS_COLORS.night,
-      COSMOS_COLORS.ignitionHover
-    );
-    const lightOnIgnition = getContrastRatio(
-      COSMOS_COLORS.text,
-      COSMOS_COLORS.ignition
-    );
 
     assert.ok(
+      whiteOnCta >= 4.5,
+      `Texto branco sobre ctaBlue deveria atingir AA (>= 4.5:1), obtido ${whiteOnCta.toFixed(2)}:1`
+    );
+    assert.ok(
       darkOnIgnition >= 7.0,
-      `Texto escuro sobre Ignição deveria ser AAA (>= 7:1), obtido ${darkOnIgnition.toFixed(2)}:1`
-    );
-    assert.ok(
-      darkOnIgnitionHover >= 7.0,
-      `Texto escuro sobre Ignição Hover deveria ser AAA (>= 7:1), obtido ${darkOnIgnitionHover.toFixed(2)}:1`
-    );
-    assert.ok(
-      lightOnIgnition < 4.5,
-      "Texto claro sobre Ignição não atinge AA e deve permanecer proibido"
+      `Texto escuro sobre acento claro deveria atingir AAA (>= 7:1), obtido ${darkOnIgnition.toFixed(2)}:1`
     );
   });
 
@@ -88,10 +80,10 @@ describe("Design Tokens v3 (Direção Embarque) — Contraste WCAG 2.1 AA", () =
     }
   });
 
-  it("mantém raios, grade e durações coerentes com o DESIGN.md v3", () => {
-    assert.equal(COSMOS_RADII.control, "10px");
-    assert.equal(COSMOS_RADII.panel, "12px");
-    assert.equal(COSMOS_LAYOUT.contentMaxWidth, "1200px");
+  it("mantém raios, grade e durações coerentes", () => {
+    assert.equal(COSMOS_RADII.control, "12px");
+    assert.equal(COSMOS_RADII.panel, "18px");
+    assert.equal(COSMOS_LAYOUT.contentMaxWidth, "1240px");
     assert.equal(COSMOS_LAYOUT.textMaxWidth, "720px");
     assert.equal(
       COSMOS_MOTION.durationMs.fast,

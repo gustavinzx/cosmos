@@ -8,51 +8,44 @@ export interface CosmosMarkProps {
 }
 
 /**
- * Símbolo geométrico do Cosmos:
- * arco orbital aberto (texto claro), núcleo central e ponto em órbita (Ignição).
- * Se existir `/public/brand/logo-custom.*`, exibe o arquivo customizado no lugar.
+ * Emblema planetário com anel orbital inclinada em azul-celeste + núcleo luminoso,
+ * fiel ao cabeçalho e rodapé das 11 telas de referência do Cosmos.
  */
-export function CosmosMark({
-  size = 24,
-  customSrc,
-  className,
-}: CosmosMarkProps) {
-  if (customSrc) {
-    const badgeSize = Math.max(size + 6, 30);
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={customSrc}
-        width={badgeSize}
-        height={badgeSize}
-        alt=""
-        aria-hidden="true"
-        className={cn(
-          "shrink-0 rounded-full object-cover ring-1 ring-cosmos-border-strong",
-          className
-        )}
-        style={{ width: badgeSize, height: badgeSize }}
-      />
-    );
-  }
-
+export function CosmosMark({ size = 26, className }: CosmosMarkProps) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="0 0 28 28"
       fill="none"
       aria-hidden="true"
       className={cn("shrink-0", className)}
     >
-      <path
-        d="M20.25 9.94A8.5 8.5 0 1 1 15.46 4.23"
-        stroke={COSMOS_COLORS.text}
-        strokeWidth="1.85"
-        strokeLinecap="round"
+      <circle
+        cx="14"
+        cy="14"
+        r="7.2"
+        fill={COSMOS_COLORS.elevated}
+        stroke={COSMOS_COLORS.ignition}
+        strokeWidth="1.6"
       />
-      <circle cx="12" cy="12" r="2.4" fill={COSMOS_COLORS.text} />
-      <circle cx="18.51" cy="6.54" r="2.2" fill={COSMOS_COLORS.ignition} />
+      <path
+        d="M10.2 10.6A5.2 5.2 0 0 1 17.6 10.2"
+        stroke={COSMOS_COLORS.text}
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+      <ellipse
+        cx="14"
+        cy="14"
+        rx="12.2"
+        ry="4.3"
+        transform="rotate(-24 14 14)"
+        stroke={COSMOS_COLORS.coldData}
+        strokeWidth="1.5"
+      />
+      <circle cx="23.4" cy="9.9" r="1.7" fill={COSMOS_COLORS.text} />
     </svg>
   );
 }
@@ -65,17 +58,16 @@ export interface CosmosLogoProps {
 }
 
 export function CosmosLogo({
-  size = 22,
-  customSrc,
+  size = 26,
   showSubtitle = false,
   className,
 }: CosmosLogoProps) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <CosmosMark size={size} customSrc={customSrc} />
+      <CosmosMark size={size} />
       <span className="flex items-baseline gap-2.5">
-        <span className="font-display text-sm font-semibold tracking-[-0.02em] text-cosmos-text">
-          Cosmos
+        <span className="font-display text-[15px] font-bold tracking-[0.16em] uppercase text-cosmos-text">
+          COSMOS
         </span>
         {showSubtitle && (
           <span className="hidden font-mono text-[11px] text-cosmos-text-muted sm:inline">

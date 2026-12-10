@@ -7,8 +7,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Painel estrutural Design 3.0: fundo Superfície (#13122B), borda 1px (#2A2850),
- * raio 12px (`rounded-panel`), sem glow e sem sombra colorida.
+ * Painel translúcido safira escuro com borda sutil azul-gelo de 1px.
  */
 export function Card({
   interactive = false,
@@ -20,9 +19,9 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-panel border border-cosmos-border bg-cosmos-surface transition-colors duration-150",
+        "cosmos-glass rounded-panel transition-all duration-200",
         interactive &&
-          "hover:border-cosmos-border-strong hover:bg-cosmos-elevated",
+          "hover:border-cosmos-accent/45 hover:bg-cosmos-elevated/85",
         padded && "p-5 sm:p-6",
         className
       )}
@@ -47,7 +46,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "font-sans text-lg font-semibold tracking-[-0.01em] text-cosmos-text sm:text-xl",
+        "font-display text-lg font-semibold tracking-[-0.015em] text-cosmos-text sm:text-xl",
         className
       )}
       {...props}
@@ -84,7 +83,7 @@ export function CardFooter({
   return (
     <div
       className={cn(
-        "mt-5 flex flex-wrap items-center gap-3 border-t border-cosmos-border pt-4",
+        "mt-5 flex flex-wrap items-center gap-3 border-t border-cosmos-border/70 pt-4",
         className
       )}
       {...props}

@@ -268,22 +268,20 @@ export function KnowledgeQuizHub({
     return (
       <div className="flex flex-col gap-8">
         {/* Tela inicial fiel ao painel 9 da referência ("Pronto para o desafio?") */}
-        <div className="cosmos-glass overflow-hidden rounded-card">
+        <div className="cosmos-glass overflow-hidden rounded-panel">
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Lado esquerdo: imagem espacial NASA com tratamento cromático Design 3.0 */}
-            <div className="cosmos-image-veil min-h-[240px] lg:col-span-5 lg:min-h-[360px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://images-assets.nasa.gov/image/PIA21422/PIA21422~medium.jpg"
-                alt="Conceito artístico da NASA do sistema planetário TRAPPIST-1"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute right-4 bottom-4 left-4 z-10 flex items-center justify-between gap-2">
-                <span className="rounded-tag border border-cosmos-border bg-cosmos-bg/90 px-2.5 py-0.5 font-mono text-[11px] text-cosmos-text-muted">
-                  Conceito artístico
-                </span>
-                <span className="font-mono text-[10px] text-cosmos-text/85">
-                  NASA / JPL-Caltech
+            {/* Lado esquerdo: Astronauta da NASA em órbita (fiel à Tela 9 da referência) */}
+            <div className="cosmos-image-veil relative min-h-[250px] p-4 sm:p-6 lg:col-span-5 lg:min-h-[370px]">
+              <div className="relative h-full min-h-[220px] w-full overflow-hidden rounded-panel border border-cosmos-border">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="https://images-assets.nasa.gov/image/s84-27017/s84-27017~medium.jpg"
+                  alt="Astronauta Bruce McCandless em caminhada espacial livre acima da Terra (NASA)"
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-cosmos-bg/85 via-transparent to-transparent" />
+                <span className="absolute right-3 bottom-2.5 z-10 font-mono text-[10px] text-cosmos-text/85">
+                  NASA EVA Archive
                 </span>
               </div>
             </div>
@@ -291,16 +289,12 @@ export function KnowledgeQuizHub({
             {/* Lado direito: chamada principal, categorias e botão de iniciar */}
             <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-7">
               <div>
-                <p className="font-mono text-[11px] text-cosmos-text-muted">
-                  Desafio Científico Interativo
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-4xl">
+                <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-cosmos-text sm:text-4xl">
                   Pronto para o desafio?
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
-                  Avalie exoplanetas em 3D ou responda perguntas geradas a
-                  partir da nossa base verificada da NASA, JPL e ESA. Cada
-                  rodada tem 10 desafios e pontuação recalculada no servidor.
+                  Responda perguntas incríveis sobre astronomia, avalie
+                  exoplanetas em 3D e descubra o quanto você sabe!
                 </p>
               </div>
 
@@ -376,9 +370,9 @@ export function KnowledgeQuizHub({
                   size="lg"
                   onClick={handleStartChallenge}
                 >
-                  Iniciar desafio · {activeTabMeta.label} →
+                  Iniciar Quiz · {activeTabMeta.label} →
                 </Button>
-                <span className="font-mono text-xs text-cosmos-text-subtle">
+                <span className="text-xs text-cosmos-text-muted">
                   {user?.isAuthenticated
                     ? `Conectado como ${user.nickname} · ${formatNumberPtBr(user.pontosTotais)} pts`
                     : "Jogue sem cadastro ou entre para o ranking"}
@@ -387,33 +381,46 @@ export function KnowledgeQuizHub({
             </div>
           </div>
 
-          {/* Rodapé estatístico do card inicial (fiel à barra inferior do painel 9) */}
-          <div className="grid grid-cols-1 divide-y divide-cosmos-border border-t border-cosmos-border bg-cosmos-bg/45 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="px-6 py-4">
-              <p className="font-mono text-[11px] text-cosmos-text-muted">
-                4 Categorias
-              </p>
-              <p className="mt-1 text-xs text-cosmos-text-muted">
-                Exoplanetas 3D, Sistema Solar, Galáxias e modo Misto.
-              </p>
+          {/* Rodapé estatístico do card inicial (fiel à barra inferior da Tela 9) */}
+          <div className="grid grid-cols-1 divide-y divide-cosmos-border/70 border-t border-cosmos-border/70 bg-cosmos-bg/45 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="flex items-center gap-3.5 px-6 py-4">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-cosmos-accent/35 bg-cosmos-cta/20 font-display text-sm font-bold text-cosmos-accent">
+                4
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-cosmos-text">
+                  4 Categorias
+                </p>
+                <p className="text-[11px] text-cosmos-text-muted">
+                  Exoplanetas, Sistema Solar, Galáxias e Misto
+                </p>
+              </div>
             </div>
-            <div className="px-6 py-4">
-              <p className="font-mono text-[11px] text-cosmos-text-muted">
-                100+ Perguntas verificadas
-              </p>
-              <p className="mt-1 text-xs text-cosmos-text-muted">
-                Todas com explicação educativa e link para fonte NASA / JPL.
-              </p>
+            <div className="flex items-center gap-3.5 px-6 py-4">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-cosmos-accent/35 bg-cosmos-cta/20 font-display text-sm font-bold text-cosmos-accent">
+                ?
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-cosmos-text">
+                  100+ Perguntas
+                </p>
+                <p className="text-[11px] text-cosmos-text-muted">
+                  Com explicação científica e fonte NASA / JPL
+                </p>
+              </div>
             </div>
-            <div className="px-6 py-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-accent">
-                Ranking Global · Nível {userLevel}
-              </p>
-              <p className="mt-1 text-xs text-cosmos-text-muted">
-                {leaderboard.length > 0
-                  ? `${leaderboard.length} exploradores no ranking validado.`
-                  : "Complete uma rodada para inaugurar o ranking."}
-              </p>
+            <div className="flex items-center gap-3.5 px-6 py-4">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-cosmos-accent/35 bg-cosmos-cta/20 font-display text-sm font-bold text-cosmos-accent">
+                ★
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-cosmos-text">
+                  Ranking Global
+                </p>
+                <p className="text-[11px] text-cosmos-text-muted">
+                  Nível {userLevel} · Pontuação validada no servidor
+                </p>
+              </div>
             </div>
           </div>
         </div>
