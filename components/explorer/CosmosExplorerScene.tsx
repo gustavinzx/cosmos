@@ -111,20 +111,21 @@ export interface CosmosExplorerSceneProps {
 // 1. SISTEMA SOLAR EM LINHA DIAGONAL CINEMATOGRÁFICA (TELA 2 DA REFERÊNCIA)
 // ============================================================================
 
-const SUN_ORIGIN = new THREE.Vector3(-12.2, -1.35, 0);
+const SUN_ORIGIN = new THREE.Vector3(-13, 0, 0);
+const SUN_RADIUS = 2.2;
 
 const SHOWCASE_PLANET_SPECS: Record<
   PlanetData["id"],
   { dist: number; radius: number; angle: number }
 > = {
-  mercurio: { dist: 4.5, radius: 0.3, angle: 0.04 },
-  venus: { dist: 5.7, radius: 0.46, angle: 0.06 },
-  terra: { dist: 7.1, radius: 0.52, angle: 0.08 },
-  marte: { dist: 8.4, radius: 0.42, angle: 0.1 },
-  jupiter: { dist: 10.2, radius: 1.08, angle: 0.11 },
-  saturno: { dist: 12.2, radius: 0.84, angle: 0.12 },
-  urano: { dist: 13.8, radius: 0.58, angle: 0.13 },
-  netuno: { dist: 15.1, radius: 0.54, angle: 0.14 },
+  mercurio: { dist: 4.5, radius: 0.3, angle: 0.9 },
+  venus: { dist: 5.7, radius: 0.46, angle: 0.35 },
+  terra: { dist: 7.1, radius: 0.52, angle: 1.0 },
+  marte: { dist: 8.4, radius: 0.42, angle: 0.25 },
+  jupiter: { dist: 10.2, radius: 1.08, angle: 0.7 },
+  saturno: { dist: 12.2, radius: 0.84, angle: 0.3 },
+  urano: { dist: 13.8, radius: 0.58, angle: 0.85 },
+  netuno: { dist: 15.1, radius: 0.54, angle: 0.5 },
 };
 
 function ShowcaseSun({
@@ -206,7 +207,7 @@ function ShowcaseSun({
     }
   });
 
-  const sunRadius = 3.45;
+  const sunRadius = SUN_RADIUS;
   const segs = liteMode ? 36 : 64;
 
   return (
@@ -533,25 +534,24 @@ function ShowcasePlanetNode({
   const phaseRef = useRef(0);
   const [hovered, setHovered] = useState(false);
 
-  // Inclinação diagonal elegante igual à Tela 2 da referência (~13 graus)
-  const diagonalSlope = 0.23;
-
+  // Órbitas elípticas completas e coplanares (visão inclinada de orrery), sem inclinação diagonal
   const computePos = (theta: number): [number, number, number] => {
-    const dx = Math.cos(theta) * spec.dist;
-    const dz = Math.sin(theta) * spec.dist * 0.68;
-    const x = SUN_ORIGIN.x + dx;
-    const y = SUN_ORIGIN.y + dx * diagonalSlope;
-    const z = dz;
-    return [x, y, z];
+    return [
+      SUN_ORIGIN.x + Math.cos(theta) * spec.dist,
+      SUN_ORIGIN.y,
+      Math.sin(theta) * spec.dist * 0.6,
+    ];
   };
 
   const orbitPts = useMemo(() => {
     const pts: Array<[number, number, number]> = [];
-    for (let i = 0; i <= 120; i++) {
-      const a = -1.05 + (i / 120) * 2.1;
-      const dx = Math.cos(a) * spec.dist;
-      const dz = Math.sin(a) * spec.dist * 0.68;
-      pts.push([SUN_ORIGIN.x + dx, SUN_ORIGIN.y + dx * diagonalSlope, dz]);
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      pts.push([
+        SUN_ORIGIN.x + Math.cos(a) * spec.dist,
+        SUN_ORIGIN.y,
+        Math.sin(a) * spec.dist * 0.6,
+      ]);
     }
     return pts;
   }, [spec.dist]);
@@ -564,11 +564,9 @@ function ShowcasePlanetNode({
 
   useFrame((_, delta) => {
     if (orbitAnimating && !reducedMotion) {
-      phaseRef.current += Math.min(delta, 0.05) * planet.orbitalSpeed * 0.35;
-    } else if (!orbitAnimating) {
-      phaseRef.current *= 0.9;
+      phaseRef.current += Math.min(delta, 0.05) * planet.orbitalSpeed * 0.3;
     }
-    const theta = spec.angle + Math.sin(phaseRef.current) * 0.45;
+    const theta = spec.angle + phaseRef.current;
     const [x, y, z] = computePos(theta);
     if (groupRef.current) {
       groupRef.current.position.set(x, y, z);
@@ -584,10 +582,10 @@ function ShowcasePlanetNode({
     <group>
       <Line
         points={orbitPts}
-        color={isSelected || hovered ? "#4DA6FF" : "#1D3866"}
-        lineWidth={isSelected || hovered ? 1.6 : 0.9}
+        color={isSelected || hovered ? "#4DA6FF" : "#2A4678"}
+        lineWidth={isSelected || hovered ? 1.4 : 0.7}
         transparent
-        opacity={isSelected || hovered ? 0.85 : 0.45}
+        opacity={isSelected || hovered ? 0.8 : 0.28}
       />
 
       <group ref={groupRef} position={[initX, initY, initZ]}>
@@ -694,8 +692,8 @@ function SolarSystemExplorerWorld({
     if (!controls) return;
 
     if (!cameraZoomFocused || !selectedBodyId) {
-      camera.position.set(0.5, 3.4, 15.8);
-      controls.target.set(-0.6, 0.2, 0);
+      camera.position.set(0.5, 7.5, 21);
+      controls.target.set(-3, 0, 1.5);
       controls.update();
       return;
     }
@@ -704,7 +702,7 @@ function SolarSystemExplorerWorld({
       positionsRef.current.get(selectedBodyId) ?? new THREE.Vector3(0, 0, 0);
     const r =
       selectedBodyId === "sol"
-        ? 3.45
+        ? SUN_RADIUS
         : (SHOWCASE_PLANET_SPECS[selectedBodyId]?.radius ?? 0.8);
     const dist = Math.max(r * 4.4, 3.4);
     camera.position.set(pos.x + 0.8, pos.y + dist * 0.25, pos.z + dist);
@@ -1470,8 +1468,8 @@ function ModeCameraSync({ mode }: { mode: ExplorerMode }) {
   const { camera } = useThree();
   useEffect(() => {
     if (mode === "sistema-solar") {
-      camera.position.set(0.5, 3.4, 15.8);
-      camera.lookAt(-0.6, 0.2, 0);
+      camera.position.set(0.5, 7.5, 21);
+      camera.lookAt(-3, 0, 1.5);
     } else if (mode === "camadas") {
       camera.position.set(0, 0.4, 7.6);
       camera.lookAt(0, -0.1, 0);
