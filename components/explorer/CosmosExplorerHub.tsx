@@ -346,6 +346,7 @@ export function CosmosExplorerHub({
             selectedBodyId={selectedBodyId}
             onSelectBody={(id) => {
               setSelectedBodyId(id);
+              if (id) setCameraZoomFocused(true);
             }}
             orbitAnimating={orbitAnimating}
             cameraZoomFocused={cameraZoomFocused}
@@ -467,7 +468,10 @@ export function CosmosExplorerHub({
               <div className="no-scrollbar hidden items-center gap-1 overflow-x-auto rounded-full border border-cosmos-border/75 bg-cosmos-surface/80 px-2 py-1 backdrop-blur-md md:flex">
                 <button
                   type="button"
-                  onClick={() => setSelectedBodyId("sol")}
+                  onClick={() => {
+                    setSelectedBodyId("sol");
+                    setCameraZoomFocused(true);
+                  }}
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
                     selectedBodyId === "sol"
@@ -481,7 +485,10 @@ export function CosmosExplorerHub({
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setSelectedBodyId(p.id)}
+                    onClick={() => {
+                      setSelectedBodyId(p.id);
+                      setCameraZoomFocused(true);
+                    }}
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
                       selectedBodyId === p.id

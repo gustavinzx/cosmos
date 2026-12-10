@@ -686,29 +686,61 @@ function SolarSystemExplorerWorld({
   const positionsRef = useRef<Map<ExplorerBodyId, THREE.Vector3>>(
     new Map([["sol", SUN_ORIGIN.clone()]])
   );
+  const flyingRef = useRef(true);
+  const overviewPos = useRef(new THREE.Vector3(0.5, 7.5, 21));
+  const overviewTarget = useRef(new THREE.Vector3(-3, 0, 1.5));
+  const goalPos = useRef(new THREE.Vector3());
+  const goalTarget = useRef(new THREE.Vector3());
 
+  // Qualquer mudança de foco/seleção dispara um voo suave de câmera (sem teleporte)
   useEffect(() => {
+    flyingRef.current = true;
+  }, [cameraZoomFocused, selectedBodyId]);
+
+  useFrame((_, delta) => {
     const controls = controlsRef.current;
     if (!controls) return;
 
-    if (!cameraZoomFocused || !selectedBodyId) {
-      camera.position.set(0.5, 7.5, 21);
-      controls.target.set(-3, 0, 1.5);
-      controls.update();
-      return;
-    }
+    const focused = cameraZoomFocused && selectedBodyId;
+    const k = reducedMotion ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 3.6);
 
-    const pos =
-      positionsRef.current.get(selectedBodyId) ?? new THREE.Vector3(0, 0, 0);
-    const r =
-      selectedBodyId === "sol"
-        ? SUN_RADIUS
-        : (SHOWCASE_PLANET_SPECS[selectedBodyId]?.radius ?? 0.8);
-    const dist = Math.max(r * 4.4, 3.4);
-    camera.position.set(pos.x + 0.8, pos.y + dist * 0.25, pos.z + dist);
-    controls.target.copy(pos);
-    controls.update();
-  }, [cameraZoomFocused, selectedBodyId, camera]);
+    if (focused) {
+      const live = positionsRef.current.get(selectedBodyId) ?? SUN_ORIGIN;
+      if (flyingRef.current) {
+        const r =
+          selectedBodyId === "sol"
+            ? SUN_RADIUS
+            : (SHOWCASE_PLANET_SPECS[selectedBodyId]?.radius ?? 0.8);
+        const dist = Math.max(r * 5, 3.6);
+        goalTarget.current.copy(live);
+        goalPos.current.set(live.x + 1, live.y + dist * 0.32, live.z + dist);
+        camera.position.lerp(goalPos.current, k);
+        controls.target.lerp(goalTarget.current, k);
+        if (
+          camera.position.distanceTo(goalPos.current) < 0.05 &&
+          controls.target.distanceTo(goalTarget.current) < 0.05
+        ) {
+          flyingRef.current = false;
+        }
+      } else {
+        // Acompanha o planeta enquanto ele orbita, permitindo orbitar livremente ao redor dele
+        const move = live.clone().sub(controls.target);
+        camera.position.add(move);
+        controls.target.copy(live);
+      }
+      controls.update();
+    } else if (flyingRef.current) {
+      camera.position.lerp(overviewPos.current, k);
+      controls.target.lerp(overviewTarget.current, k);
+      controls.update();
+      if (
+        camera.position.distanceTo(overviewPos.current) < 0.05 &&
+        controls.target.distanceTo(overviewTarget.current) < 0.05
+      ) {
+        flyingRef.current = false;
+      }
+    }
+  });
 
   return (
     <>
@@ -755,6 +787,9 @@ function SolarSystemExplorerWorld({
         dampingFactor={0.07}
         minDistance={2.4}
         maxDistance={42}
+        onStart={() => {
+          flyingRef.current = false;
+        }}
       />
     </>
   );
@@ -1157,18 +1192,36 @@ function ConstellationsWorld({
     });
   }, []);
 
+  const camGoalPos = useRef(new THREE.Vector3());
+  const camGoalTarget = useRef(new THREE.Vector3());
+  const camFlying = useRef(false);
+
   useEffect(() => {
     const found = constellationGeometries.find(
       (c) => c.data.id === selectedConstellationId
     );
-    const controls = controlsRef.current;
-    if (!found || !controls) return;
-
+    if (!found) return;
     const dir = found.center.clone().normalize();
-    camera.position.copy(dir.clone().multiplyScalar(-9.5));
-    controls.target.copy(dir.clone().multiplyScalar(18));
+    camGoalPos.current.copy(dir.clone().multiplyScalar(-9.5));
+    camGoalTarget.current.copy(dir.clone().multiplyScalar(18));
+    camFlying.current = true;
+  }, [selectedConstellationId, constellationGeometries]);
+
+  // Voo suave da câmera até a constelação escolhida
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls || !camFlying.current) return;
+    const k = reducedMotion ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 3.2);
+    camera.position.lerp(camGoalPos.current, k);
+    controls.target.lerp(camGoalTarget.current, k);
     controls.update();
-  }, [selectedConstellationId, constellationGeometries, camera]);
+    if (
+      camera.position.distanceTo(camGoalPos.current) < 0.05 &&
+      controls.target.distanceTo(camGoalTarget.current) < 0.05
+    ) {
+      camFlying.current = false;
+    }
+  });
 
   return (
     <>
@@ -1406,9 +1459,16 @@ function AstronautNavigatorWorld({
   useFrame((state) => {
     if (!astroGroupRef.current || reducedMotion) return;
     const t = state.clock.getElapsedTime();
-    astroGroupRef.current.position.y = 0.22 + Math.sin(t * 0.9) * 0.11;
-    astroGroupRef.current.rotation.z = -0.22 + Math.sin(t * 0.65) * 0.05;
-    astroGroupRef.current.rotation.y = -0.38 + Math.cos(t * 0.5) * 0.08;
+    const { x: px, y: py } = state.pointer;
+    // Flutuação em gravidade zero + resposta suave ao mouse (parallax)
+    const g = astroGroupRef.current;
+    g.position.y +=
+      (-0.04 + Math.sin(t * 0.9) * 0.11 + py * 0.18 - g.position.y) * 0.06;
+    g.position.x += (0.82 + px * 0.25 - g.position.x) * 0.06;
+    g.rotation.z += (-0.22 + Math.sin(t * 0.65) * 0.05 - g.rotation.z) * 0.08;
+    g.rotation.y +=
+      (-0.4 + Math.cos(t * 0.5) * 0.08 + px * 0.35 - g.rotation.y) * 0.06;
+    g.rotation.x += (0.14 - py * 0.14 - g.rotation.x) * 0.06;
   });
 
   return (
