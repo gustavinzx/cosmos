@@ -75,7 +75,7 @@ export default function GalaxiesPage() {
                     <td className="px-5 py-3.5">
                       <Link
                         href={`/universo/galaxias/${galaxy.slug}`}
-                        className="font-medium text-cosmos-text underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-sky"
+                        className="font-medium text-cosmos-text underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
                       >
                         {galaxy.namePt}
                       </Link>
@@ -102,7 +102,7 @@ export default function GalaxiesPage() {
                     <td className="px-5 py-3.5 text-right font-mono text-xs whitespace-nowrap">
                       <Link
                         href={`/universo/galaxias/${galaxy.slug}`}
-                        className="text-cosmos-sky hover:text-cosmos-cyan"
+                        className="text-cosmos-accent hover:text-cosmos-accent"
                       >
                         Abrir →
                       </Link>

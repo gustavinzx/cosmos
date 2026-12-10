@@ -115,16 +115,16 @@ export function ExoplanetsCatalog({
     <div className="flex flex-col gap-8">
       {/* Barra de busca e filtros em superfície translúcida */}
       <div className="cosmos-glass space-y-4 rounded-card p-5">
-        {/* Pílulas rápidas de tamanho (como na referência) */}
+        {/* Filtros rápidos de tamanho */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => navigateWith({ size: "" })}
             className={cn(
-              "rounded-full border px-3.5 py-1 text-xs font-medium transition-all",
+              "rounded-control border px-3.5 py-1.5 text-xs transition-colors",
               filters.size === ""
-                ? "border-white bg-white font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.24)]"
-                : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-cyan/45 hover:text-white"
+                ? "border-cosmos-accent bg-cosmos-accent font-bold text-cosmos-ink"
+                : "border-cosmos-border bg-cosmos-bg font-medium text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
             )}
           >
             Todos
@@ -144,10 +144,10 @@ export function ExoplanetsCatalog({
                 type="button"
                 onClick={() => navigateWith({ size: active ? "" : key })}
                 className={cn(
-                  "rounded-full border px-3.5 py-1 text-xs font-medium transition-all",
+                  "rounded-control border px-3.5 py-1.5 text-xs transition-colors",
                   active
-                    ? "border-white bg-white font-semibold text-[#071020] shadow-[0_0_18px_rgba(255,255,255,0.24)]"
-                    : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-cyan/45 hover:text-white"
+                    ? "border-cosmos-accent bg-cosmos-accent font-bold text-cosmos-ink"
+                    : "border-cosmos-border bg-cosmos-bg font-medium text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                 )}
               >
                 {label}
@@ -338,7 +338,7 @@ export function ExoplanetsCatalog({
                   className={cn(
                     "rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
                     active
-                      ? "border-cosmos-sky/60 bg-cosmos-deep/85 text-cosmos-sky"
+                      ? "border-cosmos-accent bg-cosmos-elevated text-cosmos-accent"
                       : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                   )}
                 >

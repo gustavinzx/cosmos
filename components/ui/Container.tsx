@@ -9,9 +9,9 @@ export interface ContainerProps extends HTMLAttributes<HTMLElement> {
 }
 
 const SIZE_CLASSES: Record<ContainerSize, string> = {
-  narrow: "max-w-3xl",
-  default: "max-w-6xl",
-  wide: "max-w-7xl",
+  narrow: "max-w-reading",
+  default: "max-w-content",
+  wide: "max-w-content",
 };
 
 export function Container({

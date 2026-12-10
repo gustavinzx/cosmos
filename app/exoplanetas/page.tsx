@@ -213,60 +213,54 @@ export default function ExoplanetasPage({
   return (
     <div className="flex flex-1 flex-col pb-20">
       <Container as="section" className="space-y-8 py-10 sm:py-14">
-        <header className="max-w-3xl space-y-3">
-          <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
-            NASA Exoplanet Archive · pscomppars
+        <header className="max-w-reading space-y-3">
+          <p className="font-mono text-xs text-cosmos-text-muted">
+            Universo · NASA Exoplanet Archive (pscomppars)
           </p>
-          <h1 className="font-display text-4xl font-normal tracking-[0.02em] text-white sm:text-5xl">
+          <h1 className="font-display text-3xl font-semibold text-cosmos-text sm:text-5xl">
             Exoplanetas
           </h1>
-          <div aria-hidden="true" className="h-[2px] w-11 bg-cosmos-cyan" />
-          <p className="pt-1 text-base leading-relaxed text-cosmos-text-muted">
+          <p className="text-base leading-relaxed text-cosmos-text-muted">
             Descubra mundos além do nosso Sistema Solar. Explore os destaques
             científicos abaixo ou filtre todo o catálogo confirmado da NASA com
             visualização 3D procedural.
           </p>
         </header>
 
-        {/* Destaques visuais (como painel 8 da referência) */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {FEATURED_WORLDS.map((world) => (
             <Link
               key={world.slug}
               href={`/exoplanetas/${world.slug}`}
-              className="cosmos-glass group flex flex-col overflow-hidden rounded-card transition-all duration-300 hover:-translate-y-1 hover:border-cosmos-sky/50"
+              className="group flex flex-col overflow-hidden rounded-panel border border-cosmos-border bg-cosmos-surface transition-colors hover:border-cosmos-border-strong hover:bg-cosmos-elevated"
             >
-              <div className="relative h-40 w-full overflow-hidden bg-cosmos-bg-alt">
+              <div className="cosmos-image-veil aspect-[16/9] w-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={world.image}
                   alt={world.alt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-cover"
                 />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-cosmos-surface via-cosmos-surface/20 to-transparent"
-                />
-                <span className="absolute top-3 right-3 rounded-full border border-cosmos-border bg-cosmos-bg/80 px-2.5 py-0.5 font-mono text-[10px] text-cosmos-cyan backdrop-blur-md">
-                  Conceito NASA
+                <span className="absolute top-3 left-3 z-10 rounded-tag border border-cosmos-border bg-cosmos-bg/90 px-2 py-0.5 font-mono text-[11px] text-cosmos-text-muted">
+                  Conceito artístico
                 </span>
               </div>
-              <div className="flex flex-1 items-end justify-between gap-3 p-4">
+              <div className="flex flex-1 items-end justify-between gap-3 p-5">
                 <div>
-                  <h2 className="font-display text-lg font-semibold text-cosmos-text transition-colors group-hover:text-cosmos-sky">
+                  <h2 className="font-sans text-lg font-semibold text-cosmos-text transition-colors group-hover:text-cosmos-accent">
                     {world.name}
                   </h2>
-                  <p className="mt-0.5 font-mono text-[11px] text-cosmos-cyan">
+                  <p className="mt-0.5 font-mono text-xs text-cosmos-cold">
                     {world.metric}
                   </p>
-                  <p className="mt-1 text-xs text-cosmos-text-muted">
+                  <p className="mt-1.5 text-xs leading-relaxed text-cosmos-text-muted">
                     {world.subtitle}
                   </p>
                 </div>
                 <span
                   aria-hidden="true"
-                  className="shrink-0 font-mono text-sm text-cosmos-sky transition-transform group-hover:translate-x-1"
+                  className="shrink-0 font-mono text-sm text-cosmos-accent"
                 >
                   →
                 </span>

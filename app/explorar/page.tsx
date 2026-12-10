@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { CosmosExplorerHub } from "@/components/explorer/CosmosExplorerHub";
 
 export const metadata: Metadata = {
-  title: "Explorar o Espaço em 3D — Sistema Solar, Camadas e Constelações",
+  title: "Sistema Solar em 3D — Planetas, Constelações e Navegação Orbital",
   description:
-    "Simulador 3D interativo com o Sol clicável, planetas em alta resolução, corte de camadas internas e atmosféricas, constelações reais J2000 e astronauta 3D.",
+    "Simulador 3D interativo com o Sol clicável, planetas em alta resolução, constelações reais J2000 e navegação orbital entre destinos do Cosmos.",
 };
 
 export default function ExplorarPage() {

@@ -107,7 +107,9 @@ export function AsteroidsSection({
         {/* Coluna esquerda: contexto e explicação correta de PHA */}
         <div className="flex flex-col gap-5 lg:col-span-4">
           <div>
-            <p className="font-mono text-xs text-cosmos-cyan">NeoWs · NASA</p>
+            <p className="font-mono text-xs text-cosmos-text-muted">
+              NeoWs · NASA
+            </p>
             <h2
               id="asteroids-heading"
               className="mt-2 text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-cosmos-text sm:text-3xl"

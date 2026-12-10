@@ -6,6 +6,10 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   padded?: boolean;
 }
 
+/**
+ * Painel estrutural Design 3.0: fundo Superfície (#13122B), borda 1px (#2A2850),
+ * raio 12px (`rounded-panel`), sem glow e sem sombra colorida.
+ */
 export function Card({
   interactive = false,
   padded = true,
@@ -16,9 +20,9 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-card border border-cosmos-border bg-cosmos-elevated/72 backdrop-blur-md transition-all duration-200",
+        "rounded-panel border border-cosmos-border bg-cosmos-surface transition-colors duration-150",
         interactive &&
-          "hover:-translate-y-0.5 hover:border-cosmos-sky/40 hover:bg-cosmos-elevated/92",
+          "hover:border-cosmos-border-strong hover:bg-cosmos-elevated",
         padded && "p-5 sm:p-6",
         className
       )}
@@ -43,7 +47,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-lg font-medium tracking-[-0.02em] text-cosmos-text sm:text-xl",
+        "font-sans text-lg font-semibold tracking-[-0.01em] text-cosmos-text sm:text-xl",
         className
       )}
       {...props}

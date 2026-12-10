@@ -155,7 +155,7 @@ export function QuizAuthPanel({
   if (!supabaseEnabled) {
     return (
       <div className="cosmos-glass rounded-card p-6">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+        <p className="font-mono text-[11px] text-cosmos-text-muted">
           Conta e progresso
         </p>
         <p className="mt-2 text-sm text-cosmos-text-muted">
@@ -173,7 +173,7 @@ export function QuizAuthPanel({
       <div className="cosmos-glass flex flex-col gap-5 rounded-card p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-cyan">
+            <p className="font-mono text-[11px] text-cosmos-text-muted">
               Conta conectada
             </p>
             <p className="mt-1 font-mono text-base font-medium text-cosmos-text">
@@ -242,7 +242,7 @@ export function QuizAuthPanel({
               maxLength={24}
               value={nicknameInput}
               onChange={(event) => setNicknameInput(event.target.value)}
-              className="mt-1.5 h-10 w-full rounded-control border border-cosmos-border-strong bg-cosmos-bg/80 px-3 font-mono text-xs text-cosmos-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky"
+              className="mt-1.5 h-10 w-full rounded-control border border-cosmos-border-strong bg-cosmos-bg/80 px-3 font-mono text-xs text-cosmos-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
             />
           </div>
           <Button
@@ -275,7 +275,7 @@ export function QuizAuthPanel({
       className="cosmos-glass flex flex-col gap-4 rounded-card p-6"
     >
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+        <p className="font-mono text-[11px] text-cosmos-text-muted">
           Entrar para salvar progresso
         </p>
         <p className="mt-1.5 text-sm leading-relaxed text-cosmos-text-muted">
@@ -304,7 +304,7 @@ export function QuizAuthPanel({
             placeholder="voce@exemplo.com"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="mt-1.5 h-10 w-full rounded-control border border-cosmos-border-strong bg-cosmos-bg/80 px-3 text-sm text-cosmos-text placeholder:text-cosmos-text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky"
+            className="mt-1.5 h-10 w-full rounded-control border border-cosmos-border-strong bg-cosmos-bg/80 px-3 text-sm text-cosmos-text placeholder:text-cosmos-text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
           />
         </div>
         <Button

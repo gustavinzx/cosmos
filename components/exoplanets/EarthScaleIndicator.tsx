@@ -1,3 +1,4 @@
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import type { ExoplanetTemperatureBand } from "@/types/nasa";
 
 interface EarthScaleIndicatorProps {
@@ -7,9 +8,9 @@ interface EarthScaleIndicatorProps {
 }
 
 const BAND_FILL: Record<ExoplanetTemperatureBand, string> = {
-  frio: "#7BA5C9",
-  temperado: "#5CC98D",
-  quente: "#E5953A",
+  frio: COSMOS_COLORS.coldData,
+  temperado: COSMOS_COLORS.success,
+  quente: COSMOS_COLORS.ignition,
 };
 
 /**
@@ -43,7 +44,7 @@ export function EarthScaleIndicator({
         cy="11"
         r={earthR}
         fill="none"
-        stroke="#7F8B9E"
+        stroke={COSMOS_COLORS.textMuted}
         strokeWidth="1"
         strokeDasharray="2 1.5"
       />

@@ -83,7 +83,7 @@ export function ApodSection({
       <div className="cosmos-glass overflow-hidden rounded-card p-5 sm:p-8">
         <div className="mb-6 flex flex-col justify-between gap-4 border-b border-cosmos-border pb-5 md:flex-row md:items-end">
           <div>
-            <p className="font-mono text-xs text-cosmos-cyan">
+            <p className="font-mono text-xs text-cosmos-text-muted">
               APOD · NASA · Atualizado em {formatSaoPauloClock(updatedAt)} (BRT)
             </p>
             <h2
@@ -109,7 +109,7 @@ export function ApodSection({
               value={selectedDate}
               onChange={(event) => handleDateChange(event.target.value)}
               disabled={isLoading}
-              className="h-9 rounded-full border border-cosmos-border bg-cosmos-bg/85 px-3.5 font-mono text-xs text-cosmos-text focus:border-cosmos-sky/60 disabled:opacity-50"
+              className="h-9 rounded-control border border-cosmos-border bg-cosmos-bg px-3.5 font-mono text-xs text-cosmos-text focus:border-cosmos-accent disabled:opacity-50"
             />
             {selectedDate !== todayIso && (
               <Button
@@ -223,7 +223,7 @@ export function ApodSection({
                           href={data.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-mono text-xs text-cosmos-sky underline underline-offset-4"
+                          className="font-mono text-xs text-cosmos-accent underline underline-offset-4"
                         >
                           Abrir vídeo externo da NASA ({data.title})
                         </a>
@@ -255,7 +255,7 @@ export function ApodSection({
                           href={data.sourceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-cosmos-sky underline decoration-cosmos-border underline-offset-2 hover:text-cosmos-cyan"
+                          className="text-cosmos-accent underline decoration-cosmos-border underline-offset-2 hover:text-cosmos-accent"
                         >
                           Página na NASA ↗
                         </a>
@@ -265,7 +265,7 @@ export function ApodSection({
                         href={data.hdUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-cosmos-sky underline decoration-cosmos-border underline-offset-2 hover:text-cosmos-cyan"
+                        className="text-cosmos-accent underline decoration-cosmos-border underline-offset-2 hover:text-cosmos-accent"
                       >
                         Alta resolução ↗
                       </a>
@@ -277,7 +277,7 @@ export function ApodSection({
               {/* Coluna editorial direita (5 colunas) */}
               <div className="flex flex-col gap-5 lg:col-span-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-cosmos-sky/35 bg-cosmos-deep/75 px-3 py-0.5 font-mono text-[11px] text-cosmos-sky">
+                  <span className="rounded-tag border border-cosmos-border bg-cosmos-elevated px-2.5 py-0.5 font-mono text-[11px] text-cosmos-text-muted">
                     {formatIsoDatePtBr(data.date)}
                   </span>
                   {data.sourceKind === "nasa-image-library" &&
@@ -309,9 +309,9 @@ export function ApodSection({
                 {showSummary && summary && (
                   <div
                     id="apod-simple-summary"
-                    className="rounded-control border border-cosmos-sky/35 bg-cosmos-deep/50 p-4"
+                    className="rounded-control border border-cosmos-accent bg-cosmos-elevated p-4"
                   >
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan">
+                    <p className="font-mono text-[10px] text-cosmos-text-muted">
                       Resumo didático
                     </p>
                     <div className="mt-2 flex flex-col gap-2 text-sm leading-relaxed text-cosmos-text">

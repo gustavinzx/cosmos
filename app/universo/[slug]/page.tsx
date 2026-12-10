@@ -6,6 +6,7 @@ import { QuickObjectQuiz } from "@/components/quiz/QuickObjectQuiz";
 import { AstronautGuide } from "@/components/travel/AstronautGuide";
 import { Container } from "@/components/ui";
 import { getQuickQuizForObject } from "@/lib/quiz/generator";
+import { EARTH_ATMOSPHERE_LAYERS } from "@/lib/solar/atmosphere-layers";
 import {
   getAllUniverseObjects,
   getChildUniverseObjects,
@@ -214,6 +215,62 @@ export default async function UniverseObjectPage({
                 ))}
               </ol>
             </section>
+
+            {/* Conteúdo verificado migrado da antiga seção "Camadas da atmosfera terrestre" */}
+            {obj.slug === "terra" && (
+              <section
+                aria-labelledby="earth-atmosphere-heading"
+                className="rounded-panel border border-cosmos-border bg-cosmos-surface p-6"
+              >
+                <div className="space-y-1">
+                  <p className="font-mono text-xs text-cosmos-text-muted">
+                    Perfil vertical · 0 km ao espaço profundo
+                  </p>
+                  <h2
+                    id="earth-atmosphere-heading"
+                    className="font-display text-xl font-semibold text-cosmos-text sm:text-2xl"
+                  >
+                    Camadas da atmosfera terrestre
+                  </h2>
+                </div>
+
+                <ol className="mt-5 divide-y divide-cosmos-border">
+                  {EARTH_ATMOSPHERE_LAYERS.filter(
+                    (layer) => layer.id !== "espaco-profundo"
+                  ).map((layer) => (
+                    <li key={layer.id} className="space-y-2 py-4 first:pt-0">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className="font-sans text-base font-semibold text-cosmos-text">
+                          {layer.name}
+                        </h3>
+                        <span className="font-mono text-xs text-cosmos-cold">
+                          {layer.altitudeRange} · {layer.temperature}
+                        </span>
+                      </div>
+                      <p className="text-sm leading-relaxed text-cosmos-text-muted">
+                        {layer.description}
+                      </p>
+                      <ul className="space-y-1 pl-4 text-xs leading-relaxed text-cosmos-text-muted list-disc">
+                        {layer.keyPhenomena.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                      <p className="font-mono text-[11px] text-cosmos-text-muted">
+                        Fonte:{" "}
+                        <a
+                          href={layer.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline decoration-cosmos-border-strong underline-offset-2 transition-colors hover:text-cosmos-accent"
+                        >
+                          {layer.sourceName}
+                        </a>
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
           </div>
 
           {/* Coluna direita: tabela de dados-chave, satélites/relacionados e espaço do quiz rápido */}

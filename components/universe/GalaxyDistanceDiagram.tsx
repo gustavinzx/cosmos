@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatNumberPtBr } from "@/lib/dashboard/format";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import type { UniverseObject } from "@/lib/universe/schema";
 
 export interface GalaxyDistanceDiagramProps {
@@ -60,14 +61,14 @@ export function GalaxyDistanceDiagram({
                 cy={cy}
                 r={r}
                 fill="none"
-                stroke="#232A36"
+                stroke={COSMOS_COLORS.line}
                 strokeDasharray="3 3"
                 strokeWidth="1"
               />
               <text
                 x={cx + 5}
                 y={cy - r + 11}
-                fill="#6F7B8F"
+                fill={COSMOS_COLORS.textMuted}
                 fontSize="8.5"
                 fontFamily="var(--font-mono), monospace"
               >
@@ -83,7 +84,7 @@ export function GalaxyDistanceDiagram({
           y1={cy}
           x2={cx + maxR + 14}
           y2={cy}
-          stroke="#1D2430"
+          stroke={COSMOS_COLORS.line}
           strokeWidth="1"
         />
         <line
@@ -91,7 +92,7 @@ export function GalaxyDistanceDiagram({
           y1={cy - maxR - 14}
           x2={cx}
           y2={cy + maxR + 14}
-          stroke="#1D2430"
+          stroke={COSMOS_COLORS.line}
           strokeWidth="1"
         />
 
@@ -113,7 +114,7 @@ export function GalaxyDistanceDiagram({
                       cy={cy}
                       r={11}
                       fill="none"
-                      stroke="#E5953A"
+                      stroke={COSMOS_COLORS.ignition}
                       strokeWidth="1.2"
                     />
                   )}
@@ -121,15 +122,15 @@ export function GalaxyDistanceDiagram({
                     cx={cx}
                     cy={cy}
                     r={6}
-                    fill="#E5953A"
-                    stroke="#07090D"
+                    fill={COSMOS_COLORS.ignition}
+                    stroke={COSMOS_COLORS.night}
                     strokeWidth="1.2"
                   />
                   <text
                     x={cx}
                     y={cy + 18}
                     textAnchor="middle"
-                    fill="#EEF2F6"
+                    fill={COSMOS_COLORS.text}
                     fontSize="9.5"
                     fontWeight="600"
                     fontFamily="var(--font-mono), monospace"
@@ -147,7 +148,6 @@ export function GalaxyDistanceDiagram({
           if (!meta) return null;
           const isCurrent = activeSlug === galaxy.slug;
           const r = computeLogRadius(meta.distanceMly, maxR);
-          // Separação uniforme de ~32,7° entre cada uma das 11 galáxias externas, evitando o eixo vertical 12h dos anéis
           const angle =
             -Math.PI / 2 +
             0.34 +
@@ -180,7 +180,7 @@ export function GalaxyDistanceDiagram({
                     cy={y}
                     r={dotR + 5}
                     fill="none"
-                    stroke="#E5953A"
+                    stroke={COSMOS_COLORS.ignition}
                     strokeWidth="1.2"
                   />
                 )}
@@ -190,19 +190,21 @@ export function GalaxyDistanceDiagram({
                   r={dotR}
                   fill={
                     isCurrent
-                      ? "#E5953A"
+                      ? COSMOS_COLORS.ignition
                       : meta.isLocalGroup
-                        ? "#A6C2DF"
-                        : "#7D93AC"
+                        ? COSMOS_COLORS.coldData
+                        : COSMOS_COLORS.textMuted
                   }
-                  stroke="#07090D"
+                  stroke={COSMOS_COLORS.night}
                   strokeWidth="1.2"
                 />
                 <text
                   x={labelX}
                   y={y - 2}
                   textAnchor={anchor}
-                  fill={isCurrent ? "#EEF2F6" : "#CBD3DF"}
+                  fill={
+                    isCurrent ? COSMOS_COLORS.text : COSMOS_COLORS.textMuted
+                  }
                   fontSize="9.5"
                   fontWeight={isCurrent ? "600" : "400"}
                   fontFamily="var(--font-mono), monospace"
@@ -213,7 +215,7 @@ export function GalaxyDistanceDiagram({
                   x={labelX}
                   y={y + 9}
                   textAnchor={anchor}
-                  fill="#7F8B9E"
+                  fill={COSMOS_COLORS.coldData}
                   fontSize="8"
                   fontFamily="var(--font-mono), monospace"
                 >

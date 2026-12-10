@@ -14,6 +14,7 @@ import {
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import { TravelWarpCanvas } from "@/components/signature/TravelWarpCanvas";
 import { RocketLineArt } from "@/components/travel/TravelLineArt";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import { COSMOS_DURATION, COSMOS_EASE } from "@/lib/motion";
 import { getUniverseObjectBySlug } from "@/lib/universe";
 
@@ -243,11 +244,11 @@ export function TravelProvider({ children }: { children: ReactNode }) {
               >
                 <path
                   d="M24 92 Q 210 12 396 34"
-                  stroke="#232A36"
+                  stroke={COSMOS_COLORS.line}
                   strokeWidth="1"
                   strokeDasharray="3 4"
                 />
-                <circle cx="396" cy="34" r="3" fill="#E5953A" />
+                <circle cx="396" cy="34" r="3" fill={COSMOS_COLORS.ignition} />
               </svg>
 
               {prefersReducedMotion ? (

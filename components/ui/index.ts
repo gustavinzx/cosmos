@@ -28,5 +28,13 @@ export {
   type CosmosLogoProps,
   type CosmosMarkProps,
 } from "./CosmosLogo";
+export { DataTable, type DataTableProps } from "./DataTable";
+export {
+  SearchInput,
+  SelectField,
+  type SearchInputProps,
+  type SelectFieldProps,
+} from "./Field";
 export { SectionTitle, type SectionTitleProps } from "./SectionTitle";
 export { Skeleton, type SkeletonProps, type SkeletonVariant } from "./Skeleton";
+export { Tabs, type TabOption, type TabsProps } from "./Tabs";

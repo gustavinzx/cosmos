@@ -49,9 +49,9 @@ export function ScaleNavigation({ current, className }: ScaleNavigationProps) {
   return (
     <nav
       aria-label="Navegação por escalas cósmicas"
-      className={cn("overflow-x-auto pb-1", className)}
+      className={cn("no-scrollbar overflow-x-auto pb-1", className)}
     >
-      <ol className="inline-flex min-w-max items-center gap-1.5 rounded-full border border-cosmos-border bg-cosmos-surface/80 p-1.5 backdrop-blur-md">
+      <ol className="inline-flex min-w-max items-center gap-1 rounded-control border border-cosmos-border bg-cosmos-surface p-1">
         {SCALE_STEPS.map((step) => {
           const active = step.id === current;
           return (
@@ -60,17 +60,17 @@ export function ScaleNavigation({ current, className }: ScaleNavigationProps) {
                 href={step.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-baseline gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-all",
+                  "inline-flex items-baseline gap-2 rounded-[8px] px-3.5 py-2 text-xs transition-colors",
                   active
-                    ? "bg-white text-[#071020] font-semibold shadow-[0_0_20px_rgba(255,255,255,0.28)]"
-                    : "text-cosmos-text-muted hover:bg-white/[0.05] hover:text-cosmos-text"
+                    ? "bg-cosmos-accent font-bold text-cosmos-ink"
+                    : "font-medium text-cosmos-text-muted hover:bg-cosmos-elevated hover:text-cosmos-text"
                 )}
               >
                 <span>{step.label}</span>
                 <span
                   className={cn(
                     "font-mono text-[10px]",
-                    active ? "text-[#071020]/70" : "text-cosmos-text-subtle"
+                    active ? "text-cosmos-ink/75" : "text-cosmos-text-muted"
                   )}
                 >
                   {step.scale}

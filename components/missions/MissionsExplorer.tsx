@@ -11,7 +11,7 @@ const MissionModelViewer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[360px] w-full items-center justify-center border border-cosmos-border bg-[#07090D] sm:h-[420px]">
+      <div className="flex h-[360px] w-full items-center justify-center rounded-control border border-cosmos-border bg-cosmos-bg sm:h-[420px]">
         <Skeleton className="h-full w-full" />
       </div>
     ),
@@ -63,7 +63,7 @@ export function MissionsExplorer({
         aria-label="Lista de missões com modelos 3D"
         className="cosmos-glass h-fit space-y-3 rounded-card p-5 lg:col-span-4"
       >
-        <p className="border-b border-cosmos-border pb-2.5 font-mono text-[11px] uppercase tracking-widest text-cosmos-cyan">
+        <p className="border-b border-cosmos-border pb-2.5 font-mono text-[11px] text-cosmos-text-muted">
           Catálogo ({missions.length} modelos GLB ≤ 2 MB)
         </p>
 
@@ -79,12 +79,12 @@ export function MissionsExplorer({
                 onClick={() => setSelectedSlug(mission.slug)}
                 className={`flex w-full items-start justify-between gap-3 rounded-control border p-3 text-left transition-all ${
                   active
-                    ? "border-cosmos-sky/55 bg-cosmos-deep/80 text-white"
+                    ? "border-cosmos-accent bg-cosmos-elevated text-white"
                     : "border-transparent bg-cosmos-bg/45 text-cosmos-text-muted hover:border-cosmos-border hover:text-cosmos-text"
                 }`}
               >
                 <div className="space-y-0.5">
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-cosmos-cyan/85">
+                  <span className="block font-mono text-[10px] text-cosmos-text-muted">
                     {mMeta?.agency}
                   </span>
                   <span className="block text-sm font-medium text-cosmos-text">
@@ -111,7 +111,7 @@ export function MissionsExplorer({
             href="https://science.nasa.gov/3d-resources/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-cosmos-sky underline decoration-cosmos-border underline-offset-4 hover:text-cosmos-cyan"
+            className="text-cosmos-accent underline decoration-cosmos-border underline-offset-4 hover:text-cosmos-accent"
           >
             NASA Science 3D Resources ↗
           </a>
@@ -161,7 +161,7 @@ export function MissionsExplorer({
               reducedMotion={reducedMotion}
             />
           ) : (
-            <div className="relative flex h-[360px] w-full flex-col items-center justify-center overflow-hidden border border-cosmos-border bg-[#0A0D13] p-6 text-center sm:h-[420px]">
+            <div className="relative flex h-[360px] w-full flex-col items-center justify-center overflow-hidden rounded-control border border-cosmos-border bg-cosmos-bg p-6 text-center sm:h-[420px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={meta.previewImageUrl}
@@ -177,7 +177,7 @@ export function MissionsExplorer({
                       [activeMission.slug]: true,
                     }))
                   }
-                  className="border border-cosmos-accent bg-cosmos-accent px-4 py-2 font-mono text-xs font-medium text-[#07090D] transition-colors hover:bg-cosmos-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
+                  className="rounded-control border border-cosmos-accent bg-cosmos-accent px-4 py-2 font-sans text-xs font-bold text-cosmos-ink transition-colors hover:bg-cosmos-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent"
                 >
                   Abrir modelo 3D ({formatSize(meta.modelSizeKb)})
                 </button>

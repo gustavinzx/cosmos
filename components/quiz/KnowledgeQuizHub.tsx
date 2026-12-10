@@ -270,24 +270,20 @@ export function KnowledgeQuizHub({
         {/* Tela inicial fiel ao painel 9 da referência ("Pronto para o desafio?") */}
         <div className="cosmos-glass overflow-hidden rounded-card">
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Lado esquerdo: imagem espacial NASA com enquadramento cinematográfico */}
-            <div className="relative min-h-[240px] overflow-hidden bg-cosmos-bg lg:col-span-5 lg:min-h-[360px]">
+            {/* Lado esquerdo: imagem espacial NASA com tratamento cromático Design 3.0 */}
+            <div className="cosmos-image-veil min-h-[240px] lg:col-span-5 lg:min-h-[360px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="https://images-assets.nasa.gov/image/PIA21422/PIA21422~medium.jpg"
-                alt="Representação científica da NASA do sistema planetário TRAPPIST-1"
+                alt="Conceito artístico da NASA do sistema planetário TRAPPIST-1"
                 className="h-full w-full object-cover"
               />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050912]/90 via-[#050912]/30 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-[#080f1c]/20 lg:to-[#0d1727]"
-              />
-              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
-                <span className="rounded-full border border-cosmos-sky/35 bg-cosmos-bg/75 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-cosmos-sky backdrop-blur-md">
-                  Modo 3D &amp; Base Verificada
+              <div className="absolute right-4 bottom-4 left-4 z-10 flex items-center justify-between gap-2">
+                <span className="rounded-tag border border-cosmos-border bg-cosmos-bg/90 px-2.5 py-0.5 font-mono text-[11px] text-cosmos-text-muted">
+                  Conceito artístico
                 </span>
-                <span className="font-mono text-[10px] text-cosmos-text-subtle">
-                  NASA / JPL
+                <span className="font-mono text-[10px] text-cosmos-text/85">
+                  NASA / JPL-Caltech
                 </span>
               </div>
             </div>
@@ -295,7 +291,7 @@ export function KnowledgeQuizHub({
             {/* Lado direito: chamada principal, categorias e botão de iniciar */}
             <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-7">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-cosmos-cyan">
+                <p className="font-mono text-[11px] text-cosmos-text-muted">
                   Desafio Científico Interativo
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-cosmos-text sm:text-4xl">
@@ -328,9 +324,9 @@ export function KnowledgeQuizHub({
                         aria-selected={active}
                         onClick={() => handleSelectMode(tab.id, false)}
                         className={cn(
-                          "rounded-control border px-3.5 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky",
+                          "rounded-control border px-3.5 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
                           active
-                            ? "border-cosmos-sky/60 bg-cosmos-primary/15 text-cosmos-text"
+                            ? "border-cosmos-accent bg-cosmos-elevated text-cosmos-text"
                             : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-cosmos-text"
                         )}
                       >
@@ -361,7 +357,7 @@ export function KnowledgeQuizHub({
                           className={cn(
                             "rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
                             active
-                              ? "border-cosmos-sky/60 bg-cosmos-primary/18 text-cosmos-text"
+                              ? "border-cosmos-accent bg-cosmos-elevated text-cosmos-text"
                               : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong"
                           )}
                         >
@@ -394,7 +390,7 @@ export function KnowledgeQuizHub({
           {/* Rodapé estatístico do card inicial (fiel à barra inferior do painel 9) */}
           <div className="grid grid-cols-1 divide-y divide-cosmos-border border-t border-cosmos-border bg-cosmos-bg/45 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="px-6 py-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+              <p className="font-mono text-[11px] text-cosmos-text-muted">
                 4 Categorias
               </p>
               <p className="mt-1 text-xs text-cosmos-text-muted">
@@ -402,7 +398,7 @@ export function KnowledgeQuizHub({
               </p>
             </div>
             <div className="px-6 py-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-cyan">
+              <p className="font-mono text-[11px] text-cosmos-text-muted">
                 100+ Perguntas verificadas
               </p>
               <p className="mt-1 text-xs text-cosmos-text-muted">
@@ -467,9 +463,9 @@ export function KnowledgeQuizHub({
                   aria-selected={active}
                   onClick={() => handleSelectMode(tab.id, true)}
                   className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky",
+                    "rounded-control border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
                     active
-                      ? "border-cosmos-sky/60 bg-cosmos-primary/20 text-cosmos-text"
+                      ? "border-cosmos-accent bg-cosmos-elevated text-cosmos-text"
                       : "border-transparent bg-transparent text-cosmos-text-muted hover:border-cosmos-border hover:bg-cosmos-surface/60 hover:text-cosmos-text"
                   )}
                 >
@@ -505,7 +501,7 @@ export function KnowledgeQuizHub({
                   className={cn(
                     "rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
                     active
-                      ? "border-cosmos-sky/60 bg-cosmos-primary/18 text-cosmos-text"
+                      ? "border-cosmos-accent bg-cosmos-elevated text-cosmos-text"
                       : "border-cosmos-border bg-cosmos-bg/50 text-cosmos-text-muted hover:border-cosmos-border-strong"
                   )}
                 >
@@ -532,7 +528,7 @@ export function KnowledgeQuizHub({
           <div className="cosmos-glass grid grid-cols-2 divide-y divide-cosmos-border rounded-card font-mono sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="p-4">
               <p className="text-[10px] text-cosmos-text-subtle">PROGRESSO</p>
-              <p className="mt-1 text-lg text-cosmos-cyan">
+              <p className="mt-1 text-lg text-cosmos-accent">
                 {finished
                   ? `${questions.length}/${questions.length}`
                   : `${String(qIndex + 1).padStart(2, "0")}/${questions.length || 10}`}
@@ -563,7 +559,7 @@ export function KnowledgeQuizHub({
 
           {loadingQuestions ? (
             <div className="cosmos-glass rounded-card p-6">
-              <p className="font-mono text-xs text-cosmos-sky">
+              <p className="font-mono text-xs text-cosmos-accent">
                 Gerando 10 perguntas verificadas a partir da base de
                 conhecimento...
               </p>
@@ -571,13 +567,13 @@ export function KnowledgeQuizHub({
           ) : !finished && currentQuestion ? (
             <div className="cosmos-glass max-w-3xl rounded-card p-6 sm:p-8">
               <div className="flex items-center justify-between gap-3">
-                <p className="font-mono text-xs text-cosmos-cyan">
+                <p className="font-mono text-xs text-cosmos-accent">
                   PERGUNTA {String(qIndex + 1).padStart(2, "0")} DE{" "}
                   {questions.length} · NÍVEL {currentQuestion.difficulty}
                 </p>
                 <div className="h-1.5 w-28 overflow-hidden rounded-full bg-cosmos-border">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-cosmos-primary to-cosmos-cyan transition-all"
+                    className="h-full rounded-full bg-cosmos-accent transition-all"
                     style={{
                       width: `${Math.round(((qIndex + 1) / Math.max(questions.length, 1)) * 100)}%`,
                     }}
@@ -593,7 +589,7 @@ export function KnowledgeQuizHub({
                   const isSelected = selectedOpt === opt;
                   const isCorrect = opt === currentQuestion.correctOption;
                   let style =
-                    "border-cosmos-border bg-cosmos-bg/55 text-cosmos-text hover:border-cosmos-sky/50 hover:bg-cosmos-surface/80";
+                    "border-cosmos-border bg-cosmos-bg/55 text-cosmos-text hover:border-cosmos-accent hover:bg-cosmos-surface/80";
                   if (selectedOpt !== null) {
                     if (isSelected && isCorrect) {
                       style =
@@ -618,12 +614,12 @@ export function KnowledgeQuizHub({
                       aria-pressed={isSelected}
                       onClick={() => handleAnswer(opt)}
                       className={cn(
-                        "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-3.5 text-left text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-sky",
+                        "flex w-full items-center justify-between gap-4 rounded-control border px-4 py-3.5 text-left text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-accent",
                         style
                       )}
                     >
                       <span>
-                        <span className="mr-3 font-mono text-xs text-cosmos-sky">
+                        <span className="mr-3 font-mono text-xs text-cosmos-accent">
                           [{idx + 1}]
                         </span>
                         {opt}
@@ -664,14 +660,14 @@ export function KnowledgeQuizHub({
                         href={currentQuestion.source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-sky"
+                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
                       >
                         {currentQuestion.source.name}
                       </a>
                     </span>
                     <Link
                       href={currentQuestion.objectHref}
-                      className="text-cosmos-sky underline decoration-cosmos-sky/40 underline-offset-2 hover:text-cosmos-cyan"
+                      className="text-cosmos-accent underline decoration-cosmos-accent/50 underline-offset-2 hover:text-cosmos-accent"
                     >
                       Ver ficha de {currentQuestion.objectName} →
                     </Link>
@@ -692,8 +688,8 @@ export function KnowledgeQuizHub({
             </div>
           ) : finished ? (
             <div className="cosmos-glass flex flex-col gap-6 rounded-card p-6 sm:p-8">
-              <div className="flex flex-col gap-3 border-l-2 border-cosmos-sky py-1 pl-4">
-                <p className="font-mono text-xs uppercase tracking-[0.14em] text-cosmos-cyan">
+              <div className="flex flex-col gap-3 border-l-2 border-cosmos-accent py-1 pl-4">
+                <p className="font-mono text-xs text-cosmos-text-muted">
                   Rodada concluída · {activeMode}
                 </p>
                 <h2 className="text-2xl font-semibold text-cosmos-text sm:text-3xl">
@@ -746,7 +742,7 @@ export function KnowledgeQuizHub({
                       </span>
                       <Link
                         href={item.question.objectHref}
-                        className="text-cosmos-sky underline decoration-cosmos-sky/40 underline-offset-2 hover:text-cosmos-cyan"
+                        className="text-cosmos-accent underline decoration-cosmos-accent/50 underline-offset-2 hover:text-cosmos-accent"
                       >
                         Ficha: {item.question.objectName} →
                       </Link>
@@ -760,7 +756,7 @@ export function KnowledgeQuizHub({
                         href={item.question.source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-sky"
+                        className="underline decoration-cosmos-border-strong underline-offset-2 hover:text-cosmos-accent"
                       >
                         {item.question.source.name}
                       </a>

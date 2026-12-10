@@ -95,9 +95,16 @@ function HeroEarthGlobe({
     []
   );
 
+  const earthMatRef = useRef<THREE.ShaderMaterial | null>(null);
+  const atmoMatRef = useRef<THREE.ShaderMaterial | null>(null);
+
   useEffect(() => {
+    earthMatRef.current = earthMat;
+    atmoMatRef.current = atmoMat;
     onReady?.();
     return () => {
+      earthMatRef.current = null;
+      atmoMatRef.current = null;
       earthMat.dispose();
       atmoMat.dispose();
     };
@@ -114,7 +121,6 @@ function HeroEarthGlobe({
     smoothMouse.current.y +=
       (pointerRef.current.y - smoothMouse.current.y) * 0.04;
 
-    earthMat.uniforms.uTime.value = t;
     sunVec
       .set(
         -0.76 + (smoothMouse.current.x - 0.5) * 0.38,
@@ -122,8 +128,15 @@ function HeroEarthGlobe({
         0.34
       )
       .normalize();
-    (earthMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
-    (atmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
+    if (earthMatRef.current) {
+      earthMatRef.current.uniforms.uTime.value = t;
+      (earthMatRef.current.uniforms.uSunDir.value as THREE.Vector3).copy(
+        sunVec
+      );
+    }
+    if (atmoMatRef.current) {
+      (atmoMatRef.current.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
+    }
 
     if (earthMeshRef.current && !reducedMotion) {
       earthMeshRef.current.rotation.y += dt * 0.032;

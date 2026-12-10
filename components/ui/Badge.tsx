@@ -1,24 +1,26 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export type BadgeVariant = "neutral" | "accent" | "success" | "danger";
+export type BadgeVariant =
+  "neutral" | "accent" | "cold" | "success" | "danger" | "warning";
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
 }
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  neutral: "border-cosmos-border bg-cosmos-surface text-cosmos-text-muted",
-  accent: "border-cosmos-accent/45 bg-cosmos-accent/[0.08] text-cosmos-accent",
-  success:
-    "border-cosmos-success/40 bg-cosmos-success/[0.08] text-cosmos-success",
-  danger: "border-cosmos-danger/45 bg-cosmos-danger/[0.08] text-cosmos-danger",
+  neutral: "border-cosmos-border bg-cosmos-bg text-cosmos-text-muted",
+  accent: "border-cosmos-accent/50 bg-cosmos-accent/10 text-cosmos-accent",
+  cold: "border-cosmos-cold/45 bg-cosmos-cold/10 text-cosmos-cold",
+  success: "border-cosmos-success/45 bg-cosmos-success/10 text-cosmos-success",
+  danger: "border-cosmos-danger/45 bg-cosmos-danger/10 text-cosmos-danger",
+  warning: "border-cosmos-warning/45 bg-cosmos-warning/10 text-cosmos-warning",
 };
 
 /**
- * Etiqueta técnica retangular (sem pílula e sem bolinha colorida).
- * Reservada para classificações científicas e estados de telemetria reais
- * (ex.: "PHA", "ZONA HABITÁVEL", "CLASSE X").
+ * Etiqueta técnica funcional (raio 4px, sem pílula e sem bolinha decorativa).
+ * Uso exclusivo para estados científicos e rótulos de fidelidade
+ * (ex.: "PHA", "Conceito artístico", "Dados estimados").
  */
 export function Badge({
   variant = "neutral",
@@ -29,7 +31,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-tag border px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.04em] uppercase",
+        "inline-flex items-center rounded-tag border px-2 py-0.5 font-mono text-[11px] font-medium",
         VARIANT_CLASSES[variant],
         className
       )}

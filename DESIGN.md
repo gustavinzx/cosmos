@@ -57,11 +57,11 @@ Para manter identidade autoral e harmonia entre todas as rotas, estão **proibid
 
 Duas famílias de texto + uma de dados, carregadas via `next/font/google`:
 
-- **Conjunto principal:**
-  - **Títulos:** `Unbounded` (`--font-display`) — larga, geométrica, forte, alinhada à estética de pôster espacial estilizado.
+- **Conjunto escolhido e validado em PT-BR (`docs/specimen.png`):**
+  - **Títulos:** `Unbounded` (`--font-display`) — larga, geométrica, forte, alinhada à estética de pôster espacial estilizado. Validada no specimen real (`"Ação, coração, órbita, Júpiter, À, Ã, Õ, ü"`): cedilha, til, agudo, crase e trema renderizam com desenho nativo, alinhamento correto e sem corte de linha.
   - **Texto e interface:** `DM Sans` (`--font-sans`) — legibilidade limpa em português e excelente ritmo em parágrafos e controles.
-  - **Dados e coordenadas:** `JetBrains Mono` (`--font-mono`) — números tabulares (`tabular-nums`), unidades, datas UTC, coordenadas ICRS e telemetria.
-- **Conjunto alternativo (fallback caso `Unbounded` apresente problemas nos diacríticos no specimen em H1):** `Sora` + `Inter` + `IBM Plex Mono`. A decisão será comprovada por specimen em português (`"Ação, coração, órbita, Júpiter, À, Ã, Õ, ü"`) salvo em `docs/specimen.png` no Estágio H1.
+  - **Dados e coordenadas:** `JetBrains Mono` (`--font-mono`) — números tabulares (`tabular-nums`), zero cortado, unidades, datas UTC, coordenadas ICRS e telemetria.
+- **Alternativa testada e descartada (`Sora` + `Inter` + `IBM Plex Mono`):** também apresentou boa cobertura de diacríticos em `docs/specimen.png`, porém com menor personalidade geométrica nos títulos grandes; mantida apenas no comparativo da rota dev `/design`.
 
 ### Escala Tipográfica
 

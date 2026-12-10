@@ -61,34 +61,43 @@ function SunActivityScene({
     [] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  useEffect(() => {
-    surfaceMaterial.uniforms.uActivity.value = activityLevel;
-    surfaceMaterial.uniforms.uLiteMode.value = liteMode ? 1 : 0;
-    coronaMaterial.uniforms.uActivity.value = activityLevel;
-    coronaMaterial.uniforms.uHasCme.value = hasEarthDirectedCme ? 1 : 0;
-  }, [
-    activityLevel,
-    hasEarthDirectedCme,
-    liteMode,
-    surfaceMaterial,
-    coronaMaterial,
-  ]);
+  const surfaceMatRef = useRef<THREE.ShaderMaterial | null>(null);
+  const coronaMatRef = useRef<THREE.ShaderMaterial | null>(null);
 
   useEffect(() => {
+    surfaceMatRef.current = surfaceMaterial;
+    coronaMatRef.current = coronaMaterial;
     return () => {
+      surfaceMatRef.current = null;
+      coronaMatRef.current = null;
       surfaceMaterial.dispose();
       coronaMaterial.dispose();
       setReticleTarget(null);
     };
   }, [surfaceMaterial, coronaMaterial, setReticleTarget]);
 
+  useEffect(() => {
+    if (surfaceMatRef.current) {
+      surfaceMatRef.current.uniforms.uActivity.value = activityLevel;
+      surfaceMatRef.current.uniforms.uLiteMode.value = liteMode ? 1 : 0;
+    }
+    if (coronaMatRef.current) {
+      coronaMatRef.current.uniforms.uActivity.value = activityLevel;
+      coronaMatRef.current.uniforms.uHasCme.value = hasEarthDirectedCme ? 1 : 0;
+    }
+  }, [activityLevel, hasEarthDirectedCme, liteMode]);
+
   const projectedVec = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = reducedMotion ? 12 : state.clock.getElapsedTime();
-    surfaceMaterial.uniforms.uTime.value = t;
-    coronaMaterial.uniforms.uTime.value = t;
+    if (surfaceMatRef.current) {
+      surfaceMatRef.current.uniforms.uTime.value = t;
+    }
+    if (coronaMatRef.current) {
+      coronaMatRef.current.uniforms.uTime.value = t;
+    }
 
     if (sunGroupRef.current && !reducedMotion) {
       sunGroupRef.current.rotation.y += dt * 0.07;

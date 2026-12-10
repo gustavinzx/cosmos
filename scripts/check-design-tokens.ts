@@ -34,6 +34,9 @@ const ALLOWED_CSS_OR_OG = new Set([
   "app/opengraph-image.tsx",
 ]);
 
+/** Rota apenas de desenvolvimento (404 em produção) para o specimen comparativo de fontes (Estágio H1). */
+const ALLOWED_DEV_SPECIMEN_FONTS = new Set(["app/design/page.tsx"]);
+
 /** Arquivos puramente 3D/WebGL (materiais e luzes de cena; ainda reportados como aviso para migração gradual). */
 const WEBGL_SCENE_PATTERN =
   /(?:Scene\.tsx|SpaceCharacters\.tsx|LiveSunCanvas\.tsx)$/;
@@ -108,16 +111,18 @@ for (const dir of SCAN_DIRS) {
       }
 
       // 2. Verificação de fontes fora dos tokens Design 3.0
-      const fontMatches = codeLine.match(DISALLOWED_FONT_RE);
-      if (fontMatches) {
-        for (const match of fontMatches) {
-          violations.push({
-            file: relFile,
-            line: idx + 1,
-            kind: "disallowed-font",
-            match,
-            snippet: rawLine.trim().slice(0, 90),
-          });
+      if (!ALLOWED_DEV_SPECIMEN_FONTS.has(relFile)) {
+        const fontMatches = codeLine.match(DISALLOWED_FONT_RE);
+        if (fontMatches) {
+          for (const match of fontMatches) {
+            violations.push({
+              file: relFile,
+              line: idx + 1,
+              kind: "disallowed-font",
+              match,
+              snippet: rawLine.trim().slice(0, 90),
+            });
+          }
         }
       }
     });

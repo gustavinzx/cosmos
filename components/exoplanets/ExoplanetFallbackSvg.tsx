@@ -1,3 +1,4 @@
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import { classifyPlanet } from "@/lib/exoplanets/classify-planet";
 import type { Exoplanet } from "@/types/nasa";
 
@@ -93,7 +94,7 @@ export function ExoplanetFallbackSvg({
             rx="62"
             ry="84"
             clipPath={`url(#${clipId})`}
-            fill="#07090D"
+            fill={COSMOS_COLORS.night}
             fillOpacity="0.42"
           />
         )}

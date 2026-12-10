@@ -3,37 +3,35 @@
 
 :root {
   color-scheme: dark;
-  --cosmos-bg: #071020;
-  --cosmos-bg-alt: #0a1529;
-  --cosmos-surface: #0d1a31;
-  --cosmos-elevated: #122240;
-  --cosmos-deep: #162e56;
-  --cosmos-border: rgba(170, 198, 232, 0.14);
-  --cosmos-border-strong: rgba(170, 198, 232, 0.28);
-  --cosmos-text: #f6f8fc;
-  --cosmos-text-muted: #a1b2c8;
-  --cosmos-text-subtle: #6e829e;
-  --cosmos-primary: #38d9f5;
-  --cosmos-sky: #73c8ff;
-  --cosmos-cyan: #38d9f5;
-  --cosmos-accent: #f5b84b;
-  --cosmos-accent-hover: #f8ca74;
-  --cosmos-ink: #071020;
-  --cosmos-success: #3fd6a4;
-  --cosmos-danger: #f26d7d;
+  --cosmos-night: #0b0a1f;
+  --cosmos-bg: #0b0a1f;
+  --cosmos-surface: #13122b;
+  --cosmos-elevated: #1b193b;
+  --cosmos-line: #2a2850;
+  --cosmos-border: #2a2850;
+  --cosmos-border-strong: #3e3b70;
+  --cosmos-text: #f4f2fb;
+  --cosmos-text-muted: #b5b1cc;
+  --cosmos-ignition: #ff7a4d;
+  --cosmos-ignition-hover: #ff916b;
+  --cosmos-accent: #ff7a4d;
+  --cosmos-cold: #7dd3fc;
+  --cosmos-success: #4ade80;
+  --cosmos-alert: #f87171;
+  --cosmos-warning: #facc15;
 }
 
 html {
-  background-color: var(--cosmos-bg);
+  background-color: var(--cosmos-night);
   color: var(--cosmos-text);
   scroll-behavior: smooth;
   scrollbar-width: thin;
-  scrollbar-color: #1e355a #071020;
+  scrollbar-color: var(--cosmos-line) var(--cosmos-night);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #1e355a #071020;
+  scrollbar-color: var(--cosmos-line) var(--cosmos-night);
 }
 
 *::-webkit-scrollbar {
@@ -42,56 +40,41 @@ html {
 }
 
 *::-webkit-scrollbar-track {
-  background: #071020;
+  background: var(--cosmos-night);
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #1c3357;
+  background-color: var(--cosmos-line);
   border-radius: 9999px;
-  border: 2px solid #071020;
+  border: 2px solid var(--cosmos-night);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: #2f548a;
+  background-color: var(--cosmos-border-strong);
 }
 
 body {
   position: relative;
   min-height: 100dvh;
-  background-color: var(--cosmos-bg);
-  background-image: linear-gradient(
-    180deg,
-    #0b182e 0%,
-    #071020 42%,
-    #040914 100%
-  );
-  background-attachment: fixed;
+  background-color: var(--cosmos-night);
   color: var(--cosmos-text);
-  font-family:
-    var(--font-sans),
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 16px;
-  line-height: 1.62;
+  line-height: 1.65;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
 }
 
 h1,
 h2 {
-  font-family: var(--font-display), Georgia, "Times New Roman", serif;
-  letter-spacing: -0.015em;
+  font-family: var(--font-display), system-ui, sans-serif;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 h3 {
-  font-family:
-    var(--font-sans),
-    system-ui,
-    -apple-system,
-    sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -104,47 +87,41 @@ select {
 }
 
 ::selection {
-  background-color: rgba(66, 217, 232, 0.28);
-  color: #f1f5fc;
+  background-color: rgba(255, 122, 77, 0.28);
+  color: var(--cosmos-text);
 }
 
 :focus-visible {
-  outline: 2px solid var(--cosmos-sky);
+  outline: 2px solid var(--cosmos-ignition);
   outline-offset: 2px;
 }
 
-/* Superfícies translúcidas padronizadas da identidade visual Cosmos */
-.cosmos-glass {
-  background-color: rgba(13, 23, 39, 0.74);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  box-shadow: 0 24px 64px -28px rgba(2, 6, 18, 0.88);
-}
-
+/* Superfície única de painel Design 3.0 (borda 1px, raio 12px, sem glow ou sombra colorida) */
+.cosmos-panel,
+.cosmos-glass,
 .cosmos-card-surface {
-  background-color: rgba(17, 30, 48, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background-color: var(--cosmos-surface);
+  border: 1px solid var(--cosmos-line);
+  border-radius: 12px;
 }
 
-.cosmos-heading-accent {
-  background-image: linear-gradient(
-    105deg,
-    #73bfff 0%,
-    #42d9e8 60%,
-    #a5c4ff 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Tratamento cromático único para fotografias e conceitos artísticos */
+.cosmos-image-veil {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--cosmos-night);
 }
 
-/* ============================================================================
-   Fundo espacial global: #050912 com profundidade atmosférica azul sutil
-   ============================================================================ */
+.cosmos-image-veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: rgba(11, 10, 31, 0.22);
+  mix-blend-mode: multiply;
+}
 
+/* Fundo espacial base (quieto — a cor mora nas cenas e fotografias) */
 .cosmos-space-bg {
   position: fixed;
   inset: 0;
@@ -157,28 +134,10 @@ select {
 .cosmos-nebula-veil {
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(
-      ellipse 72% 54% at 82% 14%,
-      rgba(20, 44, 80, 0.45),
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 56% 46% at 12% 82%,
-      rgba(14, 38, 74, 0.36),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 42% 32% at 54% 48%,
-      rgba(66, 217, 232, 0.05),
-      transparent 68%
-    );
+  background-color: transparent;
 }
 
-/* ============================================================================
-   Skeleton espacial
-   ============================================================================ */
-
+/* Skeleton de carregamento */
 @keyframes cosmos-shimmer {
   0% {
     background-position: 200% 0;
@@ -191,12 +150,21 @@ select {
 .cosmos-skeleton {
   background-image: linear-gradient(
     90deg,
-    rgba(13, 23, 39, 0.78) 25%,
-    rgba(28, 47, 77, 0.92) 50%,
-    rgba(13, 23, 39, 0.78) 75%
+    var(--cosmos-surface) 25%,
+    var(--cosmos-elevated) 50%,
+    var(--cosmos-surface) 75%
   );
   background-size: 200% 100%;
   animation: cosmos-shimmer 1.8s ease-in-out infinite;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
