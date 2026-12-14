@@ -278,7 +278,7 @@ export default async function UniverseObjectPage({
             {/* Tabela de dados-chave em mono */}
             <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-accent">
                   Dados-chave
                 </p>
                 <span className="font-mono text-[11px] text-cosmos-text-subtle">

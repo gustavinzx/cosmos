@@ -46,8 +46,9 @@ function buildUrl(next: ExoplanetFilterState): string {
   if (next.temp) params.set("temp", next.temp);
   if (next.maxDist) params.set("maxDist", next.maxDist);
   if (next.year) params.set("year", next.year);
-  if (next.sort !== "year") params.set("sort", next.sort);
-  if (next.dir !== "desc" || next.sort !== "year") params.set("dir", next.dir);
+  if (next.sort !== "distance") params.set("sort", next.sort);
+  if (next.dir !== "asc" || next.sort !== "distance")
+    params.set("dir", next.dir);
   if (next.page > 1) params.set("page", String(next.page));
 
   const qs = params.toString();
@@ -103,8 +104,8 @@ export function ExoplanetsCatalog({
     filters.temp ||
     filters.maxDist ||
     filters.year ||
-    filters.sort !== "year" ||
-    filters.dir !== "desc"
+    filters.sort !== "distance" ||
+    filters.dir !== "asc"
   );
 
   return (
@@ -152,6 +153,7 @@ export function ExoplanetsCatalog({
             [
               ["terrestre", "Pequenos"],
               ["super-terra", "Super-Terras"],
+              ["netuniano", "Netunianos"],
               ["gigante-gasoso", "Gigantes"],
             ] as const
           ).map(([key, label]) => {

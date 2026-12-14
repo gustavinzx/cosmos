@@ -133,7 +133,7 @@ export default async function ExoplanetDetailPage({
           <div className="flex flex-col gap-6 lg:col-span-5 lg:pt-12">
             <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-accent">
                   Comparação com a Terra
                 </p>
                 <span className="font-mono text-[11px] text-cosmos-text-subtle">
@@ -257,7 +257,7 @@ export default async function ExoplanetDetailPage({
             {/* Coordenadas celestes */}
             <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-cyan">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-cold">
                   Coordenadas celestes (ICRS)
                 </p>
                 <span className="font-mono text-[11px] text-cosmos-text-subtle">
@@ -277,7 +277,7 @@ export default async function ExoplanetDetailPage({
             {/* Avaliação didática (mesmo módulo usado no quiz da Etapa 7) */}
             <div className="cosmos-glass rounded-card p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-accent">
                   Critério didático de habitabilidade
                 </p>
                 <Badge variant={verdictVariant}>{habitability.label}</Badge>
