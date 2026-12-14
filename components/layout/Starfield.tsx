@@ -127,6 +127,7 @@ export function Starfield() {
 
   const suppressStarsForHero =
     pathname === "/" ||
+    pathname === "/sistema-solar" ||
     pathname === "/explorar" ||
     pathname === "/universo/orrery" ||
     pathname === "/universo/vizinhanca";

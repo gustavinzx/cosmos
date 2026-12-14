@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, JetBrains_Mono, Unbounded } from "next/font/google";
-import { Footer } from "@/components/layout/Footer";
 import { MotionProvider } from "@/components/layout/MotionProvider";
-import { Navbar } from "@/components/layout/Navbar";
+import { NaveAwareChrome } from "@/components/layout/NaveAwareChrome";
 import { Starfield } from "@/components/layout/Starfield";
-import { ObservationReticle } from "@/components/signature/ObservationReticle";
 import { ObservatoryProvider } from "@/components/signature/ObservatoryProvider";
 import { TravelProvider } from "@/components/travel/TravelProvider";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
@@ -94,15 +92,7 @@ export default function RootLayout({
         <MotionProvider>
           <ObservatoryProvider>
             <TravelProvider>
-              <Navbar />
-              <main
-                id="conteudo-principal"
-                className="relative z-10 flex flex-1 flex-col pt-[68px]"
-              >
-                {children}
-              </main>
-              <Footer />
-              <ObservationReticle />
+              <NaveAwareChrome>{children}</NaveAwareChrome>
             </TravelProvider>
           </ObservatoryProvider>
         </MotionProvider>
