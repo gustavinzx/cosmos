@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowRight, Mouse, Play, Rocket, Sparkles } from "lucide-react";
+import { ArrowRight, Mouse, Pause, Play } from "lucide-react";
+import { motion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import { ButtonLink, Container, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { COSMOS_EASE } from "@/lib/motion";
 import { PLANETS, type PlanetId } from "@/lib/solar/planets";
 
 const AtmosphericAscentScene = dynamic(
@@ -65,12 +67,19 @@ export function AtmosphericAscentHero() {
   const { liteMode, reducedMotion } = useObservatory();
 
   const heroRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const pointerRef = useRef({ x: 0.5, y: 0.5 });
 
   const [selectedPlanetId, setSelectedPlanetId] = useState<PlanetId>("terra");
   const [webglFailed, setWebglFailed] = useState(false);
+  const [videoPausedByUser, setVideoPausedByUser] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [loopFading, setLoopFading] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
   const [inView, setInView] = useState(true);
+
+  const activePlanet =
+    PLANETS.find((p) => p.id === selectedPlanetId) ?? PLANETS[2];
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -98,22 +107,72 @@ export function AtmosphericAscentHero() {
     return () => obs.disconnect();
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    if (
+      reducedMotion ||
+      !tabVisible ||
+      !inView ||
+      videoPausedByUser ||
+      videoFailed
+    ) {
+      video.pause();
+    } else {
+      video.play().catch(() => {});
+    }
+  }, [reducedMotion, tabVisible, inView, videoPausedByUser, videoFailed]);
+
   return (
     <div className="relative flex flex-col">
-      {/* 1. Hero Cinematográfico + Terra 3D Gigante à direita (idêntico à Tela 1 da referência) */}
+      {/* 1. Hero Cinematográfico com Vídeo Cósmico em Alta Resolução + Planeta 3D */}
       <section
         ref={heroRef}
         aria-label="Abertura Explore o Universo"
-        className="relative -mt-[68px] flex min-h-[640px] w-full flex-col justify-center overflow-hidden pt-[84px] pb-8 lg:min-h-[660px]"
+        className="relative -mt-[68px] flex min-h-[700px] w-full flex-col justify-between overflow-hidden pt-[112px] pb-8 lg:min-h-[min(860px,94svh)]"
       >
-        {/* Brilho radial atmosférico azul atrás da Terra 3D */}
+        {/* Camada 0: Vídeo em alta resolução ao fundo */}
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-cosmos-bg">
+          <video
+            ref={videoRef}
+            src="/videos/hero-cosmos-bg.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            aria-hidden="true"
+            tabIndex={-1}
+            onError={() => setVideoFailed(true)}
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (v.duration > 0) {
+                const nearSeam =
+                  v.duration - v.currentTime < 0.65 || v.currentTime < 0.25;
+                setLoopFading((prev) => (prev === nearSeam ? prev : nearSeam));
+              }
+            }}
+            className={cn(
+              "h-full w-full scale-[1.01] object-cover object-center contrast-[1.06] saturate-[1.08] transition-opacity duration-700",
+              videoFailed ? "hidden" : loopFading ? "opacity-55" : "opacity-95"
+            )}
+          />
+        </div>
+
+        {/* Camada 1: Véus cinematográficos calibrados para leitura AA e fusão com a seção seguinte */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-[2%] z-0 h-[540px] w-[540px] -translate-y-1/2 rounded-full bg-cosmos-cta/20 blur-[95px] lg:h-[680px] lg:w-[680px]"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-cosmos-bg/82 via-cosmos-bg/34 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-cosmos-bg/65 via-transparent to-cosmos-bg"
         />
 
-        {/* Palco WebGL da Terra 3D */}
-        <div className="absolute inset-0 z-[1]">
+        {/* Camada 2: Palco WebGL transparente flutuando sobre o vídeo */}
+        <div className="absolute inset-0 z-[2]">
           {!webglFailed ? (
             <AtmosphericAscentScene
               planetId={selectedPlanetId}
@@ -121,6 +180,7 @@ export function AtmosphericAscentHero() {
               reducedMotion={reducedMotion}
               liteMode={liteMode}
               paused={!tabVisible || !inView}
+              showStars={videoFailed || reducedMotion}
               onWebglError={() => setWebglFailed(true)}
             />
           ) : (
@@ -128,34 +188,43 @@ export function AtmosphericAscentHero() {
               <div className="h-80 w-80 rounded-full border border-cosmos-accent/40 bg-cosmos-surface shadow-[0_0_80px_rgba(37,132,255,0.3)]" />
             </div>
           )}
-
-          {/* Gradiente de proteção de leitura sutil à esquerda (sobretudo no mobile) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-cosmos-bg via-cosmos-bg/75 to-transparent lg:via-cosmos-bg/35"
-          />
         </div>
 
+        {/* Coluna Editorial Principal */}
         <Container className="pointer-events-none relative z-10 flex flex-1 flex-col justify-center">
-          <div className="pointer-events-auto max-w-xl space-y-5">
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-cosmos-accent">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Observatório Espacial Interativo</span>
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 0.55, ease: COSMOS_EASE }
+            }
+            className="pointer-events-auto max-w-xl space-y-6"
+          >
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-cosmos-border/75 bg-cosmos-surface/45 px-3.5 py-1.5 backdrop-blur-md">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-cosmos-cold"
+                aria-hidden="true"
+              />
+              <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-cosmos-text/90">
+                Observatório Espacial · NASA &amp; JPL
+              </span>
             </div>
 
-            <h1 className="font-display text-5xl leading-[1.04] font-extrabold tracking-[-0.03em] text-cosmos-text sm:text-6xl lg:text-[4.25rem]">
+            <h1 className="font-display text-5xl leading-[1.0] font-extrabold tracking-[-0.035em] text-cosmos-text sm:text-6xl lg:text-[4.75rem]">
               Explore o
-              <span className="cosmos-text-gradient block">Universo</span>
+              <span className="cosmos-text-gradient block pb-1">Universo</span>
             </h1>
 
-            <p className="max-w-md text-base leading-relaxed text-cosmos-text-muted sm:text-[17px]">
-              Descubra os mistérios do espaço, explore planetas, galáxias e
-              muito mais em uma jornada interativa pelo cosmos.
+            <p className="max-w-[29rem] text-base leading-relaxed text-cosmos-text/80 sm:text-[17px]">
+              Descubra os mistérios do espaço em tempo real — planetas em 3D,
+              telemetria orbital ao vivo, exoplanetas e galáxias em uma jornada
+              interativa pelo cosmos.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <ButtonLink href="/explorar" variant="primary" size="lg">
-                <Rocket className="h-4 w-4" aria-hidden="true" />
                 <span>Começar Exploração</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </ButtonLink>
@@ -166,27 +235,67 @@ export function AtmosphericAscentHero() {
                 size="lg"
               >
                 <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                <span>Assistir Demo 3D</span>
+                <span>Modo Astronauta 3D</span>
               </ButtonLink>
             </div>
 
-            {/* Seletor rápido de planetas + indicador "Role para explorar" */}
-            <div className="flex flex-wrap items-center gap-5 pt-4">
-              <a
-                href="#descubra"
-                className="inline-flex items-center gap-2 text-xs font-medium text-cosmos-text-muted transition-colors hover:text-cosmos-text"
+            <dl className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 sm:gap-x-0 sm:divide-x sm:divide-cosmos-border/55">
+              <div className="sm:pr-5">
+                <dt className="font-mono text-xs font-semibold text-cosmos-text">
+                  8 Planetas + Sol
+                </dt>
+                <dd className="text-[11px] text-cosmos-text-muted">
+                  Sistema Solar 3D
+                </dd>
+              </div>
+              <div className="sm:px-5">
+                <dt className="font-mono text-xs font-semibold text-cosmos-text">
+                  ISS · Ao Vivo
+                </dt>
+                <dd className="text-[11px] text-cosmos-text-muted">
+                  Telemetria Orbital
+                </dd>
+              </div>
+              <div className="sm:pl-5">
+                <dt className="font-mono text-xs font-semibold text-cosmos-text">
+                  46 Objetos
+                </dt>
+                <dd className="text-[11px] text-cosmos-text-muted">
+                  Catálogo Verificado
+                </dd>
+              </div>
+            </dl>
+          </motion.div>
+        </Container>
+
+        {/* Dock Inferior Editorial */}
+        <Container className="pointer-events-none relative z-10 mt-auto pt-10">
+          <div className="flex flex-col gap-4 border-t border-cosmos-border/40 pt-5 md:flex-row md:items-center md:justify-between">
+            <a
+              href="#descubra"
+              className="pointer-events-auto inline-flex w-fit items-center gap-2 text-xs font-medium text-cosmos-text-muted transition-colors hover:text-cosmos-text"
+            >
+              <Mouse
+                className="h-4 w-4 text-cosmos-accent"
+                aria-hidden="true"
+              />
+              <span>Role para explorar</span>
+            </a>
+
+            <div className="pointer-events-auto flex flex-wrap items-center gap-3">
+              <Link
+                href={`/universo/${activePlanet.universeSlug}`}
+                className="font-mono text-[11px] text-cosmos-text-muted transition-colors hover:text-cosmos-accent"
               >
-                <Mouse
-                  className="h-4 w-4 text-cosmos-accent"
-                  aria-hidden="true"
-                />
-                <span>Role para explorar</span>
-              </a>
+                {activePlanet.name.toUpperCase()} ·{" "}
+                {activePlanet.facts.diameter} ·{" "}
+                {activePlanet.facts.distanceFromSun}
+              </Link>
 
               <div
                 role="tablist"
                 aria-label="Trocar planeta 3D na abertura"
-                className="no-scrollbar hidden items-center gap-1.5 overflow-x-auto rounded-full border border-cosmos-border/75 bg-cosmos-surface/70 px-2 py-1 backdrop-blur-md sm:inline-flex"
+                className="no-scrollbar hidden items-center gap-1.5 overflow-x-auto rounded-full border border-cosmos-border/75 bg-cosmos-surface/65 px-2 py-1 backdrop-blur-md sm:inline-flex"
               >
                 {PLANETS.slice(0, 6).map((planet) => {
                   const active = planet.id === selectedPlanetId;
@@ -209,6 +318,30 @@ export function AtmosphericAscentHero() {
                   );
                 })}
               </div>
+
+              {!reducedMotion && !videoFailed && (
+                <button
+                  type="button"
+                  onClick={() => setVideoPausedByUser((prev) => !prev)}
+                  aria-label={
+                    videoPausedByUser
+                      ? "Reproduzir vídeo de fundo"
+                      : "Pausar vídeo de fundo"
+                  }
+                  title={
+                    videoPausedByUser
+                      ? "Reproduzir vídeo de fundo"
+                      : "Pausar vídeo de fundo"
+                  }
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-cosmos-border/75 bg-cosmos-surface/65 text-cosmos-text-muted backdrop-blur-md transition-colors hover:border-cosmos-accent hover:text-cosmos-text"
+                >
+                  {videoPausedByUser ? (
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </Container>
