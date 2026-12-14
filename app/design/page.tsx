@@ -27,9 +27,9 @@ const ibmPlexMonoAlt = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Design System v3 (Dev)",
+  title: "Design System v4 — Nave (Dev)",
   description:
-    "Vitrine de tokens, specimen tipográfico PT-BR e componentes do Design System v3 do Cosmos (disponível apenas em desenvolvimento).",
+    "Vitrine de tokens, specimen tipográfico PT-BR (Unbounded, DM Sans, JetBrains Mono) e componentes do Design System v4 'Nave' do Cosmos (disponível apenas em desenvolvimento).",
   robots: {
     index: false,
     follow: false,

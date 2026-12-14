@@ -1,4 +1,25 @@
-# Moodboard & Referências Técnicas — Estágio D1.5 (Efeitos de Assinatura)
+# Moodboard & Referências — Cosmos 4.0 "Nave" (Estágio N0)
+
+> Este documento unifica as decisões visuais e interativas do **Design 4.0 ("Nave")** com o histórico anterior do projeto. Todo código de interior, portas, viagem de dobra, shaders e terminais HTML é **escrito do zero** em React Three Fiber + Next.js, tomando as referências apenas para estudo de composição, cor, ritmo e ergonomia.
+
+---
+
+## 0. Referências do Design 4.0 — "Nave" (Estágio N0)
+
+| Referência                                                                 | O que levamos (princípios)                                                                                                                                                                                                                   | O que evitamos                                                                                                                      |
+| :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| **Normandy (_Mass Effect_)**                                               | Corredor técnico limpo com iluminação intencional por zona, janelas laterais enquadrando corpos celestes, faixa guia no piso levando à ponte/Cúpula e sensação de "cada sala tem um propósito".                                              | Poluição de painéis holográficos flutuantes em excesso, corredores escuros demais sem contraste para leitura.                       |
+| **_Alien: Isolation_ & _Dead Space_**                                      | Interface integrada ao mundo (molduras de porta sinalizadas com laranja `#FF7A4D`, terminais conectados às estações físicas, luz de alerta no Centro de Operações ligada a eventos solares reais).                                           | Desconforto de câmera, aberração cromática pesada permanente ou fontes ilegíveis em telas pequenas.                                 |
+| **_Elite Dangerous_ & _FTL_**                                              | Leitura espacial limpa pela moldura da Cúpula (`1px` discreto), separação clara entre visão panorâmica e telemetria mono (`tabular-nums`), mapa tático compacto da nave mostrando a sala atual.                                              | Sobrecarga de medidores/HUD simultâneos cobrindo a janela de observação.                                                            |
+| _**Myst**_                                                                 | Caminhada guiada entre nós do grafo (clicar no mapa move suavemente até a estação e enquadra o pedestal) combinada com acesso instantâneo por URL direta.                                                                                    | Bloquear links diretos ou forçar animações longas quando o usuário quer abrir uma rota diretamente ou usa `prefers-reduced-motion`. |
+| **`bruno-simon.com`, `lusion.co`, `activetheory.net`**                     | Fluxo contínuo em **um único canvas persistente**, transição com alongamento de FOV + riscos luminosos de dobra, foco suave de câmera (`exp(-k*dt)`), arrastar para girar objeto focado.                                                     | Pós-processamento pesado rodando em dispositivos móveis/Modo leve ou efeitos que comprometam `60 fps`.                              |
+| **`eyes.nasa.gov`, `apolloinrealtime.org`, `stellarium-web.org`**          | Honestidade científica rigorosa: distâncias comprimidas da Cúpula explicitamente rotuladas como **`ilustração`**, separação nítida do Orrery real (`1800–2050`), dados medidos vs. estimados com fonte.                                      | Apresentar modelos bonitos ou escalas comprimidas como medição real.                                                                |
+| **Dribbble / Behance ("spaceship interior", "sci-fi UI")**                 | Disciplina cromática (casco escuro frio `#0B0A1F`/`#13122B`, cor viva vindo de fora pelas janelas, **um único acento de interação `#FF7A4D`**), bordas secas `1px`, cantos técnicos (`10px`/`12px`).                                         | Neon roxo/ciano competindo, gradientes em botões/textos, glow artificial ou clones visuais de template.                             |
+| **Protótipo aprovado ([`docs/prototipo-nave.html`](prototipo-nave.html))** | Ritmo do corredor linear com estações alternadas (`-1/+1`), portas de duas folhas com bloqueio físico, abertura por proximidade (`3.5 u`), salto de dobra pela porta final, botões HTML projetados sobre planetas e `Esc` voltando um nível. | Uso direto do script monolítico r128; reimplementação modular em R3F + dados reais `lib/universe`, `lib/nasa` e `lib/assets`.       |
+
+---
+
+# Histórico — Estágio D1.5 (Efeitos de Assinatura)
 
 Este documento registra os princípios visuais e técnicos extraídos das referências estudadas para o **Design 2.0 (Estágio D1.5)** do Cosmos, bem como o que **evitamos explicitamente** e a verificação das licenças de bibliotecas utilizadas.
 

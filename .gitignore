@@ -41,3 +41,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw 3D assets (downloaded manually before optimization)
+/assets-brutos/*
+!/assets-brutos/README.md

@@ -1,4 +1,25 @@
-# Auditoria de Design — Cosmos (Estágio H0)
+# Auditoria de Design — Cosmos (Histórico H0 → Pré-Estágio N0 "Nave")
+
+> Este arquivo preserva o levantamento original do Estágio H0 e registra no topo a **Auditoria Pré-Estágio N0** antes da transição gradual para o **Design 4.0 ("Nave")**.
+
+---
+
+## 0. Auditoria Pré-Estágio N0 — Design 4.0 "Nave" (2026-12-14)
+
+Medição automática executada sobre `app/` e `components/` no branch `design/4.0-nave` antes de iniciar o corte vertical (N1):
+
+| Métrica                                                                                 | Contagem Atual (Pré-N0)  | Status no Estágio N0                                                                                          | Meta N1–N6 ("Nave")                                                                          |
+| :-------------------------------------------------------------------------------------- | :----------------------: | :------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| **Arquivos de UI (`app/` + `components/`)**                                             |      `101` arquivos      | Base unificada sob tokens                                                                                     | Arquitetura orientada a estações em canvas único                                             |
+| **Hexadecimais hardcoded em UI**                                                        | **`0`** (`check:tokens`) | **Aprovado** (`115` apenas em `*Scene.tsx` WebGL 3D)                                                          | Manter **`0`** em HTML/CSS                                                                   |
+| **Fontes fora dos tokens (`Playfair`/`Georgia`/`font-serif`)**                          | **`0`** (`check:tokens`) | **Aprovado** — migrado para `Unbounded` + `DM Sans` + `JetBrains Mono`                                        | `0` em todo o projeto                                                                        |
+| **Ocorrências legadas de `bg-cosmos-cta` / `cosmos-btn-glow` / `cosmos-text-gradient`** |     `40` ocorrências     | Neutralizadas no CSS global (sem gradiente/glow; texto `#0B0A1F` sobre `#FF7A4D`) até refatoração por estação | Migrar para classes limpas sem glow nem `ctaBlue` até N5                                     |
+| **Ocorrências de `rounded-full` em UI**                                                 |    `102` ocorrências     | Mantido intacto nas rotas existentes durante N0 (sem mexer em páginas)                                        | Reduzir pílulas decorativas nos novos terminais (`control: 10px`, `panel: 12px`, `tag: 4px`) |
+| **Classes com medidas arbitrárias `-[...]`**                                            |    `289` ocorrências     | Mapeadas em layouts/overlays                                                                                  | Consolidar nos tokens de espaçamento e painel                                                |
+
+---
+
+# Auditoria de Design Original — Cosmos (Estágio H0)
 
 > Levantamento completo do repositório antes da transição para o **Design 3.0 ("Embarque")**. Nenhuma aparência de página foi alterada neste estágio.
 
