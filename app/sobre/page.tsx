@@ -64,6 +64,28 @@ const DATA_APIS = [
     license:
       "NASA Media Usage Guidelines (domínio público com atribuição) e ESA/Hubble.",
   },
+  {
+    code: "ISS LIVE",
+    title: "Where the ISS at? (NORAD 25544)",
+    use: "Rastreamento orbital em tempo real da Estação Espacial Internacional (latitude, longitude, altitude, velocidade e iluminação) em /hoje e no modo Astronauta 3D.",
+    url: "https://wheretheiss.at/w/developer",
+    license:
+      "API pública gratuita sem chave para projetos educativos e científicos.",
+  },
+  {
+    code: "LL2",
+    title: "The Space Devs — Launch Library 2",
+    use: "Agenda global de próximos lançamentos de foguetes, veículos, plataformas e missões orbitais com cache de 30 min no servidor.",
+    url: "https://thespacedevs.com/llapi",
+    license: "Uso público gratuito com atribuição a The Space Devs.",
+  },
+  {
+    code: "JPL CAD",
+    title: "NASA/JPL Small-Body Database Close-Approach API",
+    use: "Efemérides de aproximações rasantes de asteroides e cometas (< 0,05 UA nos próximos 60 dias) em distâncias lunares.",
+    url: "https://ssd-api.jpl.nasa.gov/doc/cad.html",
+    license: "Dados científicos públicos — NASA/JPL Caltech.",
+  },
 ] as const;
 
 export default function SobrePage() {

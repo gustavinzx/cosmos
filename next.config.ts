@@ -8,7 +8,7 @@ const CONTENT_SECURITY_POLICY = [
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'"
     : "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images-assets.nasa.gov https://apod.nasa.gov https://assets.science.nasa.gov https://esahubble.org https://cdn.eso.org",
+  "img-src 'self' data: blob: https://images-assets.nasa.gov https://apod.nasa.gov https://assets.science.nasa.gov https://esahubble.org https://cdn.eso.org https://*.digitaloceanspaces.com https://*.thespacedevs.com",
   "font-src 'self' data:",
   "connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co https://assets.science.nasa.gov https://www.gstatic.com",
   "worker-src 'self' blob:",

@@ -2,8 +2,11 @@
 
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Focus,
+  Layers,
   Pause,
   Play,
   RotateCcw,
@@ -195,48 +198,73 @@ const EARTH_CORE_LAYERS: readonly {
   name: string;
   dotClass: string;
   ringClass: string;
+  barClass: string;
+  widthPct: number;
   description: string;
   thickness: string;
+  depth: string;
+  state: string;
+  composition: string;
   temperature: string;
 }[] = [
   {
     id: "terra-crosta",
     name: "Crosta",
     dotClass: "bg-cosmos-accent",
-    ringClass: "border-cosmos-accent shadow-[0_0_12px_rgba(77,166,255,0.65)]",
+    ringClass: "border-cosmos-accent",
+    barClass: "bg-cosmos-accent",
+    widthPct: 1.1,
     description:
-      "Camada rochosa superficial fina onde repousam os continentes, o assoalho oceânico e toda a biosfera terrestre.",
+      "A casca rochosa fina onde ficam os continentes, o fundo dos oceanos e toda a vida conhecida.",
     thickness: "5 a 70 km",
+    depth: "0 a ~70 km",
+    state: "Sólida",
+    composition: "Basalto, granito e água",
     temperature: "~ 0 °C a 400 °C",
   },
   {
     id: "terra-manto",
     name: "Manto",
-    dotClass: "bg-cosmos-cold",
-    ringClass: "border-cosmos-cold shadow-[0_0_12px_rgba(92,225,230,0.65)]",
+    dotClass: "bg-cosmos-danger",
+    ringClass: "border-cosmos-danger",
+    barClass: "bg-cosmos-danger",
+    widthPct: 44.4,
     description:
-      "Camada rochosa quente de silicatos que se estende abaixo da crosta e impulsiona a deriva das placas tectônicas.",
+      "Rocha quente que ocupa a maior parte do volume da Terra. Ela flui muito lentamente e move as placas tectônicas.",
     thickness: "~ 2.900 km",
+    depth: "~70 a ~2.900 km",
+    state: "Sólida, mas flui lentamente",
+    composition: "Silicatos de ferro e magnésio",
     temperature: "~ 1.000 °C a 3.700 °C",
   },
   {
     id: "terra-nucleo-externo",
     name: "Núcleo Externo",
     dotClass: "bg-cosmos-warning",
-    ringClass: "border-cosmos-warning shadow-[0_0_12px_rgba(245,184,75,0.65)]",
+    ringClass: "border-cosmos-warning",
+    barClass: "bg-cosmos-warning",
+    widthPct: 35.5,
     description:
-      "Liga líquida de ferro e níquel em convecção contínua responsável por gerar o campo geomagnético protetor da Terra.",
+      "Metal líquido em movimento constante. Esse movimento gera o campo magnético que protege o planeta.",
     thickness: "~ 2.200 km",
+    depth: "~2.900 a ~5.150 km",
+    state: "Líquida",
+    composition: "Ferro e níquel",
     temperature: "~ 4.000 °C a 5.000 °C",
   },
   {
     id: "terra-nucleo-interno",
     name: "Núcleo Interno",
-    dotClass: "bg-cosmos-danger",
-    ringClass: "border-cosmos-danger shadow-[0_0_12px_rgba(248,113,113,0.65)]",
+    dotClass: "bg-cosmos-text",
+    ringClass: "border-cosmos-text",
+    barClass: "bg-cosmos-text",
+    widthPct: 19.1,
     description:
-      "Esfera sólida e densa de ferro e níquel mantida coesa pela pressão gravitacional extrema no centro do planeta.",
+      "Bola de metal sólido no centro da Terra. Ela não derrete porque a pressão ali é enorme.",
     thickness: "~ 1.220 km (raio)",
+    depth: "~5.150 a ~6.371 km",
+    state: "Sólida",
+    composition: "Ferro e níquel",
     temperature: "~ 5.400 °C",
   },
 ];
@@ -273,20 +301,32 @@ export function CosmosExplorerHub({
   const [selectedBodyId, setSelectedBodyId] = useState<ExplorerBodyId | null>(
     "jupiter"
   );
-  const [orbitAnimating, setOrbitAnimating] = useState(false);
+  const [orbitAnimating, setOrbitAnimating] = useState(true);
+  const [orbitSpeedMultiplier, setOrbitSpeedMultiplier] = useState<1 | 3>(1);
   const [cameraZoomFocused, setCameraZoomFocused] = useState(false);
 
   const [activeLayerId, setActiveLayerId] =
     useState<EarthCoreLayerId>("terra-manto");
+  const [explodedLayers, setExplodedLayers] = useState(false);
 
   const defaultConstellation =
     CONSTELLATIONS.find((c) => c.id === "orion")?.id ?? CONSTELLATIONS[0].id;
   const [selectedConstellationId, setSelectedConstellationId] =
     useState<string>(defaultConstellation);
+  const [selectedStarId, setSelectedStarId] = useState<string | null>(null);
+  const [showConstellationLines, setShowConstellationLines] = useState(true);
+  const [showConstellationNames, setShowConstellationNames] = useState(true);
   const [constellationQuery, setConstellationQuery] = useState("");
 
   const [selectedBeaconId, setSelectedBeaconId] =
     useState<string>("conquistas");
+  const [liveIss, setLiveIss] = useState<{
+    latitude: number;
+    longitude: number;
+    altitudeKm: number;
+    velocityKmh: number;
+    visibility: string;
+  } | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
 
@@ -312,6 +352,38 @@ export function CosmosExplorerHub({
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
+  useEffect(() => {
+    if (mode !== "astronauta" || !tabVisible) return;
+    let active = true;
+    const fetchIss = async () => {
+      try {
+        const res = await fetch("/api/iss", { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          ok?: boolean;
+          data?: {
+            latitude: number;
+            longitude: number;
+            altitudeKm: number;
+            velocityKmh: number;
+            visibility: string;
+          };
+        };
+        if (active && payload.ok && payload.data) {
+          setLiveIss(payload.data);
+        }
+      } catch {
+        // Silencioso caso offline
+      }
+    };
+    void fetchIss();
+    const timer = window.setInterval(() => void fetchIss(), 20_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [mode, tabVisible]);
+
   const filteredConstellations = useMemo(() => {
     const q = constellationQuery.trim().toLowerCase();
     if (!q) return CONSTELLATIONS;
@@ -327,6 +399,14 @@ export function CosmosExplorerHub({
     CONSTELLATIONS.find((c) => c.id === selectedConstellationId) ??
     CONSTELLATIONS[0];
 
+  const activeStar =
+    activeConstellation.stars.find((s) => s.id === selectedStarId) ?? null;
+
+  const activeLayerIndex = Math.max(
+    0,
+    EARTH_CORE_LAYERS.findIndex((l) => l.id === activeLayerId)
+  );
+
   const activeModeMeta =
     EXPLORER_MODES.find((m) => m.id === mode) ?? EXPLORER_MODES[0];
 
@@ -337,9 +417,9 @@ export function CosmosExplorerHub({
     EARTH_CORE_LAYERS[1];
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-68px)] w-full flex-col overflow-hidden bg-cosmos-bg lg:h-[calc(100dvh-68px)]">
+    <div className="relative flex min-h-[calc(100dvh-68px)] w-full flex-col overflow-hidden bg-cosmos-bg md:h-[calc(100dvh-68px)]">
       {/* Palco 3D ocupando a tela inteira atrás dos painéis de vidro (idêntico às Telas 2, 3, 4 e 5) */}
-      <div className="relative h-[540px] w-full shrink-0 lg:absolute lg:inset-0 lg:h-full">
+      <div className="relative h-[540px] w-full shrink-0 md:absolute md:inset-0 md:h-full">
         {!webglFailed ? (
           <CosmosExplorerScene
             mode={mode}
@@ -349,13 +429,20 @@ export function CosmosExplorerHub({
               if (id) setCameraZoomFocused(true);
             }}
             orbitAnimating={orbitAnimating}
+            orbitSpeedMultiplier={orbitSpeedMultiplier}
             cameraZoomFocused={cameraZoomFocused}
             activeLayerId={activeLayerId}
             onSelectLayer={setActiveLayerId}
+            explodedLayers={explodedLayers}
             selectedConstellationId={selectedConstellationId}
-            onSelectConstellation={setSelectedConstellationId}
-            showConstellationLines={true}
-            showConstellationNames={true}
+            onSelectConstellation={(id) => {
+              setSelectedConstellationId(id);
+              setSelectedStarId(null);
+            }}
+            selectedStarId={selectedStarId}
+            onSelectStar={setSelectedStarId}
+            showConstellationLines={showConstellationLines}
+            showConstellationNames={showConstellationNames}
             selectedBeaconId={selectedBeaconId}
             onSelectBeacon={setSelectedBeaconId}
             reducedMotion={reducedMotion}
@@ -375,7 +462,7 @@ export function CosmosExplorerHub({
         )}
 
         {/* Cabeçalho flutuante superior esquerdo sobre o espaço (Telas 2, 3, 4 e 5) */}
-        <div className="pointer-events-none absolute top-5 right-4 left-4 z-20 mx-auto max-w-content sm:top-7 sm:right-6 sm:left-6 lg:right-8 lg:left-8">
+        <div className="pointer-events-none absolute top-5 right-4 left-4 z-30 mx-auto max-w-content sm:top-7 sm:right-6 sm:left-6 md:right-8 md:left-8">
           <div className="pointer-events-auto inline-flex flex-col gap-3">
             <div>
               <h1 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-cosmos-text sm:text-4xl">
@@ -417,7 +504,7 @@ export function CosmosExplorerHub({
 
         {/* Controles inferiores discretos — Tela 2 (Sistema Solar) */}
         {mode === "sistema-solar" && (
-          <div className="pointer-events-none absolute right-4 bottom-5 left-4 z-20 mx-auto flex max-w-content flex-wrap items-center justify-between gap-3 sm:right-6 sm:left-6 lg:right-8 lg:left-8">
+          <div className="pointer-events-none absolute right-4 bottom-5 left-4 z-40 mx-auto flex max-w-content flex-wrap items-center justify-between gap-3 sm:right-6 sm:left-6 md:right-8 md:left-8">
             <div className="pointer-events-auto flex items-center gap-2">
               <button
                 type="button"
@@ -453,16 +540,29 @@ export function CosmosExplorerHub({
 
               <button
                 type="button"
+                onClick={() =>
+                  setOrbitSpeedMultiplier((prev) => (prev === 1 ? 3 : 1))
+                }
+                aria-label={`Velocidade orbital ${orbitSpeedMultiplier}x`}
+                title="Alternar velocidade orbital (1x / 3x)"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface/85 px-3 font-mono text-xs font-semibold text-cosmos-text-muted backdrop-blur-md transition-colors hover:border-cosmos-accent hover:text-cosmos-text"
+              >
+                {orbitSpeedMultiplier}×
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
-                  setOrbitAnimating(false);
+                  setOrbitAnimating(true);
+                  setOrbitSpeedMultiplier(1);
                   setCameraZoomFocused(false);
-                  setSelectedBodyId("jupiter");
                 }}
-                aria-label="Restaurar alinhamento padrão"
-                title="Restaurar visão padrão"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface/85 text-cosmos-text-muted backdrop-blur-md transition-colors hover:border-cosmos-accent hover:text-cosmos-text"
+                aria-label="Restaurar visão completa do Sistema Solar"
+                title="Visão panorâmica do Sistema Solar"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-cosmos-border bg-cosmos-surface/85 px-3 text-xs font-medium text-cosmos-text-muted backdrop-blur-md transition-colors hover:border-cosmos-accent hover:text-cosmos-text"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Visão geral</span>
               </button>
 
               <div className="no-scrollbar hidden items-center gap-1 overflow-x-auto rounded-full border border-cosmos-border/75 bg-cosmos-surface/80 px-2 py-1 backdrop-blur-md md:flex">
@@ -539,7 +639,7 @@ export function CosmosExplorerHub({
         {mode === "sistema-solar" && (
           <aside
             aria-label={`Detalhes de ${activeBodyDetails.name}`}
-            className="cosmos-glass pointer-events-auto w-full rounded-panel p-6 lg:ml-auto lg:w-[330px]"
+            className="cosmos-glass pointer-events-auto w-full rounded-panel p-6 md:ml-auto md:w-[330px]"
           >
             <h2 className="font-display text-2xl font-bold text-cosmos-text">
               {activeBodyDetails.name}
@@ -592,46 +692,69 @@ export function CosmosExplorerHub({
 
         {/* MODO 2: SELETOR VERTICAL + CARD CONECTADO — CAMADAS DA TERRA (TELA 3) */}
         {mode === "camadas" && (
-          <div className="pointer-events-auto flex flex-col items-stretch gap-4 sm:flex-row sm:items-center lg:ml-auto">
-            {/* Pílulas verticais com pontos luminosos coloridos */}
-            <div
-              role="tablist"
-              aria-label="Selecionar camada interna da Terra"
-              className="flex flex-col gap-2.5 sm:w-52"
-            >
-              {EARTH_CORE_LAYERS.map((layer) => {
-                const active = layer.id === activeLayer.id;
-                return (
-                  <button
-                    key={layer.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveLayerId(layer.id)}
-                    className={cn(
-                      "cosmos-glass relative flex items-center gap-3 rounded-control px-4 py-3 text-left text-sm font-medium transition-all",
-                      active
-                        ? "border-cosmos-accent/70 bg-cosmos-elevated/95 text-cosmos-text"
-                        : "text-cosmos-text-muted hover:text-cosmos-text"
-                    )}
-                  >
-                    <span
+          <div className="pointer-events-auto flex flex-col items-stretch gap-4 sm:flex-row sm:items-center md:ml-auto">
+            {/* Seletor de camadas com legenda clara do que está sendo analisado */}
+            <div className="flex flex-col gap-2.5 sm:w-56">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <p className="text-[11px] font-medium text-cosmos-text-muted">
+                  Selecione no globo ou na lista
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-pressed={explodedLayers}
+                onClick={() => setExplodedLayers((v) => !v)}
+                className={cn(
+                  "inline-flex items-center justify-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all",
+                  explodedLayers
+                    ? "cosmos-btn-glow border-cosmos-accent text-cosmos-text"
+                    : "border-cosmos-border bg-cosmos-surface/85 text-cosmos-text-muted hover:border-cosmos-accent/60 hover:text-cosmos-text"
+                )}
+              >
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {explodedLayers ? "Unir camadas 3D" : "Separar camadas 3D"}
+                </span>
+              </button>
+              <div
+                role="tablist"
+                aria-label="Selecionar camada interna da Terra"
+                className="flex flex-col gap-2.5"
+              >
+                {EARTH_CORE_LAYERS.map((layer) => {
+                  const active = layer.id === activeLayer.id;
+                  return (
+                    <button
+                      key={layer.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setActiveLayerId(layer.id)}
                       className={cn(
-                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                        active ? layer.ringClass : "border-cosmos-border"
+                        "cosmos-glass relative flex items-center gap-3 rounded-control px-4 py-3 text-left text-sm font-medium transition-all",
+                        active
+                          ? "border-cosmos-accent/70 bg-cosmos-elevated/95 text-cosmos-text"
+                          : "text-cosmos-text-muted hover:text-cosmos-text"
                       )}
                     >
                       <span
                         className={cn(
-                          "h-2.5 w-2.5 rounded-full",
-                          layer.dotClass
+                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+                          active ? layer.ringClass : "border-cosmos-border"
                         )}
-                      />
-                    </span>
-                    <span>{layer.name}</span>
-                  </button>
-                );
-              })}
+                      >
+                        <span
+                          className={cn(
+                            "h-2.5 w-2.5 rounded-full",
+                            layer.dotClass
+                          )}
+                        />
+                      </span>
+                      <span>{layer.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Conector horizontal luminoso entre a pílula ativa e o card */}
@@ -640,33 +763,120 @@ export function CosmosExplorerHub({
               className="hidden h-[1px] w-8 bg-cosmos-accent/60 sm:block"
             />
 
-            {/* Card de detalhes da camada (idêntico à Tela 3) */}
+            {/* Card de detalhes da camada analisada */}
             <aside
               aria-label={`Detalhes da camada ${activeLayer.name}`}
-              className="cosmos-glass w-full rounded-panel p-6 sm:w-[310px]"
+              className="cosmos-glass w-full rounded-panel p-6 sm:w-[340px]"
             >
-              <h2 className="font-display text-2xl font-bold text-cosmos-text">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[11px] text-cosmos-accent">
+                  Em análise · camada {activeLayerIndex + 1} de{" "}
+                  {EARTH_CORE_LAYERS.length}
+                </p>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Camada anterior"
+                    disabled={activeLayerIndex === 0}
+                    onClick={() =>
+                      setActiveLayerId(
+                        EARTH_CORE_LAYERS[Math.max(0, activeLayerIndex - 1)].id
+                      )
+                    }
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface/80 text-cosmos-text-muted transition-colors hover:border-cosmos-accent hover:text-cosmos-text disabled:opacity-35"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Próxima camada"
+                    disabled={activeLayerIndex === EARTH_CORE_LAYERS.length - 1}
+                    onClick={() =>
+                      setActiveLayerId(
+                        EARTH_CORE_LAYERS[
+                          Math.min(
+                            EARTH_CORE_LAYERS.length - 1,
+                            activeLayerIndex + 1
+                          )
+                        ].id
+                      )
+                    }
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface/80 text-cosmos-text-muted transition-colors hover:border-cosmos-accent hover:text-cosmos-text disabled:opacity-35"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <h2 className="mt-1 font-display text-2xl font-bold text-cosmos-text">
                 {activeLayer.name}
               </h2>
               <p className="mt-2.5 text-xs leading-relaxed text-cosmos-text-muted">
                 {activeLayer.description}
               </p>
 
-              <dl className="mt-5 space-y-3 border-t border-cosmos-border/70 pt-4">
+              {/* Perfil de profundidade: da superfície ao centro */}
+              <div className="mt-4">
+                <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full">
+                  {EARTH_CORE_LAYERS.map((layer) => (
+                    <button
+                      key={layer.id}
+                      type="button"
+                      aria-label={`Selecionar ${layer.name}`}
+                      onClick={() => setActiveLayerId(layer.id)}
+                      style={{ width: `${Math.max(layer.widthPct, 3)}%` }}
+                      className={cn(
+                        "h-full transition-opacity",
+                        layer.barClass,
+                        layer.id === activeLayer.id
+                          ? "opacity-100"
+                          : "opacity-30 hover:opacity-60"
+                      )}
+                    />
+                  ))}
+                </div>
+                <div className="mt-1 flex justify-between font-mono text-[10px] text-cosmos-text-muted">
+                  <span>Superfície</span>
+                  <span>Centro · 6.371 km</span>
+                </div>
+              </div>
+
+              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-cosmos-border/70 pt-4">
+                <div>
+                  <dt className="text-[11px] text-cosmos-text-muted">
+                    Profundidade
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-cosmos-text">
+                    {activeLayer.depth}
+                  </dd>
+                </div>
                 <div>
                   <dt className="text-[11px] text-cosmos-text-muted">
                     Espessura
                   </dt>
-                  <dd className="mt-0.5 font-display text-lg font-bold text-cosmos-text">
+                  <dd className="mt-0.5 text-sm font-semibold text-cosmos-text">
                     {activeLayer.thickness}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-cosmos-text-muted">Estado</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-cosmos-text">
+                    {activeLayer.state}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] text-cosmos-text-muted">
                     Temperatura
                   </dt>
-                  <dd className="mt-0.5 font-display text-lg font-bold text-cosmos-text">
+                  <dd className="mt-0.5 text-sm font-semibold text-cosmos-text">
                     {activeLayer.temperature}
+                  </dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[11px] text-cosmos-text-muted">
+                    Composição
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-cosmos-text">
+                    {activeLayer.composition}
                   </dd>
                 </div>
               </dl>
@@ -684,11 +894,11 @@ export function CosmosExplorerHub({
 
         {/* MODO 3: LISTA À ESQUERDA + CARD À DIREITA — CONSTELAÇÕES (TELA 4) */}
         {mode === "constelacoes" && (
-          <div className="pointer-events-none flex w-full flex-col justify-between gap-5 lg:mt-24 lg:flex-row lg:items-center">
+          <div className="pointer-events-none flex w-full flex-col justify-between gap-5 md:mt-24 md:flex-row md:items-center">
             {/* Sidebar esquerda com busca e lista */}
             <aside
               aria-label="Lista de constelações"
-              className="cosmos-glass pointer-events-auto flex max-h-[370px] w-full flex-col rounded-panel p-3.5 lg:w-[250px]"
+              className="cosmos-glass pointer-events-auto flex max-h-[370px] w-full flex-col rounded-panel p-3.5 md:w-[250px]"
             >
               <div className="relative">
                 <Search
@@ -705,6 +915,35 @@ export function CosmosExplorerHub({
                 />
               </div>
 
+              <div className="mt-2.5 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={showConstellationLines}
+                  onClick={() => setShowConstellationLines((v) => !v)}
+                  className={cn(
+                    "flex-1 rounded-full border py-1 text-[11px] font-medium transition-colors",
+                    showConstellationLines
+                      ? "border-cosmos-accent/60 bg-cosmos-cta/25 text-cosmos-text"
+                      : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted"
+                  )}
+                >
+                  Linhas
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showConstellationNames}
+                  onClick={() => setShowConstellationNames((v) => !v)}
+                  className={cn(
+                    "flex-1 rounded-full border py-1 text-[11px] font-medium transition-colors",
+                    showConstellationNames
+                      ? "border-cosmos-accent/60 bg-cosmos-cta/25 text-cosmos-text"
+                      : "border-cosmos-border bg-cosmos-bg/60 text-cosmos-text-muted"
+                  )}
+                >
+                  Rótulos
+                </button>
+              </div>
+
               <ul className="mt-3 flex-1 space-y-1 overflow-y-auto pr-1">
                 {filteredConstellations.map((c) => {
                   const active = c.id === activeConstellation.id;
@@ -712,7 +951,10 @@ export function CosmosExplorerHub({
                     <li key={c.id}>
                       <button
                         type="button"
-                        onClick={() => setSelectedConstellationId(c.id)}
+                        onClick={() => {
+                          setSelectedConstellationId(c.id);
+                          setSelectedStarId(null);
+                        }}
                         className={cn(
                           "flex w-full items-center justify-between rounded-control px-3 py-2 text-left text-xs transition-colors",
                           active
@@ -745,7 +987,7 @@ export function CosmosExplorerHub({
             {/* Card direito de detalhes da constelação */}
             <aside
               aria-label={`Detalhes de ${activeConstellation.namePt}`}
-              className="cosmos-glass pointer-events-auto w-full rounded-panel p-5 lg:w-[290px]"
+              className="cosmos-glass pointer-events-auto w-full rounded-panel p-5 md:w-[290px]"
             >
               <h2 className="font-display text-2xl font-bold text-cosmos-text">
                 {activeConstellation.namePt}
@@ -769,14 +1011,50 @@ export function CosmosExplorerHub({
 
               <div className="mt-3.5 border-t border-cosmos-border/70 pt-3">
                 <p className="text-[11px] text-cosmos-text-muted">
-                  Estrelas principais
+                  Estrelas (clique para inspecionar)
                 </p>
-                <p className="mt-0.5 text-xs font-semibold text-cosmos-text">
-                  {activeConstellation.stars
-                    .slice(0, 3)
-                    .map((s) => s.name)
-                    .join(", ")}
-                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {activeConstellation.stars.slice(0, 5).map((s) => {
+                    const selected = activeStar?.id === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedStarId((prev) =>
+                            prev === s.id ? null : s.id
+                          )
+                        }
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition-colors",
+                          selected
+                            ? "border-cosmos-accent bg-cosmos-cta/35 font-semibold text-cosmos-text"
+                            : "border-cosmos-border bg-cosmos-surface/80 text-cosmos-text-muted hover:border-cosmos-accent/55 hover:text-cosmos-text"
+                        )}
+                      >
+                        {s.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeStar && (
+                  <div className="mt-2.5 rounded-control border border-cosmos-accent/40 bg-cosmos-bg/75 p-2.5 font-mono text-[11px]">
+                    <p className="font-sans text-xs font-semibold text-cosmos-text">
+                      ★ {activeStar.name}
+                    </p>
+                    <p className="mt-0.5 text-cosmos-text-muted">
+                      Mag aparente:{" "}
+                      <span className="text-cosmos-cold">
+                        {activeStar.mag.toFixed(2)}
+                      </span>
+                    </p>
+                    <p className="text-cosmos-text-muted">
+                      RA {activeStar.raHours.toFixed(2)}h · Dec{" "}
+                      {activeStar.decDeg.toFixed(1)}°
+                    </p>
+                  </div>
+                )}
               </div>
 
               <Link
@@ -790,11 +1068,51 @@ export function CosmosExplorerHub({
           </div>
         )}
 
-        {/* MODO 4: PÍLULAS INTERATIVAS À ESQUERDA — ASTRONAUTA 3D (TELA 5) */}
+        {/* MODO 4: PÍLULAS INTERATIVAS À ESQUERDA + TELEMETRIA AO VIVO DA ISS — ASTRONAUTA 3D (TELA 5) */}
         {mode === "astronauta" && (
           <div className="pointer-events-auto mt-16 flex w-full max-w-xs flex-col gap-3">
+            {liveIss && (
+              <div className="cosmos-glass rounded-panel p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-cosmos-cold uppercase">
+                    <span className="h-2 w-2 rounded-full bg-cosmos-cold" />
+                    ISS em Órbita Agora
+                  </span>
+                  <span className="font-mono text-[10px] text-cosmos-text-muted">
+                    {liveIss.visibility === "daylight"
+                      ? "Luz solar"
+                      : "Sombra orbital"}
+                  </span>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-xs">
+                  <div>
+                    <p className="text-[10px] text-cosmos-text-muted">
+                      Altitude
+                    </p>
+                    <p className="font-semibold text-cosmos-text">
+                      {liveIss.altitudeKm.toFixed(1)} km
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-cosmos-text-muted">
+                      Velocidade
+                    </p>
+                    <p className="font-semibold text-cosmos-text">
+                      {Math.round(liveIss.velocityKmh).toLocaleString("pt-BR")}{" "}
+                      km/h
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-1.5 font-mono text-[10px] text-cosmos-text-muted">
+                  Lat {liveIss.latitude.toFixed(2)}° · Lon{" "}
+                  {liveIss.longitude.toFixed(2)}°
+                </p>
+              </div>
+            )}
+
             {ASTRONAUT_BEACONS.map((beacon, idx) => {
               const Icon = idx === 0 ? Rocket : idx === 1 ? Satellite : Wrench;
+              const isSelected = beacon.id === selectedBeaconId;
               const iconColor =
                 idx === 0
                   ? "text-cosmos-accent border-cosmos-accent/40 bg-cosmos-cta/20"
@@ -807,7 +1125,11 @@ export function CosmosExplorerHub({
                   key={beacon.id}
                   href={beacon.href ?? "/universo"}
                   onMouseEnter={() => setSelectedBeaconId(beacon.id)}
-                  className="cosmos-glass group flex items-center gap-3.5 rounded-full px-4 py-3 transition-all hover:translate-x-1 hover:border-cosmos-accent/60"
+                  className={cn(
+                    "cosmos-glass group flex items-center gap-3.5 rounded-full px-4 py-3 transition-all hover:translate-x-1 hover:border-cosmos-accent/60",
+                    isSelected &&
+                      "border-cosmos-accent/70 bg-cosmos-elevated/90"
+                  )}
                 >
                   <span
                     className={cn(

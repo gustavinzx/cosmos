@@ -8,10 +8,20 @@ import {
   AsteroidsSectionSkeleton,
   SpaceWeatherSectionSkeleton,
 } from "@/components/dashboard/DashboardSkeletons";
+import { IssLiveSection } from "@/components/dashboard/IssLiveSection";
 import { SpaceWeatherSection } from "@/components/dashboard/SpaceWeatherSection";
-import { Container } from "@/components/ui";
+import { UpcomingLaunchesSection } from "@/components/dashboard/UpcomingLaunchesSection";
+import { Container, Skeleton } from "@/components/ui";
 import { addUtcDays, formatUtcDate, NasaApiError } from "@/lib/nasa/client";
 import { getApod, getAsteroids, getSpaceWeather } from "@/lib/nasa/services";
+import {
+  getJplCloseApproaches,
+  getLiveIssTelemetry,
+  getUpcomingLaunches,
+  type IssTelemetryData,
+  type JplCloseApproachData,
+  type UpcomingLaunchesData,
+} from "@/lib/space/live-apis";
 import type { ApodData, AsteroidsData, SpaceWeatherData } from "@/types/nasa";
 
 export const metadata: Metadata = {
@@ -113,6 +123,52 @@ async function SpaceWeatherServerBlock() {
   );
 }
 
+async function IssServerBlock() {
+  await connection();
+  let initialData: IssTelemetryData | null = null;
+  let initialError: string | null = null;
+  try {
+    initialData = await getLiveIssTelemetry();
+  } catch {
+    initialError =
+      "Não foi possível consultar a posição instantânea da ISS no momento.";
+  }
+  return (
+    <IssLiveSection initialData={initialData} initialError={initialError} />
+  );
+}
+
+async function LaunchesAndCadServerBlock() {
+  await connection();
+  let launches: UpcomingLaunchesData | null = null;
+  let launchesError: string | null = null;
+  let jplCad: JplCloseApproachData | null = null;
+
+  const [launchesRes, cadRes] = await Promise.allSettled([
+    getUpcomingLaunches(),
+    getJplCloseApproaches(),
+  ]);
+
+  if (launchesRes.status === "fulfilled") {
+    launches = launchesRes.value;
+  } else {
+    launchesError =
+      "Agenda de lançamentos da Launch Library 2 temporariamente em manutenção ou limite público.";
+  }
+
+  if (cadRes.status === "fulfilled") {
+    jplCad = cadRes.value;
+  }
+
+  return (
+    <UpcomingLaunchesSection
+      launches={launches}
+      launchesError={launchesError}
+      jplCad={jplCad}
+    />
+  );
+}
+
 export default function HojePage() {
   return (
     <div className="flex flex-1 flex-col pb-20">
@@ -139,6 +195,18 @@ export default function HojePage() {
               Destaque do dia
             </a>
             <a
+              href="#iss-live-heading"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+            >
+              ISS ao vivo
+            </a>
+            <a
+              href="#launches-heading"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+            >
+              Lançamentos
+            </a>
+            <a
               href="#asteroids-heading"
               className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
             >
@@ -156,6 +224,26 @@ export default function HojePage() {
 
       <Suspense fallback={<ApodSectionSkeleton />}>
         <ApodServerBlock />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <Container className="py-8">
+            <Skeleton className="h-[340px] w-full rounded-panel" />
+          </Container>
+        }
+      >
+        <IssServerBlock />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <Container className="py-8">
+            <Skeleton className="h-[380px] w-full rounded-panel" />
+          </Container>
+        }
+      >
+        <LaunchesAndCadServerBlock />
       </Suspense>
 
       <Suspense fallback={<AsteroidsSectionSkeleton />}>

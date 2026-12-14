@@ -151,7 +151,7 @@ export function Footer({ customLogoSrc }: FooterProps) {
               aria-hidden="true"
             />
             <span className="font-medium text-cosmos-text">
-              Dados públicos fornecidos pela NASA
+              Dados públicos: NASA · JPL · NOAA · Space Devs · ISS Live
             </span>
           </div>
         </div>

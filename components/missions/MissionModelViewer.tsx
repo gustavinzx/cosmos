@@ -68,21 +68,6 @@ function NormalizedGltfModel({ url }: { url: string }) {
     };
   }, [scene]);
 
-  useEffect(() => {
-    return () => {
-      normalized.object.traverse((node) => {
-        if (node instanceof THREE.Mesh) {
-          node.geometry?.dispose();
-          if (Array.isArray(node.material)) {
-            node.material.forEach((m) => m.dispose());
-          } else {
-            node.material?.dispose();
-          }
-        }
-      });
-    };
-  }, [normalized]);
-
   return (
     <group position={normalized.offset} scale={normalized.scale}>
       <primitive object={normalized.object} />
