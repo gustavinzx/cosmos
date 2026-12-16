@@ -78,7 +78,7 @@ export function NaveOpeningOverlay({
   if (phase === "welcome-toast") {
     return (
       <div className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
-        <div className="rounded-control border border-cosmos-border-strong bg-cosmos-surface/90 px-4 py-2 font-mono text-xs text-cosmos-text backdrop-blur-md">
+        <div className="cosmos-toon-chip rounded-control bg-cosmos-surface/95 px-4 py-2 font-mono text-xs font-semibold text-cosmos-text backdrop-blur-md">
           Embarque concluído · Convés 00 pronto
         </div>
       </div>
@@ -92,31 +92,38 @@ export function NaveOpeningOverlay({
       aria-label="Embarque na Nave Cosmos"
       className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-bg/85 px-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-[540px] rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 p-6 shadow-2xl sm:p-8">
-        <div className="flex items-center justify-between border-b border-cosmos-border pb-4">
+      <div className="cosmos-toon-panel w-full max-w-[560px] p-6 sm:p-8">
+        <div className="flex items-center justify-between border-b-2 border-cosmos-border pb-4">
           <CosmosLogo />
-          <span className="rounded-tag border border-cosmos-border px-2 py-0.5 font-mono text-[10px] text-cosmos-cold">
+          <span className="cosmos-toon-chip rounded-tag bg-cosmos-bg px-2.5 py-1 font-mono text-[10px] font-semibold text-cosmos-cold">
             CONVÉS 00 · EMBARQUE
           </span>
         </div>
 
         <h1 className="mt-5 font-display text-2xl text-cosmos-text sm:text-3xl">
-          Embarque autorizado na Nave Cosmos
+          Embarque na Nave Ilustrada Cosmos
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-cosmos-text-muted">
-          Caminhe em primeira pessoa pelas 9 estações científicas do corredor —
-          conectadas ao vivo às APIs da NASA e modelos GLB oficiais — até
-          atravessar a comporta da{" "}
+          Caminhe em primeira pessoa por um observatório espacial ilustrado com{" "}
+          <strong className="text-cosmos-text">
+            12 modelos 3D oficiais da NASA
+          </strong>{" "}
+          (James Webb, Hubble, ISS, Saturn V, Voyager, TESS, Bennu, Cassini,
+          Juno, Apollo LM e Supernova G292) até a{" "}
           <strong className="text-cosmos-text">Cúpula · Sistema Solar</strong>.
         </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 font-mono text-[11px] text-cosmos-text-muted">
-          <div className="rounded-control border border-cosmos-border bg-cosmos-bg/75 p-2.5">
-            <p className="text-cosmos-text">WASD / Setas · D-pad</p>
+        <div className="mt-5 grid grid-cols-2 gap-2.5 font-mono text-[11px] text-cosmos-text-muted">
+          <div className="cosmos-toon-chip rounded-control bg-cosmos-bg/85 p-2.5">
+            <p className="font-semibold text-cosmos-text">
+              WASD / Setas · D-pad
+            </p>
             <p className="mt-0.5">Caminhar e olhar em volta</p>
           </div>
-          <div className="rounded-control border border-cosmos-border bg-cosmos-bg/75 p-2.5">
-            <p className="text-cosmos-text">Mapa · Teclas E / Esc</p>
+          <div className="cosmos-toon-chip rounded-control bg-cosmos-bg/85 p-2.5">
+            <p className="font-semibold text-cosmos-text">
+              Mapa · Teclas E / Esc
+            </p>
             <p className="mt-0.5">Caminhada automática até salas</p>
           </div>
         </div>
@@ -125,14 +132,14 @@ export function NaveOpeningOverlay({
           <button
             type="button"
             onClick={dismissFirstVisit}
-            className="rounded-control bg-cosmos-accent px-5 py-2.5 font-mono text-xs font-semibold text-cosmos-ink transition-opacity hover:opacity-90"
+            className="cosmos-btn-glow rounded-control px-5 py-2.5 font-mono text-xs"
           >
             Entrar na Ponte de Comando →
           </button>
           <button
             type="button"
             onClick={dismissFirstVisit}
-            className="rounded-control border border-cosmos-border px-3.5 py-2 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text"
+            className="cosmos-toon-btn rounded-control bg-cosmos-bg px-3.5 py-2 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text"
           >
             Pular abertura [Esc]
           </button>

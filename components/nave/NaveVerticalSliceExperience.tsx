@@ -635,7 +635,7 @@ export function NaveVerticalSliceExperience({
                 }}
                 type="button"
                 onClick={() => setSelectedBody(body.id)}
-                className="pointer-events-auto absolute left-0 top-0 rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 px-2.5 py-1 font-mono text-xs text-cosmos-text backdrop-blur-md transition-colors hover:border-cosmos-accent hover:text-cosmos-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-accent"
+                className="cosmos-toon-btn pointer-events-auto absolute left-0 top-0 rounded-control bg-cosmos-surface/95 px-2.5 py-1 font-mono text-xs font-semibold text-cosmos-text hover:border-cosmos-accent hover:text-cosmos-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-accent"
                 style={{ opacity: 0 }}
               >
                 {body.namePt}
@@ -657,7 +657,7 @@ export function NaveVerticalSliceExperience({
                 window.history.replaceState(null, "", "/");
               }
             }}
-            className="rounded-control border border-cosmos-border bg-cosmos-bg/85 px-2.5 py-1.5 backdrop-blur-md transition-colors hover:border-cosmos-border-strong"
+            className="cosmos-toon-btn rounded-control bg-cosmos-surface/95 px-2.5 py-1.5 backdrop-blur-md"
             aria-label="Voltar ao início da Ponte de Comando"
           >
             <CosmosLogo showSubtitle={false} size={22} />
@@ -667,7 +667,7 @@ export function NaveVerticalSliceExperience({
             <button
               type="button"
               onClick={handleBackStep}
-              className="rounded-control border border-cosmos-border bg-cosmos-bg/85 px-3 py-1.5 font-mono text-xs text-cosmos-text backdrop-blur-md transition-colors hover:border-cosmos-accent"
+              className="cosmos-toon-btn rounded-control bg-cosmos-surface/95 px-3 py-1.5 font-mono text-xs font-semibold text-cosmos-text hover:border-cosmos-accent"
             >
               ← Voltar
             </button>
@@ -675,7 +675,7 @@ export function NaveVerticalSliceExperience({
 
           <div
             aria-live="polite"
-            className="hidden items-center gap-2 rounded-control border border-cosmos-border bg-cosmos-bg/80 px-3 py-1.5 backdrop-blur-md md:flex"
+            className="cosmos-toon-chip hidden items-center gap-2 rounded-control bg-cosmos-surface/95 px-3 py-1.5 backdrop-blur-md md:flex"
           >
             <span
               className={
@@ -700,7 +700,7 @@ export function NaveVerticalSliceExperience({
             type="button"
             onClick={() => setMapOpen((prev) => !prev)}
             aria-expanded={mapOpen}
-            className="rounded-control border border-cosmos-border bg-cosmos-bg/85 px-3 py-1.5 font-mono text-xs text-cosmos-text backdrop-blur-md transition-colors hover:border-cosmos-accent"
+            className="cosmos-toon-btn rounded-control bg-cosmos-surface/95 px-3 py-1.5 font-mono text-xs font-semibold text-cosmos-text hover:border-cosmos-accent"
           >
             Mapa
           </button>
@@ -709,7 +709,7 @@ export function NaveVerticalSliceExperience({
             type="button"
             onClick={toggleLiteMode}
             aria-pressed={liteMode}
-            className="hidden rounded-control border border-cosmos-border bg-cosmos-bg/85 px-3 py-1.5 font-mono text-xs text-cosmos-text-muted backdrop-blur-md transition-colors hover:text-cosmos-text sm:inline-flex"
+            className="cosmos-toon-btn hidden rounded-control bg-cosmos-surface/95 px-3 py-1.5 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text sm:inline-flex"
           >
             {liteMode ? "Modo leve: ON" : "Modo leve"}
           </button>
@@ -718,7 +718,7 @@ export function NaveVerticalSliceExperience({
             type="button"
             onClick={() => setSimpleModeOpen((prev) => !prev)}
             aria-expanded={simpleModeOpen}
-            className="rounded-control border border-cosmos-accent bg-cosmos-accent px-3 py-1.5 font-mono text-xs font-semibold text-cosmos-ink transition-opacity hover:opacity-90"
+            className="cosmos-btn-glow rounded-control px-3 py-1.5 font-mono text-xs"
           >
             Modo simples
           </button>
@@ -928,7 +928,7 @@ export function NaveVerticalSliceExperience({
       {mapOpen && (
         <aside
           aria-label="Mapa da nave"
-          className="fixed bottom-16 right-3 top-14 z-40 flex w-[calc(100%-1.5rem)] max-w-[330px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 p-4 backdrop-blur-md sm:right-5"
+          className="cosmos-toon-panel fixed bottom-16 right-3 top-14 z-40 flex w-[calc(100%-1.5rem)] max-w-[330px] flex-col overflow-hidden p-4 sm:right-5"
         >
           <div className="flex items-center justify-between border-b border-cosmos-border pb-2.5">
             <h2 className="font-display text-sm text-cosmos-text">
@@ -1008,7 +1008,7 @@ export function NaveVerticalSliceExperience({
       {viewMode === "hall" && terminalOpen && activeStation && (
         <aside
           aria-label={`Terminal ${activeStationSpec?.label ?? activeStation}`}
-          className="fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[395px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 backdrop-blur-md sm:right-5"
+          className="cosmos-toon-panel fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[395px] flex-col overflow-hidden sm:right-5"
         >
           <div className="flex items-center justify-between border-b border-cosmos-border px-4 py-3">
             <div>
@@ -1045,7 +1045,7 @@ export function NaveVerticalSliceExperience({
       {viewMode === "solar" && focusedBodyData && (
         <aside
           aria-label={`Ficha científica de ${focusedBodyData.namePt}`}
-          className="fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[395px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 backdrop-blur-md sm:right-5"
+          className="cosmos-toon-panel fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[395px] flex-col overflow-hidden sm:right-5"
         >
           <div className="flex items-center justify-between border-b border-cosmos-border px-4 py-3">
             <div>

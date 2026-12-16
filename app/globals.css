@@ -98,14 +98,26 @@ select {
   outline-offset: 2px;
 }
 
-/* Superfícies técnicas secas de 1px sem glow (Design 4.0 "Nave") */
+/* Superfícies ilustradas estilo HQ espacial / graphic novel (Design 4.0 Ilustrado) */
 .cosmos-panel,
 .cosmos-glass,
-.cosmos-card-surface {
-  background-color: rgba(19, 18, 43, 0.92);
-  border: 1px solid var(--cosmos-line);
+.cosmos-card-surface,
+.cosmos-toon-panel {
+  background-color: rgba(23, 24, 58, 0.94);
+  background-image: radial-gradient(
+    rgba(125, 211, 252, 0.08) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+  border: 2px solid var(--cosmos-line-strong);
   border-radius: 12px;
+  box-shadow: 4px 4px 0 0 #09071a;
   backdrop-filter: blur(8px);
+}
+
+.cosmos-toon-chip {
+  border: 1.5px solid var(--cosmos-line-strong);
+  box-shadow: 2px 2px 0 0 #09071a;
 }
 
 /* Destaque sólido em Ignição (sem gradiente em texto) */
@@ -113,15 +125,38 @@ select {
   color: var(--cosmos-ignition);
 }
 
-/* Ação primária sólida em Ignição com texto escuro AAA (#0B0A1F), sem glow nem gradiente */
+/* Ação primária ilustrada com borda nítida e sombra deslocada tátil */
+.cosmos-btn-glow,
+.cosmos-toon-btn {
+  border: 2px solid #09071a;
+  box-shadow: 3px 3px 0 0 #09071a;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
 .cosmos-btn-glow {
   background-color: var(--cosmos-ignition);
   color: var(--cosmos-night);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.cosmos-btn-glow:hover,
+.cosmos-toon-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 #09071a;
 }
 
 .cosmos-btn-glow:hover {
   background-color: var(--cosmos-ignition-hover);
+}
+
+.cosmos-btn-glow:active,
+.cosmos-toon-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 #09071a;
 }
 
 .cosmos-image-veil {

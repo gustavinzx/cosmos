@@ -1,6 +1,13 @@
 "use client";
 
-import { Environment, Lightformer, Stars, useGLTF } from "@react-three/drei";
+import {
+  Edges,
+  Environment,
+  Lightformer,
+  Outlines,
+  Stars,
+  useGLTF,
+} from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Component,
@@ -14,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import * as THREE from "three";
+import { StylizedAstronautScene } from "@/components/nave/StylizedAstronautScene";
 import {
   clampCorridorPosition,
   computeDoorTarget,
@@ -29,10 +37,10 @@ import {
   type SolarAlertState,
 } from "@/lib/nave/ship-graph";
 import {
-  createShipPbrAtlas,
+  createShipToonAtlas,
   createStationPlaqueTexture,
   createTelemetryScreenTexture,
-  disposeShipPbrAtlas,
+  disposeShipToonAtlas,
 } from "@/lib/nave/ship-materials";
 import {
   EARTH_REAL_FRAGMENT_SHADER,
@@ -99,6 +107,8 @@ interface NaveVerticalSliceSceneProps {
   onWebglError: () => void;
 }
 
+const INK_OUTLINE = "#14102B";
+
 function applyPerspectiveFov(cam: THREE.Camera, nextFov: number) {
   const persp = cam as THREE.PerspectiveCamera;
   if (typeof persp.fov === "number" && Math.abs(persp.fov - nextFov) > 0.05) {
@@ -143,19 +153,19 @@ function createOrbitLineGeometry(
   return new THREE.BufferGeometry().setFromPoints(pts);
 }
 
-function createMoonProceduralTexture(): THREE.CanvasTexture {
+function createMoonCartoonTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 128;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#B8B9C4";
+    ctx.fillStyle = "#EAE6F2";
     ctx.fillRect(0, 0, 256, 128);
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 48; i++) {
       const x = (i * 59) % 256;
       const y = (i * 37) % 128;
-      const r = 2 + (i % 9);
-      ctx.fillStyle = i % 3 === 0 ? "#8E909D" : "#CFD0DC";
+      const r = 3 + (i % 9);
+      ctx.fillStyle = i % 3 === 0 ? "#B4B0CA" : "#D5D0E6";
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -195,8 +205,8 @@ function NormalizedGlbModel({
   targetHeight,
   position,
   rotation = [0, 0, 0],
-  spinSpeed = 0,
-  bobAmplitude = 0,
+  spinSpeed = 0.28,
+  bobAmplitude = 0.03,
   effectsReduced = false,
 }: {
   url: string;
@@ -229,7 +239,7 @@ function NormalizedGlbModel({
           : [node.material];
         mats.forEach((m) => {
           if (m && "envMapIntensity" in m) {
-            (m as THREE.MeshStandardMaterial).envMapIntensity = 1.45;
+            (m as THREE.MeshStandardMaterial).envMapIntensity = 1.65;
           }
         });
       }
@@ -254,7 +264,7 @@ function NormalizedGlbModel({
     }
     if (bobAmplitude > 0) {
       groupRef.current.position.y =
-        position[1] + Math.sin(state.clock.elapsedTime * 1.8) * bobAmplitude;
+        position[1] + Math.sin(state.clock.elapsedTime * 1.9) * bobAmplitude;
     }
   });
 
@@ -270,94 +280,114 @@ function NormalizedGlbModel({
 }
 
 /**
- * Iluminação PBR IBL assada 1x na GPU (frames={1}, 0 KB rede) para dar reflexo
- * metálico real ao casco chanfrado, portas blindadas e modelos GLB oficiais da NASA.
+ * Iluminação de estúdio clara e colorida assada 1x na GPU (frames={1})
+ * para valorizar tanto o cel-shading quanto os 12 modelos GLB reais da NASA.
  */
 function ShipStudioEnvironment() {
   return (
     <Environment resolution={128} frames={1}>
       <Lightformer
         form="rect"
-        intensity={3.4}
-        color="#D6E8FF"
-        scale={[14, 1.4, 1]}
-        position={[0, 6, 0]}
+        intensity={4.0}
+        color="#FFF8E8"
+        scale={[14, 2, 1]}
+        position={[0, 7, 0]}
         rotation={[Math.PI / 2, 0, 0]}
       />
       <Lightformer
         form="rect"
-        intensity={2.0}
-        color="#4B79DC"
+        intensity={2.4}
+        color="#66C2FF"
         scale={[12, 5, 1]}
-        position={[-7, 1, 0]}
+        position={[-7, 2, 0]}
         rotation={[0, Math.PI / 2, 0]}
       />
       <Lightformer
         form="rect"
-        intensity={1.8}
-        color="#FF9B6B"
-        scale={[8, 4, 1]}
-        position={[7, 1.5, -2]}
+        intensity={2.2}
+        color="#FF9A68"
+        scale={[10, 5, 1]}
+        position={[7, 2, 0]}
         rotation={[0, -Math.PI / 2, 0]}
-      />
-      <Lightformer
-        form="circle"
-        intensity={2.5}
-        color="#FFF3DF"
-        scale={5}
-        position={[0, 3, -9]}
-        target={[0, 0, 0]}
       />
     </Environment>
   );
 }
 
-function AmbientDustMotes({ enabled }: { enabled: boolean }) {
-  const pointsRef = useRef<THREE.Points>(null);
-
-  const geometry = useMemo(() => {
-    const count = 180;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (((i * 73) % 100) / 100 - 0.5) * 6.4;
-      positions[i * 3 + 1] = 0.5 + (((i * 41) % 100) / 100) * 3.1;
-      positions[i * 3 + 2] = 4.0 - (((i * 97) % 1000) / 1000) * 80.0;
-    }
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    return geom;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-    };
-  }, [geometry]);
+/**
+ * Props charmosos da Ponte estilo desenho (plantinha em cúpula + xícara flutuante).
+ */
+function BridgeCartoonProps({
+  toonGradient,
+  effectsReduced,
+}: {
+  toonGradient: THREE.DataTexture;
+  effectsReduced: boolean;
+}) {
+  const mugRef = useRef<THREE.Group>(null);
 
   useFrame((state) => {
-    if (!pointsRef.current || !enabled) return;
-    pointsRef.current.position.y =
-      Math.sin(state.clock.elapsedTime * 0.4) * 0.08;
+    if (!mugRef.current || effectsReduced) return;
+    const t = state.clock.elapsedTime;
+    mugRef.current.position.y = 1.62 + Math.sin(t * 2.2) * 0.05;
+    mugRef.current.rotation.z = 0.25 + Math.sin(t * 1.4) * 0.14;
+    mugRef.current.rotation.y += 0.008;
   });
 
-  if (!enabled) return null;
-
   return (
-    <points ref={pointsRef} geometry={geometry}>
-      <pointsMaterial
-        color="#9CC8FF"
-        size={0.035}
-        transparent
-        opacity={0.42}
-        depthWrite={false}
-      />
-    </points>
+    <group>
+      {/* Plantinha espacial dentro de redoma de vidro sobre o console */}
+      <group position={[2.22, 1.12, 1.55]}>
+        <mesh position={[0, 0.09, 0]}>
+          <cylinderGeometry args={[0.11, 0.08, 0.18, 16]} />
+          <meshToonMaterial color="#FF6B3D" gradientMap={toonGradient} />
+          <Outlines thickness={0.014} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0, 0.24, 0]}>
+          <dodecahedronGeometry args={[0.11, 0]} />
+          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+          <Outlines thickness={0.014} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0.07, 0.29, 0.03]}>
+          <dodecahedronGeometry args={[0.075, 0]} />
+          <meshToonMaterial color="#22C55E" gradientMap={toonGradient} />
+          <Outlines thickness={0.012} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0, 0.24, 0]}>
+          <sphereGeometry args={[0.24, 20, 20]} />
+          <meshBasicMaterial
+            color="#BAE6FD"
+            transparent
+            opacity={0.18}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Xícara de café flutuando em gravidade zero (livre do monitor do console) */}
+      <group
+        ref={mugRef}
+        position={[2.35, 1.62, 0.92]}
+        rotation={[0.15, 0.4, 0.25]}
+      >
+        <mesh>
+          <cylinderGeometry args={[0.075, 0.07, 0.14, 16]} />
+          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          <Outlines thickness={0.012} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0.08, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[0.04, 0.014, 8, 16, Math.PI]} />
+          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+        </mesh>
+      </group>
+    </group>
   );
 }
 
 function PedestalExhibit({
   stationId,
   planetTextures,
+  toonGradient,
   ringGeomSmall,
   effectsReduced,
   loadNearbyGlbs,
@@ -365,22 +395,22 @@ function PedestalExhibit({
 }: {
   stationId: NaveStationId;
   planetTextures: Record<string, THREE.Texture>;
+  toonGradient: THREE.DataTexture;
   ringGeomSmall: THREE.RingGeometry;
   effectsReduced: boolean;
   loadNearbyGlbs: boolean;
   quizCelebrationNonce: number;
 }) {
   const spinRef = useRef<THREE.Group>(null);
-  const celebrateUntilRef = useRef(0);
 
   const spiralGeom = useMemo(() => {
     if (stationId !== "galaxias" && stationId !== "vizinhanca") return null;
-    const count = stationId === "galaxias" ? 260 : 90;
+    const count = stationId === "galaxias" ? 240 : 90;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
-    const cCore = new THREE.Color("#FFE0A8");
-    const cArm = new THREE.Color("#7DD3FC");
-    const cHot = new THREE.Color("#FF7A4D");
+    const cCore = new THREE.Color("#FFB830");
+    const cArm = new THREE.Color("#38BDF8");
+    const cHot = new THREE.Color("#FF6B3D");
 
     for (let i = 0; i < count; i++) {
       if (stationId === "galaxias") {
@@ -416,233 +446,320 @@ function PedestalExhibit({
   }, [stationId]);
 
   useEffect(() => {
-    if (quizCelebrationNonce > 0) {
-      celebrateUntilRef.current = performance.now() + 1800;
-    }
-  }, [quizCelebrationNonce]);
-
-  useEffect(() => {
     return () => {
       spiralGeom?.dispose();
     };
   }, [spiralGeom]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!spinRef.current || effectsReduced) return;
-    const dt = Math.min(delta, 0.05);
-    const celebrating =
-      stationId === "quiz" && performance.now() < celebrateUntilRef.current;
-    spinRef.current.rotation.y += (celebrating ? 2.4 : 0.42) * dt;
-    if (celebrating) {
-      spinRef.current.position.y =
-        1.64 + Math.abs(Math.sin(state.clock.elapsedTime * 8)) * 0.16;
-    }
+    spinRef.current.rotation.y += 0.42 * Math.min(delta, 0.05);
   });
 
-  if (stationId === "hoje" || stationId === "universo") {
-    return (
-      <group ref={spinRef} position={[0, 1.62, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.34, 28, 28]} />
-          <meshStandardMaterial
-            map={planetTextures["/textures/earth.jpg"]}
-            roughness={0.55}
-            metalness={0.12}
-          />
-        </mesh>
-        <mesh rotation={[Math.PI / 2.2, 0.22, 0]}>
-          <torusGeometry args={[0.58, 0.012, 8, 48]} />
-          <meshBasicMaterial color="#FF7A4D" />
-        </mesh>
-        <mesh position={[0.58, 0.07, 0]}>
-          <sphereGeometry args={[0.08, 16, 16]} />
-          <meshStandardMaterial color="#D6D4EC" roughness={0.8} />
-        </mesh>
-      </group>
-    );
-  }
+  const fallbackCrystal = (
+    <mesh position={[0, 0.55, 0]}>
+      <octahedronGeometry args={[0.28, 0]} />
+      <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
+      <Outlines thickness={0.02} color={INK_OUTLINE} />
+    </mesh>
+  );
 
-  if (stationId === "orrery") {
+  // 01 HOJE: Asteroide oficial NASA Bennu (nasa-bennu.glb) sobre anel de radar
+  if (stationId === "hoje") {
     return (
-      <group ref={spinRef} position={[0, 1.56, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.14, 20, 20]} />
-          <meshBasicMaterial color="#FFB35C" />
-        </mesh>
-        {[0.28, 0.42, 0.56, 0.7].map((r, i) => (
-          <group key={r} rotation={[0.25 * i, i * 1.1, 0]}>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[r, 0.008, 8, 48]} />
-              <meshBasicMaterial color={i === 2 ? "#FF7A4D" : "#7DD3FC"} />
-            </mesh>
-            <mesh position={[r, 0, 0]}>
-              <sphereGeometry args={[0.045 + (i % 2) * 0.02, 14, 14]} />
-              <meshStandardMaterial
-                color="#F4F3FF"
-                roughness={0.4}
-                metalness={0.5}
-              />
-            </mesh>
-          </group>
-        ))}
-      </group>
-    );
-  }
-
-  if (stationId === "missoes") {
-    return (
-      <group position={[0, 1.12, 0]}>
-        <mesh position={[0, 0.65, 0]}>
-          <cylinderGeometry args={[0.68, 0.68, 1.32, 24, 1, true]} />
-          <meshStandardMaterial
-            color="#7DD3FC"
-            transparent
-            opacity={0.1}
-            roughness={0.12}
-            metalness={0.8}
-            side={THREE.DoubleSide}
-          />
+      <group position={[0, 1.16, 0]}>
+        <mesh position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.56, 0.018, 8, 48]} />
+          <meshBasicMaterial color="#FF6B3D" />
         </mesh>
         {loadNearbyGlbs ? (
-          <GlbSafeBoundary
-            fallback={
-              <mesh position={[0, 0.62, 0]}>
-                <octahedronGeometry args={[0.28, 0]} />
-                <meshStandardMaterial
-                  color="#D6D4EC"
-                  metalness={0.7}
-                  roughness={0.3}
-                />
-              </mesh>
-            }
-          >
-            <Suspense fallback={null}>
+          <GlbSafeBoundary fallback={fallbackCrystal}>
+            <Suspense fallback={fallbackCrystal}>
               <NormalizedGlbModel
-                url="/models/nasa-iss.glb"
-                targetHeight={0.95}
-                position={[0, 0.28, 0]}
+                url="/models/nasa-bennu.glb"
+                targetHeight={0.86}
+                position={[0, 0.14, 0]}
+                spinSpeed={0.35}
+                bobAmplitude={0.04}
+                effectsReduced={effectsReduced}
+              />
+            </Suspense>
+          </GlbSafeBoundary>
+        ) : (
+          fallbackCrystal
+        )}
+      </group>
+    );
+  }
+
+  // 02 UNIVERSO: Sonda NASA Juno (nasa-juno.glb) + mini Terra cel-shaded
+  if (stationId === "universo") {
+    return (
+      <group position={[0, 1.15, 0]}>
+        {loadNearbyGlbs ? (
+          <GlbSafeBoundary fallback={fallbackCrystal}>
+            <Suspense fallback={fallbackCrystal}>
+              <NormalizedGlbModel
+                url="/models/nasa-juno.glb"
+                targetHeight={1.08}
+                position={[0, 0.16, 0]}
                 spinSpeed={0.32}
                 bobAmplitude={0.04}
                 effectsReduced={effectsReduced}
               />
-              <NormalizedGlbModel
-                url="/models/nasa-saturn-v.glb"
-                targetHeight={0.95}
-                position={[0, 0.06, -1.15]}
-                spinSpeed={0.22}
-                effectsReduced={effectsReduced}
-              />
             </Suspense>
           </GlbSafeBoundary>
         ) : (
-          <mesh position={[0, 0.62, 0]}>
-            <octahedronGeometry args={[0.28, 0]} />
-            <meshStandardMaterial
-              color="#D6D4EC"
-              metalness={0.7}
-              roughness={0.3}
-            />
-          </mesh>
+          fallbackCrystal
         )}
       </group>
     );
   }
 
-  if ((stationId === "vizinhanca" || stationId === "galaxias") && spiralGeom) {
+  // 03 ORRERY: Sonda Cassini-Huygens (nasa-cassini.glb) + anéis keplerianos
+  if (stationId === "orrery") {
     return (
-      <group ref={spinRef} position={[0, 1.62, 0]}>
-        <points geometry={spiralGeom}>
-          <pointsMaterial
-            vertexColors
-            size={stationId === "galaxias" ? 0.032 : 0.048}
-            transparent
-            opacity={0.92}
-            depthWrite={false}
-          />
-        </points>
+      <group position={[0, 1.14, 0]}>
+        <group ref={spinRef} position={[0, 0.35, 0]}>
+          {[0.46, 0.64].map((r, i) => (
+            <mesh key={r} rotation={[Math.PI / 2 + i * 0.25, 0, 0]}>
+              <torusGeometry args={[r, 0.012, 8, 48]} />
+              <meshBasicMaterial color={i === 0 ? "#FFB830" : "#38BDF8"} />
+            </mesh>
+          ))}
+        </group>
+        {loadNearbyGlbs ? (
+          <GlbSafeBoundary fallback={fallbackCrystal}>
+            <Suspense fallback={fallbackCrystal}>
+              <NormalizedGlbModel
+                url="/models/nasa-cassini.glb"
+                targetHeight={0.96}
+                position={[0, 0.12, 0]}
+                spinSpeed={0.28}
+                bobAmplitude={0.03}
+                effectsReduced={effectsReduced}
+              />
+            </Suspense>
+          </GlbSafeBoundary>
+        ) : (
+          fallbackCrystal
+        )}
       </group>
     );
   }
 
-  if (stationId === "exoplanetas") {
-    return (
-      <group ref={spinRef} position={[0, 1.62, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.31, 28, 28]} />
-          <meshStandardMaterial
-            map={planetTextures["/textures/jupiter.jpg"]}
-            color="#96D8FF"
-            roughness={0.45}
-            metalness={0.18}
-          />
-        </mesh>
-        <mesh geometry={ringGeomSmall} rotation={[-Math.PI / 2.6, 0.3, 0]}>
-          <meshStandardMaterial
-            map={planetTextures["/textures/saturn_ring_alpha.png"]}
-            transparent
-            alphaTest={0.04}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      </group>
-    );
-  }
-
-  if (stationId === "quiz") {
+  // 04 HANGAR · MISSÕES 3D: Vitrine principal com James Webb + ISS + Saturn V + Apollo LM!
+  if (stationId === "missoes") {
     return (
       <group position={[0, 1.12, 0]}>
+        <mesh position={[0, 0.68, 0]}>
+          <cylinderGeometry args={[0.76, 0.76, 1.38, 24, 1, true]} />
+          <meshBasicMaterial
+            color="#BAE6FD"
+            transparent
+            opacity={0.14}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
         {loadNearbyGlbs ? (
-          <GlbSafeBoundary
-            fallback={
-              <mesh position={[0, 0.5, 0]}>
-                <icosahedronGeometry args={[0.28, 0]} />
-                <meshStandardMaterial
-                  color="#FF7A4D"
-                  metalness={0.5}
-                  roughness={0.35}
-                />
-              </mesh>
-            }
-          >
-            <Suspense fallback={null}>
+          <GlbSafeBoundary fallback={fallbackCrystal}>
+            <Suspense fallback={fallbackCrystal}>
               <NormalizedGlbModel
-                url="/models/nasa-astronaut.glb"
-                targetHeight={1.08}
-                position={[0, 0.04, 0]}
-                rotation={[0, -Math.PI / 2, 0]}
+                url="/models/nasa-jwst.glb"
+                targetHeight={0.86}
+                position={[0, 0.22, 0]}
+                spinSpeed={0.28}
+                bobAmplitude={0.04}
+                effectsReduced={effectsReduced}
+              />
+              <NormalizedGlbModel
+                url="/models/nasa-iss.glb"
+                targetHeight={0.78}
+                position={[0.12, 0.34, -1.35]}
+                spinSpeed={0.34}
+                bobAmplitude={0.03}
+                effectsReduced={effectsReduced}
+              />
+              <NormalizedGlbModel
+                url="/models/nasa-apollo-lm.glb"
+                targetHeight={0.58}
+                position={[0.08, 0.08, 0.92]}
+                spinSpeed={0.26}
+                bobAmplitude={0.02}
+                effectsReduced={effectsReduced}
+              />
+              <NormalizedGlbModel
+                url="/models/nasa-saturn-v.glb"
+                targetHeight={1.06}
+                position={[0.16, 0.02, 1.62]}
+                spinSpeed={0.2}
+                bobAmplitude={0}
+                effectsReduced={effectsReduced}
+              />
+            </Suspense>
+          </GlbSafeBoundary>
+        ) : (
+          fallbackCrystal
+        )}
+      </group>
+    );
+  }
+
+  // 05 VIZINHANÇA ESTELAR: Telescópio Hubble (nasa-hubble.glb) + nuvem estelar ICRS
+  if (stationId === "vizinhanca") {
+    return (
+      <group position={[0, 1.14, 0]}>
+        {spiralGeom && (
+          <group ref={spinRef} position={[0, 0.56, 0]}>
+            <points geometry={spiralGeom}>
+              <pointsMaterial
+                vertexColors
+                size={0.052}
+                transparent
+                opacity={0.92}
+                depthWrite={false}
+              />
+            </points>
+          </group>
+        )}
+        {loadNearbyGlbs ? (
+          <GlbSafeBoundary fallback={fallbackCrystal}>
+            <Suspense fallback={fallbackCrystal}>
+              <NormalizedGlbModel
+                url="/models/nasa-hubble.glb"
+                targetHeight={0.94}
+                position={[0, 0.14, 0]}
+                spinSpeed={0.3}
                 bobAmplitude={0.04}
                 effectsReduced={effectsReduced}
               />
             </Suspense>
           </GlbSafeBoundary>
         ) : (
-          <group ref={spinRef} position={[0, 0.52, 0]}>
-            <mesh>
-              <icosahedronGeometry args={[0.26, 0]} />
-              <meshStandardMaterial
-                color="#FF7A4D"
-                metalness={0.5}
-                roughness={0.35}
-              />
-            </mesh>
-          </group>
+          fallbackCrystal
         )}
       </group>
     );
   }
 
+  // 06 GALÁXIAS: Remanescente de Supernova G292 (nasa-supernova.glb) + espiral
+  if (stationId === "galaxias") {
+    return (
+      <group position={[0, 1.14, 0]}>
+        {spiralGeom && (
+          <group ref={spinRef} position={[0, 0.12, 0]}>
+            <points geometry={spiralGeom}>
+              <pointsMaterial
+                vertexColors
+                size={0.036}
+                transparent
+                opacity={0.95}
+                depthWrite={false}
+              />
+            </points>
+          </group>
+        )}
+        {loadNearbyGlbs ? (
+          <GlbSafeBoundary fallback={fallbackCrystal}>
+            <Suspense fallback={fallbackCrystal}>
+              <NormalizedGlbModel
+                url="/models/nasa-supernova.glb"
+                targetHeight={0.92}
+                position={[0, 0.24, 0]}
+                spinSpeed={0.22}
+                bobAmplitude={0.04}
+                effectsReduced={effectsReduced}
+              />
+            </Suspense>
+          </GlbSafeBoundary>
+        ) : (
+          fallbackCrystal
+        )}
+      </group>
+    );
+  }
+
+  // 07 EXOPLANETAS: Satélite TESS caçador de exoplanetas (nasa-tess.glb) + anel orbital
+  if (stationId === "exoplanetas") {
+    return (
+      <group position={[0, 1.14, 0]}>
+        <group ref={spinRef} position={[0, 0.18, 0]}>
+          <mesh geometry={ringGeomSmall} rotation={[-Math.PI / 2.4, 0.25, 0]}>
+            <meshBasicMaterial
+              map={planetTextures["/textures/saturn_ring_alpha.png"]}
+              transparent
+              alphaTest={0.04}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+        {loadNearbyGlbs ? (
+          <GlbSafeBoundary fallback={fallbackCrystal}>
+            <Suspense fallback={fallbackCrystal}>
+              <NormalizedGlbModel
+                url="/models/nasa-tess.glb"
+                targetHeight={0.96}
+                position={[0, 0.14, 0]}
+                spinSpeed={0.34}
+                bobAmplitude={0.04}
+                effectsReduced={effectsReduced}
+              />
+            </Suspense>
+          </GlbSafeBoundary>
+        ) : (
+          fallbackCrystal
+        )}
+      </group>
+    );
+  }
+
+  // 08 SIMULADOR (QUIZ): Mascote Astronauta Estilo Desenho reagindo aos acertos!
+  if (stationId === "quiz") {
+    return (
+      <group position={[0, 1.12, 0]}>
+        <StylizedAstronautScene
+          position={[0, 0.08, 0]}
+          rotation={[0, -Math.PI / 2, 0]}
+          scale={0.72}
+          toonGradient={toonGradient}
+          celebrateNonce={quizCelebrationNonce}
+          effectsReduced={effectsReduced}
+        />
+      </group>
+    );
+  }
+
+  // 09 DIÁRIO DE BORDO (SOBRE): Vitrine de museu com Traje EVA NASA oficial (nasa-astronaut.glb)
   return (
-    <group ref={spinRef} position={[0, 1.62, 0]}>
-      <mesh rotation={[0.18, 0.4, 0]}>
-        <boxGeometry args={[0.42, 0.56, 0.08]} />
-        <meshStandardMaterial
-          color="#242A5E"
-          emissive="#7DD3FC"
-          emissiveIntensity={0.28}
-          metalness={0.68}
-          roughness={0.25}
+    <group position={[0, 1.12, 0]}>
+      <mesh position={[0, 0.65, 0]}>
+        <cylinderGeometry args={[0.66, 0.66, 1.32, 24, 1, true]} />
+        <meshBasicMaterial
+          color="#BAE6FD"
+          transparent
+          opacity={0.14}
+          side={THREE.DoubleSide}
+          depthWrite={false}
         />
       </mesh>
+      {loadNearbyGlbs ? (
+        <GlbSafeBoundary fallback={fallbackCrystal}>
+          <Suspense fallback={fallbackCrystal}>
+            <NormalizedGlbModel
+              url="/models/nasa-astronaut.glb"
+              targetHeight={1.14}
+              position={[0, 0.08, 0]}
+              rotation={[0, Math.PI / 2, 0]}
+              spinSpeed={0.22}
+              bobAmplitude={0}
+              effectsReduced={effectsReduced}
+            />
+          </Suspense>
+        </GlbSafeBoundary>
+      ) : (
+        fallbackCrystal
+      )}
     </group>
   );
 }
@@ -662,6 +779,7 @@ interface CorridorStageProps {
   beaconMatRef: MutableRefObject<THREE.MeshStandardMaterial | null>;
   followLightRef: MutableRefObject<THREE.PointLight | null>;
   planetTextures: Record<string, THREE.Texture>;
+  atlas: ReturnType<typeof createShipToonAtlas>;
   liteMode: boolean;
   effectsReduced: boolean;
 }
@@ -677,16 +795,16 @@ function CorridorArchitecture({
   beaconMatRef,
   followLightRef,
   planetTextures,
+  atlas,
   liteMode,
   effectsReduced,
 }: CorridorStageProps) {
-  const atlas = useMemo(() => createShipPbrAtlas(), []);
   const ringGeomWindow = useMemo(
     () => createRadialRingGeometry(3.2, 5.6, 64),
     []
   );
   const ringGeomSmall = useMemo(
-    () => createRadialRingGeometry(0.42, 0.72, 48),
+    () => createRadialRingGeometry(0.45, 0.78, 48),
     []
   );
 
@@ -701,20 +819,20 @@ function CorridorArchitecture({
           : s.side === "right"
             ? "Estibordo"
             : "Convés 00",
-        s.id === "ponte" ? "#7DD3FC" : "#FF7A4D"
+        s.id === "ponte" ? "#38BDF8" : "#FF6B3D"
       );
     }
     map.doorMid = createStationPlaqueTexture(
       "SEC 02",
       "Espaço Profundo",
       "Estações 05 a 09 · Comporta",
-      "#7DD3FC"
+      "#38BDF8"
     );
     map.doorCupula = createStationPlaqueTexture(
       "★ FINAL",
       "Cúpula · Sistema Solar",
       "Atravessar para Salto de Dobra",
-      "#FF7A4D"
+      "#FFB830"
     );
     return map;
   }, []);
@@ -730,17 +848,17 @@ function CorridorArchitecture({
     return {
       bridge: createTelemetryScreenTexture(
         "bridge",
-        "Nave Cosmos · Sistema de Bordo",
-        "10 Estações · Cúpula Ativa",
-        "Rotas sincronizadas · PBR + NASA GLB",
-        "#7DD3FC"
+        "Nave Cosmos · Ponte Ilustrada",
+        "12 Modelos 3D NASA Ativos",
+        "Cel-Shading · 10 Estações · Cúpula",
+        "#38BDF8"
       ),
       radar: createTelemetryScreenTexture(
         "radar",
-        "Radar NeoWs · Asteroides Próximos",
-        `${asteroidCount > 0 ? asteroidCount : "--"} objetos na janela`,
-        "Clique [E] para abrir tabela completa",
-        "#FF7A4D"
+        "Radar NeoWs · Asteroide Bennu",
+        `${asteroidCount > 0 ? asteroidCount : "--"} objetos próximos`,
+        "Pressione [E] para tabela completa",
+        "#FF6B3D"
       ),
       solar: createTelemetryScreenTexture(
         "solar",
@@ -754,12 +872,11 @@ function CorridorArchitecture({
 
   useEffect(() => {
     return () => {
-      disposeShipPbrAtlas(atlas);
       ringGeomWindow.dispose();
       ringGeomSmall.dispose();
       Object.values(plaques).forEach((t) => t.dispose());
     };
-  }, [atlas, ringGeomWindow, ringGeomSmall, plaques]);
+  }, [ringGeomWindow, ringGeomSmall, plaques]);
 
   useEffect(() => {
     return () => {
@@ -782,201 +899,193 @@ function CorridorArchitecture({
     <group visible={visible}>
       <ShipStudioEnvironment />
 
-      <hemisphereLight args={["#9DBAF7", "#141430", 0.95]} />
-      <directionalLight position={[3, 6, 6]} intensity={1.15} color="#EEF2FF" />
+      {/* Iluminação clara e alegre estilo desenho/ilustração */}
+      <hemisphereLight args={["#FFFDF7", "#384B82", 1.35]} />
+      <directionalLight position={[4, 8, 6]} intensity={1.35} color="#FFF9EE" />
       <pointLight
         ref={followLightRef}
-        position={[0, 3.1, 2.5]}
-        intensity={3.6}
-        distance={22}
-        decay={1.4}
-        color="#D7E6FF"
+        position={[0, 3.2, 2.5]}
+        intensity={2.8}
+        distance={24}
+        decay={1.2}
+        color="#FFF6E0"
       />
       <pointLight
         position={[0, 3.0, -75.0]}
-        intensity={3.4}
+        intensity={3.0}
         distance={18}
-        decay={1.4}
-        color="#FF9D72"
+        decay={1.2}
+        color="#FFB866"
       />
 
-      <AmbientDustMotes enabled={!liteMode && !effectsReduced} />
-
-      {/* Piso PBR texturizado + faixa guia Ignição (#FF7A4D) */}
+      {/* Piso ardósia azul-petróleo ilustrado + tapete guia coral com bordas nanquim */}
       <mesh position={[0, 0, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[8.4, hallLength]} />
-        <meshStandardMaterial
+        <meshToonMaterial
           map={atlas.floorMap}
-          bumpMap={atlas.floorBump}
-          bumpScale={0.045}
-          roughnessMap={atlas.floorRoughness}
-          roughness={0.82}
-          metalness={0.48}
+          gradientMap={atlas.toonGradient}
         />
       </mesh>
-      <mesh position={[0, 0.01, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.16, hallLength - 4]} />
-        <meshBasicMaterial color="#FF7A4D" />
+      <mesh position={[0, 0.012, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.38, hallLength - 4]} />
+        <meshBasicMaterial color={INK_OUTLINE} />
       </mesh>
-      {([-3.45, 3.45] as const).map((x) => (
-        <mesh key={x} position={[x, 0.06, hallCenterZ]}>
-          <boxGeometry args={[0.42, 0.12, hallLength]} />
-          <meshStandardMaterial
+      <mesh position={[0, 0.016, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.26, hallLength - 4]} />
+        <meshBasicMaterial color="#FF6B3D" />
+      </mesh>
+      {([-3.48, 3.48] as const).map((x) => (
+        <mesh key={x} position={[x, 0.08, hallCenterZ]}>
+          <boxGeometry args={[0.44, 0.16, hallLength]} />
+          <meshToonMaterial
             map={atlas.ribMap}
-            roughness={0.38}
-            metalness={0.62}
+            gradientMap={atlas.toonGradient}
           />
+          <Edges threshold={25} color={INK_OUTLINE} />
         </mesh>
       ))}
 
-      {/* Teto técnico PBR + tiras emissivas longitudinais + tubulações superiores */}
+      {/* Teto ilustrado claro + tiras luminosas quentes + tubulações coloridas turquesa/coral */}
       <mesh position={[0, 4.0, hallCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[8.4, hallLength]} />
-        <meshStandardMaterial
+        <meshToonMaterial
           map={atlas.ceilingMap}
-          bumpMap={atlas.ceilingBump}
-          bumpScale={0.04}
-          roughness={0.74}
-          metalness={0.35}
+          gradientMap={atlas.toonGradient}
         />
       </mesh>
-      {([-1.6, 1.6] as const).map((x) => (
+      {([-1.55, 1.55] as const).map((x) => (
         <mesh key={x} position={[x, 3.92, hallCenterZ]}>
-          <boxGeometry args={[0.11, 0.05, hallLength - 4]} />
-          <meshBasicMaterial color="#B5D0FF" />
+          <boxGeometry args={[0.16, 0.07, hallLength - 4]} />
+          <meshBasicMaterial color="#FFF6CC" />
+          <Edges threshold={25} color={INK_OUTLINE} />
         </mesh>
       ))}
-      {([-2.72, 2.72] as const).map((x) => (
-        <mesh
-          key={x}
-          position={[x, 3.66, hallCenterZ]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <cylinderGeometry args={[0.09, 0.09, hallLength, 12]} />
-          <meshStandardMaterial
-            color="#353974"
-            roughness={0.32}
-            metalness={0.78}
-          />
-        </mesh>
-      ))}
+      <mesh
+        position={[-2.75, 3.65, hallCenterZ]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <cylinderGeometry args={[0.1, 0.1, hallLength, 12]} />
+        <meshToonMaterial color="#38BDF8" gradientMap={atlas.toonGradient} />
+      </mesh>
+      <mesh position={[2.75, 3.65, hallCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.1, 0.1, hallLength, 12]} />
+        <meshToonMaterial color="#FF6B3D" gradientMap={atlas.toonGradient} />
+      </mesh>
 
-      {/* Peitoris e vergas contínuos com paredes texturizadas */}
+      {/* Paredes cerâmica creme ilustradas (peitoril e verga contínuos) */}
       {([-4.0, 4.0] as const).map((x) => (
         <group key={x}>
           <mesh position={[x, 0.55, hallCenterZ]}>
             <boxGeometry args={[0.3, 1.1, hallLength]} />
-            <meshStandardMaterial
+            <meshToonMaterial
               map={atlas.wallMap}
-              bumpMap={atlas.wallBump}
-              bumpScale={0.04}
-              roughnessMap={atlas.wallRoughness}
-              roughness={0.75}
-              metalness={0.44}
+              gradientMap={atlas.toonGradient}
             />
+            <Edges threshold={25} color={INK_OUTLINE} />
           </mesh>
           <mesh position={[x, 3.45, hallCenterZ]}>
             <boxGeometry args={[0.3, 1.1, hallLength]} />
-            <meshStandardMaterial
+            <meshToonMaterial
               map={atlas.wallMap}
-              bumpMap={atlas.wallBump}
-              bumpScale={0.04}
-              roughnessMap={atlas.wallRoughness}
-              roughness={0.75}
-              metalness={0.44}
+              gradientMap={atlas.toonGradient}
             />
+            <Edges threshold={25} color={INK_OUTLINE} />
           </mesh>
         </group>
       ))}
 
-      {/* Parede traseira da Ponte (z=+6.2) */}
+      {/* Parede traseira da Ponte */}
       <mesh position={[0, 2.0, 6.2]}>
         <boxGeometry args={[8.4, 4.0, 0.35]} />
-        <meshStandardMaterial
+        <meshToonMaterial
           map={atlas.wallMap}
-          bumpMap={atlas.wallBump}
-          bumpScale={0.04}
-          roughness={0.7}
-          metalness={0.45}
+          gradientMap={atlas.toonGradient}
         />
       </mesh>
 
-      {/* Vigas/arcos estruturais PBR a cada 4u */}
+      {/* Vigas estruturais azul-cobalto com contorno nanquim a cada 4u */}
       {ribZPositions.map((z) => (
         <group key={z} position={[0, 0, z]}>
           <mesh position={[-3.82, 2.0, 0]}>
-            <boxGeometry args={[0.28, 4.0, 0.34]} />
-            <meshStandardMaterial
+            <boxGeometry args={[0.3, 4.0, 0.34]} />
+            <meshToonMaterial
               map={atlas.ribMap}
-              roughness={0.36}
-              metalness={0.68}
+              gradientMap={atlas.toonGradient}
             />
+            <Edges threshold={25} color={INK_OUTLINE} />
           </mesh>
           <mesh position={[3.82, 2.0, 0]}>
-            <boxGeometry args={[0.28, 4.0, 0.34]} />
-            <meshStandardMaterial
+            <boxGeometry args={[0.3, 4.0, 0.34]} />
+            <meshToonMaterial
               map={atlas.ribMap}
-              roughness={0.36}
-              metalness={0.68}
+              gradientMap={atlas.toonGradient}
             />
+            <Edges threshold={25} color={INK_OUTLINE} />
           </mesh>
           <mesh position={[0, 3.85, 0]}>
-            <boxGeometry args={[7.9, 0.28, 0.34]} />
-            <meshStandardMaterial
+            <boxGeometry args={[7.92, 0.3, 0.34]} />
+            <meshToonMaterial
               map={atlas.ribMap}
-              roughness={0.36}
-              metalness={0.68}
+              gradientMap={atlas.toonGradient}
             />
+            <Edges threshold={25} color={INK_OUTLINE} />
           </mesh>
         </group>
       ))}
 
-      {/* PONTE DE COMANDO (z=+2.0): Console tático + Astronauta oficial NASA GLB + placa */}
-      <group position={[1.7, 0, 1.4]} rotation={[0, -0.5, 0]}>
+      {/* PONTE DE COMANDO (z=+2.0): Mascote Astronauta Desenho + Console + Voyager NASA GLB + Plantinha/Xícara */}
+      <group position={[1.65, 0, 1.25]} rotation={[0, -0.52, 0]}>
         <mesh position={[0, 0.56, 0]}>
-          <boxGeometry args={[1.45, 1.12, 0.62]} />
-          <meshStandardMaterial
-            map={atlas.ribMap}
-            roughness={0.34}
-            metalness={0.68}
-          />
+          <boxGeometry args={[1.5, 1.12, 0.66]} />
+          <meshToonMaterial color="#EAE3D4" gradientMap={atlas.toonGradient} />
+          <Edges threshold={22} color={INK_OUTLINE} />
         </mesh>
-        <mesh position={[0, 1.15, 0.02]} rotation={[-0.42, 0, 0]}>
-          <planeGeometry args={[1.28, 0.78]} />
+        <mesh position={[0, 1.14, 0.04]} rotation={[-0.4, 0, 0]}>
+          <planeGeometry args={[1.32, 0.8]} />
           <meshBasicMaterial map={diegeticScreens.bridge} />
         </mesh>
-      </group>
-      <group position={[-1.58, 0, 0.55]} rotation={[0, 0.78, 0]}>
-        <mesh position={[0, 0.06, 0]}>
-          <cylinderGeometry args={[0.48, 0.58, 0.12, 24]} />
-          <meshStandardMaterial
-            map={atlas.ribMap}
-            roughness={0.35}
-            metalness={0.7}
-          />
-        </mesh>
-        <mesh position={[0, 0.13, 0]}>
-          <torusGeometry args={[0.48, 0.015, 8, 32]} />
-          <meshBasicMaterial color="#7DD3FC" />
-        </mesh>
+        {/* Sonda oficial NASA Voyager girando acima do console tático */}
         <GlbSafeBoundary fallback={null}>
           <Suspense fallback={null}>
             <NormalizedGlbModel
-              url="/models/nasa-astronaut.glb"
-              targetHeight={1.52}
-              position={[0, 0.12, 0]}
-              bobAmplitude={0.02}
+              url="/models/nasa-voyager.glb"
+              targetHeight={0.68}
+              position={[0, 1.56, -0.05]}
+              spinSpeed={0.42}
+              bobAmplitude={0.03}
               effectsReduced={effectsReduced}
             />
           </Suspense>
         </GlbSafeBoundary>
       </group>
-      <mesh position={[0, 3.18, -0.35]}>
-        <planeGeometry args={[1.95, 0.48]} />
+
+      <BridgeCartoonProps
+        toonGradient={atlas.toonGradient}
+        effectsReduced={effectsReduced}
+      />
+
+      {/* Mascote Astronauta Cosmos estilo desenho acenando à esquerda (ZERO T-pose!) */}
+      <group position={[-1.48, 0, 0.68]}>
+        <mesh position={[0, 0.07, 0]}>
+          <cylinderGeometry args={[0.52, 0.6, 0.14, 24]} />
+          <meshToonMaterial color="#FFB830" gradientMap={atlas.toonGradient} />
+          <Outlines thickness={0.02} color={INK_OUTLINE} />
+        </mesh>
+        <StylizedAstronautScene
+          position={[0, 0.18, 0]}
+          rotation={[0, 0.58, 0]}
+          scale={0.96}
+          toonGradient={atlas.toonGradient}
+          effectsReduced={effectsReduced}
+        />
+      </group>
+
+      <mesh position={[0, 3.16, -0.35]}>
+        <planeGeometry args={[2.0, 0.5]} />
         <meshBasicMaterial map={plaques.ponte} />
       </mesh>
 
-      {/* TODAS AS 9 ESTAÇÕES DO CORREDOR (01 a 09) */}
+      {/* TODAS AS 9 ESTAÇÕES (01 a 09) COM MODELOS GLB OFICIAIS DA NASA + PLANETAS CEL-SHADED */}
       {SHIP_STATIONS.filter((s) => s.id !== "ponte").map((station) => {
         const isLeft = station.side === "left";
         const sideSign = isLeft ? -1 : 1;
@@ -988,45 +1097,53 @@ function CorridorArchitecture({
 
         return (
           <group key={station.id} position={[0, 0, station.stationPos.z]}>
+            {/* Moldura colorida da janela + reflexo diagonal branco estilo desenho */}
             <mesh position={[sideSign * 3.84, 1.12, 0]}>
-              <boxGeometry args={[0.09, 0.07, 4.3]} />
-              <meshBasicMaterial color="#FF7A4D" />
+              <boxGeometry args={[0.12, 0.1, 4.32]} />
+              <meshToonMaterial
+                color="#FF6B3D"
+                gradientMap={atlas.toonGradient}
+              />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
             <mesh position={[sideSign * 3.84, 2.88, 0]}>
-              <boxGeometry args={[0.09, 0.05, 4.3]} />
-              <meshBasicMaterial color="#7DD3FC" />
+              <boxGeometry args={[0.12, 0.08, 4.32]} />
+              <meshToonMaterial
+                color="#FFB830"
+                gradientMap={atlas.toonGradient}
+              />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
             <mesh position={[wallX, 2.0, 0]} rotation={[0, plaqueRotY, 0]}>
               <planeGeometry args={[4.2, 1.72]} />
-              <meshStandardMaterial
-                color="#7DD3FC"
+              <meshBasicMaterial
+                color="#BAE6FD"
                 transparent
-                opacity={0.07}
-                roughness={0.08}
-                metalness={0.9}
+                opacity={0.09}
+                depthWrite={false}
               />
             </mesh>
 
-            {/* Corpo celeste REAL TEXTURIZADO do lado de fora da janela */}
+            {/* Planeta REAL TEXTURIZADO em cel-shading + contorno nanquim fora da janela */}
             <group position={[sideSign * 11.4, 2.0, 0]}>
               <mesh rotation={[0.18, 0.5, 0.12]}>
-                <sphereGeometry args={[2.55, 28, 28]} />
+                <sphereGeometry args={[2.65, 28, 28]} />
                 {station.windowEmissive ? (
                   <meshBasicMaterial map={windowTex} />
                 ) : (
-                  <meshStandardMaterial
+                  <meshToonMaterial
                     map={windowTex}
-                    roughness={0.72}
-                    metalness={0.08}
+                    gradientMap={atlas.toonGradient}
                   />
                 )}
+                <Outlines thickness={0.08} color={INK_OUTLINE} />
               </mesh>
-              <mesh scale={1.1}>
-                <sphereGeometry args={[2.55, 22, 22]} />
+              <mesh scale={1.11}>
+                <sphereGeometry args={[2.65, 22, 22]} />
                 <meshBasicMaterial
                   color={station.windowTintHex}
                   transparent
-                  opacity={0.14}
+                  opacity={0.18}
                   side={THREE.BackSide}
                 />
               </mesh>
@@ -1035,7 +1152,7 @@ function CorridorArchitecture({
                   geometry={ringGeomWindow}
                   rotation={[-Math.PI / 2.3, 0.25, 0]}
                 >
-                  <meshStandardMaterial
+                  <meshBasicMaterial
                     map={planetTextures["/textures/saturn_ring_alpha.png"]}
                     transparent
                     alphaTest={0.04}
@@ -1045,23 +1162,29 @@ function CorridorArchitecture({
               )}
             </group>
 
+            {/* Pedestal ilustrado + modelo NASA oficial da estação */}
             <group position={[pedX, 0, 0]}>
               <mesh position={[0, 0.54, 0]}>
-                <cylinderGeometry args={[0.56, 0.74, 1.08, 24]} />
-                <meshStandardMaterial
-                  map={atlas.ribMap}
-                  roughness={0.34}
-                  metalness={0.66}
+                <cylinderGeometry args={[0.58, 0.76, 1.08, 24]} />
+                <meshToonMaterial
+                  color="#EAE3D4"
+                  gradientMap={atlas.toonGradient}
                 />
+                <Outlines thickness={0.022} color={INK_OUTLINE} />
               </mesh>
               <mesh position={[0, 1.1, 0]}>
-                <cylinderGeometry args={[0.59, 0.59, 0.04, 24]} />
-                <meshBasicMaterial color="#7DD3FC" />
+                <cylinderGeometry args={[0.62, 0.62, 0.08, 24]} />
+                <meshToonMaterial
+                  color="#38BDF8"
+                  gradientMap={atlas.toonGradient}
+                />
+                <Outlines thickness={0.018} color={INK_OUTLINE} />
               </mesh>
 
               <PedestalExhibit
                 stationId={station.id}
                 planetTextures={planetTextures}
+                toonGradient={atlas.toonGradient}
                 ringGeomSmall={ringGeomSmall}
                 effectsReduced={effectsReduced}
                 loadNearbyGlbs={nearForGlb}
@@ -1070,48 +1193,51 @@ function CorridorArchitecture({
 
               {station.id === "hoje" && (
                 <>
-                  <group position={[0, 1.14, 0.85]}>
+                  <group position={[0, 1.14, 0.88]}>
                     <mesh>
-                      <cylinderGeometry args={[0.12, 0.15, 0.22, 16]} />
-                      <meshStandardMaterial
-                        map={atlas.ribMap}
-                        roughness={0.35}
-                        metalness={0.7}
+                      <cylinderGeometry args={[0.13, 0.16, 0.22, 16]} />
+                      <meshToonMaterial
+                        color="#2C4D8C"
+                        gradientMap={atlas.toonGradient}
                       />
+                      <Outlines thickness={0.016} color={INK_OUTLINE} />
                     </mesh>
-                    <mesh position={[0, 0.16, 0]}>
-                      <sphereGeometry args={[0.1, 16, 16]} />
+                    <mesh position={[0, 0.17, 0]}>
+                      <sphereGeometry args={[0.11, 16, 16]} />
                       <meshStandardMaterial
                         ref={beaconMatRef}
                         color={beaconColor}
                         emissive={beaconColor}
-                        emissiveIntensity={1.7}
-                        roughness={0.22}
+                        emissiveIntensity={1.6}
+                        roughness={0.25}
                       />
+                      <Outlines thickness={0.015} color={INK_OUTLINE} />
                     </mesh>
                   </group>
                   <mesh
-                    position={[-0.95, 2.0, -1.85]}
+                    position={[-0.62, 2.02, -1.62]}
                     rotation={[0, Math.PI / 2, 0]}
                   >
-                    <planeGeometry args={[1.55, 0.96]} />
+                    <planeGeometry args={[1.44, 0.9]} />
                     <meshBasicMaterial map={diegeticScreens.radar} />
+                    <Edges threshold={25} color={INK_OUTLINE} />
                   </mesh>
                   <mesh
-                    position={[-0.95, 2.0, 1.85]}
+                    position={[-0.62, 2.02, 1.62]}
                     rotation={[0, Math.PI / 2, 0]}
                   >
-                    <planeGeometry args={[1.55, 0.96]} />
+                    <planeGeometry args={[1.44, 0.9]} />
                     <meshBasicMaterial map={diegeticScreens.solar} />
+                    <Edges threshold={25} color={INK_OUTLINE} />
                   </mesh>
                 </>
               )}
 
               <mesh
-                position={[sideSign * -0.1, 2.86, 0]}
+                position={[sideSign * -0.1, 2.9, 0]}
                 rotation={[0, plaqueRotY, 0]}
               >
-                <planeGeometry args={[2.65, 0.66]} />
+                <planeGeometry args={[2.7, 0.68]} />
                 <meshBasicMaterial map={plaques[station.id]} />
               </mesh>
             </group>
@@ -1119,7 +1245,7 @@ function CorridorArchitecture({
         );
       })}
 
-      {/* 3 PORTAS BLINDADAS DESLIZANTES COM TEXTURA PBR E MOLDURA IGNIÇÃO */}
+      {/* 3 PORTAS BLINDADAS ESTILO DESENHO (amarelo-âmbar + cobalto + listras HQ) */}
       {SHIP_DOORS.map((door) => {
         const plaqueTex =
           door.id === "cupula"
@@ -1132,55 +1258,68 @@ function CorridorArchitecture({
           <group key={door.id} position={[0, 0, door.z]}>
             <mesh position={[-2.9, 2.0, 0]}>
               <boxGeometry args={[2.6, 4.0, 0.36]} />
-              <meshStandardMaterial
+              <meshToonMaterial
                 map={atlas.ribMap}
-                roughness={0.56}
-                metalness={0.52}
+                gradientMap={atlas.toonGradient}
               />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
             <mesh position={[2.9, 2.0, 0]}>
               <boxGeometry args={[2.6, 4.0, 0.36]} />
-              <meshStandardMaterial
+              <meshToonMaterial
                 map={atlas.ribMap}
-                roughness={0.56}
-                metalness={0.52}
+                gradientMap={atlas.toonGradient}
               />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
             <mesh position={[0, 3.45, 0]}>
               <boxGeometry args={[3.4, 1.1, 0.36]} />
-              <meshStandardMaterial
+              <meshToonMaterial
                 map={atlas.ribMap}
-                roughness={0.56}
-                metalness={0.52}
+                gradientMap={atlas.toonGradient}
               />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
 
-            <mesh position={[-1.64, 1.48, 0.2]}>
-              <boxGeometry args={[0.09, 2.98, 0.09]} />
-              <meshBasicMaterial color="#FF7A4D" />
+            {/* Moldura coral Ignição com contorno nanquim */}
+            <mesh position={[-1.65, 1.48, 0.2]}>
+              <boxGeometry args={[0.14, 3.0, 0.14]} />
+              <meshToonMaterial
+                color="#FF6B3D"
+                gradientMap={atlas.toonGradient}
+              />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
-            <mesh position={[1.64, 1.48, 0.2]}>
-              <boxGeometry args={[0.09, 2.98, 0.09]} />
-              <meshBasicMaterial color="#FF7A4D" />
+            <mesh position={[1.65, 1.48, 0.2]}>
+              <boxGeometry args={[0.14, 3.0, 0.14]} />
+              <meshToonMaterial
+                color="#FF6B3D"
+                gradientMap={atlas.toonGradient}
+              />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
             <mesh position={[0, 2.98, 0.2]}>
-              <boxGeometry args={[3.38, 0.09, 0.09]} />
-              <meshBasicMaterial color="#FF7A4D" />
+              <boxGeometry args={[3.44, 0.14, 0.14]} />
+              <meshToonMaterial
+                color="#FF6B3D"
+                gradientMap={atlas.toonGradient}
+              />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
 
-            <mesh position={[0, 2.86, 0.22]}>
-              <boxGeometry args={[0.9, 0.05, 0.04]} />
+            <mesh position={[0, 2.84, 0.24]}>
+              <boxGeometry args={[0.96, 0.08, 0.05]} />
               <meshBasicMaterial
                 ref={(mat) => {
                   onRegisterDoorPart(door.id, "led", mat);
                 }}
-                color="#FF7A4D"
+                color="#FF6B3D"
               />
             </mesh>
 
             {plaqueTex && (
-              <mesh position={[0, 3.46, 0.22]}>
-                <planeGeometry args={[2.9, 0.72]} />
+              <mesh position={[0, 3.46, 0.24]}>
+                <planeGeometry args={[2.95, 0.74]} />
                 <meshBasicMaterial map={plaqueTex} />
               </mesh>
             )}
@@ -1191,15 +1330,12 @@ function CorridorArchitecture({
               }}
               position={[-0.79, 1.45, 0]}
             >
-              <boxGeometry args={[1.58, 2.9, 0.16]} />
-              <meshStandardMaterial
+              <boxGeometry args={[1.58, 2.9, 0.18]} />
+              <meshToonMaterial
                 map={atlas.doorMap}
-                bumpMap={atlas.doorBump}
-                bumpScale={0.05}
-                roughnessMap={atlas.doorRoughness}
-                roughness={0.78}
-                metalness={0.52}
+                gradientMap={atlas.toonGradient}
               />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
             <mesh
               ref={(mesh) => {
@@ -1207,15 +1343,12 @@ function CorridorArchitecture({
               }}
               position={[0.79, 1.45, 0]}
             >
-              <boxGeometry args={[1.58, 2.9, 0.16]} />
-              <meshStandardMaterial
+              <boxGeometry args={[1.58, 2.9, 0.18]} />
+              <meshToonMaterial
                 map={atlas.doorMap}
-                bumpMap={atlas.doorBump}
-                bumpScale={0.05}
-                roughnessMap={atlas.doorRoughness}
-                roughness={0.78}
-                metalness={0.52}
+                gradientMap={atlas.toonGradient}
               />
+              <Edges threshold={25} color={INK_OUTLINE} />
             </mesh>
           </group>
         );
@@ -1232,6 +1365,7 @@ interface CupolaSolarProps {
   liteMode: boolean;
   effectsReduced: boolean;
   planetTextures: Record<string, THREE.Texture>;
+  toonGradient: THREE.DataTexture;
   planetDragYawRef: MutableRefObject<number>;
   planetDragPitchRef: MutableRefObject<number>;
   bodyWorldPosRef: MutableRefObject<Record<CupolaBodyId, THREE.Vector3>>;
@@ -1246,6 +1380,7 @@ function CupolaSolarSystem({
   liteMode,
   effectsReduced,
   planetTextures,
+  toonGradient,
   planetDragYawRef,
   planetDragPitchRef,
   bodyWorldPosRef,
@@ -1289,7 +1424,7 @@ function CupolaSolarSystem({
     () => createRadialRingGeometry(2.35, 3.05, 64),
     []
   );
-  const moonTexture = useMemo(() => createMoonProceduralTexture(), []);
+  const moonTexture = useMemo(() => createMoonCartoonTexture(), []);
 
   const orbitGeoms = useMemo(() => {
     const map: Partial<Record<CupolaBodyId, THREE.BufferGeometry>> = {};
@@ -1354,8 +1489,8 @@ function CupolaSolarSystem({
         map[body.id] = {
           uSunDir: { value: new THREE.Vector3(-1, 0, 0) },
           uColor: { value: new THREE.Color(body.atmoColorHex) },
-          uIntensity: { value: body.atmoIntensity ?? 0.45 },
-          uPower: { value: body.id === "terra" ? 3.1 : 3.4 },
+          uIntensity: { value: (body.atmoIntensity ?? 0.48) * 1.15 },
+          uPower: { value: body.id === "terra" ? 2.9 : 3.2 },
         };
       }
     }
@@ -1436,14 +1571,47 @@ function CupolaSolarSystem({
 
   return (
     <group visible={visible}>
-      <ambientLight intensity={0.32} color="#8D9EDB" />
+      <ambientLight intensity={0.48} color="#9BAEE8" />
       <pointLight
         position={[0, 0, 0]}
-        intensity={4.0}
-        distance={220}
-        decay={0.14}
-        color="#FFF3DF"
+        intensity={4.2}
+        distance={230}
+        decay={0.12}
+        color="#FFF5DF"
       />
+
+      {/* Nebulosas pastel ilustradas ao fundo (estilo Kurzgesagt) */}
+      {!liteMode && (
+        <group>
+          <mesh position={[-78, 22, -95]}>
+            <sphereGeometry args={[38, 16, 16]} />
+            <meshBasicMaterial
+              color="#6D4AFF"
+              transparent
+              opacity={0.08}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh position={[85, -18, -110]}>
+            <sphereGeometry args={[44, 16, 16]} />
+            <meshBasicMaterial
+              color="#38BDF8"
+              transparent
+              opacity={0.07}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh position={[12, 48, -125]}>
+            <sphereGeometry args={[36, 16, 16]} />
+            <meshBasicMaterial
+              color="#FF6B3D"
+              transparent
+              opacity={0.06}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      )}
 
       {CUPOLA_BODIES.filter((b) => b.orbitRadiusVisual > 0).map((body) => {
         const geom = orbitGeoms[body.id];
@@ -1453,9 +1621,9 @@ function CupolaSolarSystem({
         return (
           <lineLoop key={body.id} geometry={geom}>
             <lineBasicMaterial
-              color={isFocused ? "#FF7A4D" : "#5F689F"}
+              color={isFocused ? "#FF6B3D" : "#7B86C9"}
               transparent
-              opacity={isFocused ? 0.92 : dimOthers ? 0.12 : 0.34}
+              opacity={isFocused ? 0.96 : dimOthers ? 0.16 : 0.45}
             />
           </lineLoop>
         );
@@ -1491,7 +1659,7 @@ function CupolaSolarSystem({
                 />
               </mesh>
               <mesh ref={coronaMeshRef}>
-                <planeGeometry args={[16.2, 16.2]} />
+                <planeGeometry args={[17.2, 17.2]} />
                 <shaderMaterial
                   ref={coronaMatRef}
                   vertexShader={SUN_CORONA_VERTEX_SHADER}
@@ -1540,16 +1708,15 @@ function CupolaSolarSystem({
                       uniforms={earthUniforms}
                     />
                   ) : (
-                    <meshStandardMaterial
+                    <meshToonMaterial
                       map={planetTextures[body.textureUrl]}
-                      roughness={
-                        body.id === "jupiter" || body.id === "saturno"
-                          ? 0.74
-                          : 0.85
-                      }
-                      metalness={0.05}
+                      gradientMap={toonGradient}
                     />
                   )}
+                  <Outlines
+                    thickness={body.radiusVisual * 0.032}
+                    color={INK_OUTLINE}
+                  />
                 </mesh>
 
                 {body.id === "saturno" && (
@@ -1561,11 +1728,10 @@ function CupolaSolarSystem({
                       onSelectBody("saturno");
                     }}
                   >
-                    <meshStandardMaterial
+                    <meshBasicMaterial
                       map={planetTextures["/textures/saturn_ring_alpha.png"]}
                       transparent
                       alphaTest={0.04}
-                      roughness={0.88}
                       side={THREE.DoubleSide}
                     />
                   </mesh>
@@ -1579,7 +1745,7 @@ function CupolaSolarSystem({
                     <meshBasicMaterial
                       color="#A5EBF2"
                       transparent
-                      opacity={0.22}
+                      opacity={0.28}
                       side={THREE.DoubleSide}
                     />
                   </mesh>
@@ -1587,7 +1753,7 @@ function CupolaSolarSystem({
               </group>
 
               {atmoU && (
-                <mesh scale={1.065}>
+                <mesh scale={1.07}>
                   <sphereGeometry args={[body.radiusVisual, 24, 24]} />
                   <shaderMaterial
                     ref={(mat) => {
@@ -1608,21 +1774,21 @@ function CupolaSolarSystem({
             {body.id === "terra" && (
               <group ref={moonPivotRef}>
                 <mesh rotation={[Math.PI / 2, 0, 0]}>
-                  <ringGeometry args={[2.52, 2.56, 48]} />
+                  <ringGeometry args={[2.52, 2.58, 48]} />
                   <meshBasicMaterial
-                    color="#9693B5"
+                    color="#A5B4FC"
                     transparent
-                    opacity={selectedBody === "terra" ? 0.45 : 0.14}
+                    opacity={selectedBody === "terra" ? 0.55 : 0.18}
                     side={THREE.DoubleSide}
                   />
                 </mesh>
-                <mesh position={[2.54, 0.12, 0]}>
-                  <sphereGeometry args={[0.36, 20, 20]} />
-                  <meshStandardMaterial
+                <mesh position={[2.55, 0.12, 0]}>
+                  <sphereGeometry args={[0.38, 20, 20]} />
+                  <meshToonMaterial
                     map={moonTexture}
-                    roughness={0.92}
-                    metalness={0.02}
+                    gradientMap={toonGradient}
                   />
+                  <Outlines thickness={0.02} color={INK_OUTLINE} />
                 </mesh>
               </group>
             )}
@@ -1639,6 +1805,13 @@ function NaveDirector(props: NaveVerticalSliceSceneProps) {
   useEffect(() => {
     cameraRef.current = camera;
   }, [camera]);
+
+  const atlas = useMemo(() => createShipToonAtlas(), []);
+  useEffect(() => {
+    return () => {
+      disposeShipToonAtlas(atlas);
+    };
+  }, [atlas]);
 
   const planetTextures = useMemo(() => {
     const loader = new THREE.TextureLoader();
@@ -1751,7 +1924,7 @@ function NaveDirector(props: NaveVerticalSliceSceneProps) {
   const lookTargetVec = useMemo(() => new THREE.Vector3(), []);
   const desiredCamPos = useMemo(() => new THREE.Vector3(), []);
   const colorOpen = useMemo(() => new THREE.Color("#4ADE80"), []);
-  const colorLocked = useMemo(() => new THREE.Color("#FF7A4D"), []);
+  const colorLocked = useMemo(() => new THREE.Color("#FF6B3D"), []);
 
   const {
     autoWalkCommand,
@@ -1808,10 +1981,10 @@ function NaveDirector(props: NaveVerticalSliceSceneProps) {
     } else if (viewMode === "solar") {
       const activeCam = cameraRef.current;
       if (effectsReduced) {
-        activeCam.position.set(0, 22, 66);
+        activeCam.position.set(0, 26, 76);
         activeCam.lookAt(0, 0, 0);
       } else {
-        activeCam.position.set(0, 44, 92);
+        activeCam.position.set(0, 48, 102);
       }
     } else if (viewMode === "hall") {
       applyPerspectiveFov(cameraRef.current, 68);
@@ -1913,7 +2086,7 @@ function NaveDirector(props: NaveVerticalSliceSceneProps) {
         const drift = props.effectsReduced
           ? 0
           : Math.sin(state.clock.elapsedTime * 0.12) * 3.0;
-        desiredCamPos.set(drift, 22, 66);
+        desiredCamPos.set(drift, 26, 76);
         if (props.effectsReduced) {
           activeCam.position.copy(desiredCamPos);
         } else {
@@ -2137,18 +2310,18 @@ function NaveDirector(props: NaveVerticalSliceSceneProps) {
     <>
       <color
         attach="background"
-        args={[props.viewMode === "solar" ? "#050412" : "#0B0A1F"]}
+        args={[props.viewMode === "solar" ? "#120F33" : "#17143A"]}
       />
       {props.viewMode === "hall" && (
-        <fogExp2 attach="fog" args={["#0B0A1F", 0.011]} />
+        <fogExp2 attach="fog" args={["#1A1742", 0.008]} />
       )}
 
       <Stars
         radius={180}
         depth={65}
         count={props.liteMode ? 1200 : 2800}
-        factor={3.3}
-        saturation={0.2}
+        factor={3.6}
+        saturation={0.35}
         fade
         speed={0}
       />
@@ -2164,6 +2337,7 @@ function NaveDirector(props: NaveVerticalSliceSceneProps) {
         beaconMatRef={beaconMatRef}
         followLightRef={followLightRef}
         planetTextures={planetTextures}
+        atlas={atlas}
         liteMode={props.liteMode}
         effectsReduced={props.effectsReduced}
       />
@@ -2176,6 +2350,7 @@ function NaveDirector(props: NaveVerticalSliceSceneProps) {
         liteMode={props.liteMode}
         effectsReduced={props.effectsReduced}
         planetTextures={planetTextures}
+        toonGradient={atlas.toonGradient}
         planetDragYawRef={planetDragYawRef}
         planetDragPitchRef={planetDragPitchRef}
         bodyWorldPosRef={bodyWorldPosRef}
@@ -2209,7 +2384,7 @@ export function NaveVerticalSliceScene(props: NaveVerticalSliceSceneProps) {
         antialias: !props.liteMode,
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.15,
+        toneMappingExposure: 1.08,
       }}
       onCreated={({ gl }) => {
         const handleLost = (e: Event) => {
@@ -2220,8 +2395,8 @@ export function NaveVerticalSliceScene(props: NaveVerticalSliceSceneProps) {
       }}
       aria-label={
         props.viewMode === "solar"
-          ? "Cúpula de observação com Sol, 8 planetas e Lua interativos em 3D"
-          : "Interior 3D texturizado da Nave Cosmos em primeira pessoa com 10 estações, 3 portas blindadas e modelos NASA"
+          ? "Cúpula ilustrada em estilo desenho com Sol, 8 planetas e Lua em 3D"
+          : "Interior 3D ilustrado em estilo desenho da Nave Cosmos com 12 modelos oficiais da NASA"
       }
     >
       <NaveDirector {...props} />

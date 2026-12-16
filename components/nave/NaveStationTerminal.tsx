@@ -64,6 +64,19 @@ const NEIGHBOR_STARS_VERIFIED = [
   { name: "TRAPPIST-1", distLy: "40,66 al", type: "Anã ultra-fria M8V" },
 ] as const;
 
+const STATION_NASA_EXHIBIT: Record<NaveStationId, string> = {
+  ponte: "Sonda NASA Voyager (nasa-voyager.glb) + Mascote Cosmos",
+  hoje: "Asteroide real 1999 RQ36 Bennu (nasa-bennu.glb)",
+  universo: "Sonda NASA Juno (nasa-juno.glb)",
+  orrery: "Sonda NASA Cassini-Huygens (nasa-cassini.glb)",
+  missoes: "James Webb · ISS · Saturn V · Apollo LM (4 GLBs NASA)",
+  vizinhanca: "Telescópio Espacial Hubble (nasa-hubble.glb)",
+  galaxias: "Remanescente de Supernova G292.0+1.8 (nasa-supernova.glb)",
+  exoplanetas: "Satélite Caçador de Exoplanetas TESS (nasa-tess.glb)",
+  quiz: "Mascote Astronauta Instrutor (animado no simulador)",
+  sobre: "Traje EVA NASA em vitrine de museu (nasa-astronaut.glb)",
+};
+
 export function NaveStationTerminal({
   stationId,
   todayData,
@@ -172,39 +185,43 @@ export function NaveStationTerminal({
   if (stationId === "ponte") {
     return (
       <div className="space-y-4">
+        <div className="cosmos-toon-chip rounded-control bg-cosmos-bg/90 px-3 py-2 font-mono text-[11px] text-cosmos-cold">
+          3D em cena: {STATION_NASA_EXHIBIT.ponte}
+        </div>
         <p className="text-sm leading-relaxed text-cosmos-text-muted">
-          Bem-vindo à Ponte de Comando da Nave Cosmos. À sua esquerda está o
-          astronauta oficial da NASA; à frente, o corredor iluminado com 9
-          estações científicas e 3 comportas até a Cúpula do Sistema Solar.
+          Bem-vindo à Ponte de Comando ilustrada da Nave Cosmos. Explore o
+          corredor com 12 modelos GLB oficiais da NASA (James Webb, Hubble,
+          Voyager, TESS, Bennu, Cassini, Juno, ISS, Saturn V, Apollo LM e
+          Supernova) até a Cúpula do Sistema Solar.
         </p>
         <div className="grid grid-cols-1 gap-2">
           <button
             type="button"
             onClick={() => onWalkTo("hoje")}
-            className="w-full rounded-control bg-cosmos-accent px-3.5 py-2.5 text-left font-mono text-xs font-semibold text-cosmos-ink"
+            className="cosmos-btn-glow w-full rounded-control px-3.5 py-2.5 text-left font-mono text-xs"
           >
-            01 · Ir até Hoje no espaço →
+            01 · Ir até Hoje no espaço (Asteroide Bennu) →
           </button>
           <button
             type="button"
             onClick={() => onWalkTo("missoes")}
-            className="w-full rounded-control border border-cosmos-border-strong bg-cosmos-bg px-3.5 py-2 text-left font-mono text-xs text-cosmos-text hover:border-cosmos-accent"
+            className="cosmos-toon-btn w-full rounded-control bg-cosmos-bg px-3.5 py-2 text-left font-mono text-xs text-cosmos-text hover:border-cosmos-accent"
           >
-            04 · Visitar Hangar · Missões 3D (ISS & Saturn V)
+            04 · Hangar 3D (James Webb, ISS, Saturn V & Apollo LM)
           </button>
           <button
             type="button"
-            onClick={() => onWalkTo("quiz")}
-            className="w-full rounded-control border border-cosmos-border-strong bg-cosmos-bg px-3.5 py-2 text-left font-mono text-xs text-cosmos-text hover:border-cosmos-accent"
+            onClick={() => onWalkTo("exoplanetas")}
+            className="cosmos-toon-btn w-full rounded-control bg-cosmos-bg px-3.5 py-2 text-left font-mono text-xs text-cosmos-text hover:border-cosmos-accent"
           >
-            08 · Ir para Simulador (Quiz)
+            07 · Exoplanetas (Satélite NASA TESS)
           </button>
           <button
             type="button"
             onClick={() => onWalkTo("cupula")}
-            className="w-full rounded-control border border-cosmos-accent/60 bg-cosmos-bg px-3.5 py-2 text-left font-mono text-xs text-cosmos-accent hover:border-cosmos-accent"
+            className="cosmos-toon-btn w-full rounded-control bg-cosmos-bg px-3.5 py-2 text-left font-mono text-xs text-cosmos-accent hover:border-cosmos-accent"
           >
-            ★ · Salto de dobra até a Cúpula (8 planetas)
+            ★ · Salto de dobra até a Cúpula (Sol + 8 planetas + Lua)
           </button>
         </div>
       </div>
@@ -427,7 +444,10 @@ export function NaveStationTerminal({
       <div className="space-y-3">
         <p className="text-xs text-cosmos-text-muted">
           Modelos 3D oficiais em domínio público da NASA Science 3D Resources
-          expostos no hangar (ISS e Saturn V em vitrine nesta sala).
+          expostos no hangar (
+          <strong>James Webb, ISS, Saturn V e Apollo LM</strong> em vitrine
+          nesta sala, além de Voyager, Bennu, Juno, Cassini, Hubble, Supernova
+          G292 e TESS ao longo do corredor).
         </p>
         <div className="space-y-1.5">
           {missionsList.slice(0, 6).map((m) => (
