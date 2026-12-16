@@ -38,13 +38,13 @@ describe("Design Tokens — Cosmos v4 'Nave' (WCAG 2.1 AA/AAA)", () => {
     }
   });
 
-  it("exige texto escuro (#0B0A1F) sobre Ignição (#FF7A4D) para atingir AAA e confirma reprovação de texto branco", () => {
+  it("exige texto nanquim escuro (#09071A) sobre Ignição (#FF7A4D) para atingir AAA e confirma reprovação de texto branco", () => {
     const darkOnIgnition = getContrastRatio(
-      COSMOS_COLORS.night,
+      COSMOS_COLORS.ink,
       COSMOS_COLORS.ignition
     );
     const darkOnIgnitionHover = getContrastRatio(
-      COSMOS_COLORS.night,
+      COSMOS_COLORS.ink,
       COSMOS_COLORS.ignitionHover
     );
     const whiteOnIgnition = getContrastRatio(
@@ -54,11 +54,11 @@ describe("Design Tokens — Cosmos v4 'Nave' (WCAG 2.1 AA/AAA)", () => {
 
     assert.ok(
       darkOnIgnition >= 7.0,
-      `Texto #0B0A1F sobre #FF7A4D deveria atingir AAA (>= 7:1), obtido ${darkOnIgnition.toFixed(2)}:1`
+      `Texto #09071A sobre #FF7A4D deveria atingir AAA (>= 7:1), obtido ${darkOnIgnition.toFixed(2)}:1`
     );
     assert.ok(
       darkOnIgnitionHover >= 7.0,
-      `Texto #0B0A1F sobre hover #FF916B deveria atingir AAA (>= 7:1), obtido ${darkOnIgnitionHover.toFixed(2)}:1`
+      `Texto #09071A sobre hover #FF926B deveria atingir AAA (>= 7:1), obtido ${darkOnIgnitionHover.toFixed(2)}:1`
     );
     assert.ok(
       whiteOnIgnition < 4.5,
@@ -89,13 +89,13 @@ describe("Design Tokens — Cosmos v4 'Nave' (WCAG 2.1 AA/AAA)", () => {
     }
   });
 
-  it("mantém tipografia, raios, grade e durações oficiais do Design v4 'Nave'", () => {
-    assert.equal(COSMOS_TYPOGRAPHY.primary.display, "Unbounded");
-    assert.equal(COSMOS_TYPOGRAPHY.primary.sans, "DM Sans");
-    assert.equal(COSMOS_TYPOGRAPHY.primary.mono, "JetBrains Mono");
-    assert.equal(COSMOS_RADII.tag, "4px");
-    assert.equal(COSMOS_RADII.control, "10px");
-    assert.equal(COSMOS_RADII.panel, "12px");
+  it("mantém tipografia, raios, grade e durações oficiais do Design v5 'HQ Espacial'", () => {
+    assert.equal(COSMOS_TYPOGRAPHY.primary.display, "Fredoka");
+    assert.equal(COSMOS_TYPOGRAPHY.primary.sans, "Nunito");
+    assert.equal(COSMOS_TYPOGRAPHY.primary.mono, "Space Mono");
+    assert.equal(COSMOS_RADII.tag, "8px");
+    assert.equal(COSMOS_RADII.control, "14px");
+    assert.equal(COSMOS_RADII.panel, "18px");
     assert.equal(COSMOS_LAYOUT.contentMaxWidth, "1200px");
     assert.equal(COSMOS_LAYOUT.textMaxWidth, "720px");
     assert.equal(

@@ -138,7 +138,7 @@ export function MissionModelViewer({
 
   if (webglFailed) {
     return (
-      <div className="h-[360px] w-full rounded-control border border-cosmos-border bg-cosmos-bg sm:h-[420px]">
+      <div className="cosmos-toon-panel h-[360px] w-full sm:h-[420px]">
         {fallbackNode}
       </div>
     );
@@ -147,7 +147,7 @@ export function MissionModelViewer({
   return (
     <div
       ref={containerRef}
-      className="relative h-[360px] w-full overflow-hidden rounded-control border border-cosmos-border bg-cosmos-bg sm:h-[420px]"
+      className="cosmos-toon-panel relative h-[360px] w-full overflow-hidden sm:h-[420px]"
     >
       <ModelErrorBoundary fallback={fallbackNode}>
         <Canvas
@@ -198,7 +198,7 @@ export function MissionModelViewer({
         </Canvas>
       </ModelErrorBoundary>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 rounded-tag border border-cosmos-border bg-cosmos-bg/90 px-2.5 py-1 font-mono text-[10px] text-cosmos-text-muted">
+      <div className="cosmos-toon-chip pointer-events-none absolute bottom-3 left-3 bg-cosmos-cream px-2.5 py-1 font-mono text-[10px] font-bold text-cosmos-ink">
         Arraste para girar · Roda do mouse para aproximar
       </div>
     </div>

@@ -1,37 +1,43 @@
 /**
- * Cosmos — Fonte Única da Verdade de Design Tokens (Design System v4 "Nave").
+ * Cosmos — Fonte Única da Verdade de Design Tokens (Design System v5 "Desenho / HQ Espacial").
  *
- * Espelha integralmente as decisões registradas em `DESIGN.md`:
- * - Fundo Noite (#0B0A1F), Superfície (#13122B), Linha 1px (#2A2850),
- *   um único acento de interação Laranja Ignição (#FF7A4D) e texto branco-gelo (#F4F2FB).
- * - Tipografia Unbounded (display), DM Sans (texto/UI) e JetBrains Mono (dados).
+ * Inspirado em Kurzgesagt, Outer Wilds, Sable / Moebius (Ligne Claire) e UI de quadrinhos:
+ * - Fundo Índigo-Crepúsculo (#121033), Nanquim (#09071A), Painéis (#1E1B4B),
+ *   Papel-Creme (#FFFDF5 / #F7F0DF), Coral Ignição (#FF7A4D) e Ouro Solar (#FFB830).
+ * - Tipografia Fredoka (display cartoon), Nunito (texto/UI amigável) e Space Mono (console/dados).
  * - Contraste WCAG 2.1 AA/AAA validado em `lib/design/tokens.test.ts`.
  */
 
 export const COSMOS_COLORS = {
-  /** Fundo principal azul-noite índigo do casco */
-  night: "#0B0A1F",
-  /** Superfície de terminais, painéis e barras estruturais */
-  surface: "#13122B",
+  /** Fundo principal índigo-crepúsculo de animação espacial */
+  night: "#121033",
+  /** Nanquim escuro para contornos grossos e sombras deslocadas de HQ */
+  ink: "#09071A",
+  /** Superfície de terminais, painéis e cartões HQ */
+  surface: "#1E1B4B",
   /** Superfície elevada em hover / linha selecionada */
-  elevated: "#1B193B",
-  /** Borda estrutural seca de 1px */
-  line: "#2A2850",
-  /** Contorno enfatizado em inputs e botões secundários */
-  lineStrong: "#3E3B70",
-  /** Texto principal branco-gelo */
-  text: "#F4F2FB",
-  /** Texto secundário lavanda-ardósia */
-  textMuted: "#B5B1CC",
-  /** Acento único de interação — Laranja Ignição (7,56:1 com #0B0A1F) */
+  elevated: "#2A2663",
+  /** Borda estrutural ilustrada */
+  line: "#433D8B",
+  /** Contorno iluminado de borda HQ */
+  lineStrong: "#635CC7",
+  /** Texto principal papel-creme claro */
+  text: "#FFFDF5",
+  /** Texto secundário lavanda-creme */
+  textMuted: "#C7C4EC",
+  /** Papel-creme de placas, balões e destaques HQ */
+  cream: "#F7F0DF",
+  /** Amarelo solar cartoon para portas, selos e destaques */
+  sunGold: "#FFB830",
+  /** Acento principal de interação — Coral Ignição (7,09:1 com #121033 / 7,77:1 com #09071A) */
   ignition: "#FF7A4D",
   /** Hover sólido do acento Ignição */
-  ignitionHover: "#FF916B",
-  /** Alias legado @deprecated (remover na refatoração N1–N5) */
+  ignitionHover: "#FF926B",
+  /** Alias legado */
   ctaBlue: "#FF7A4D",
-  /** Alias legado @deprecated (remover na refatoração N1–N5) */
-  ctaBlueHover: "#FF916B",
-  /** Ciano astronômico — uso restrito a gráficos, temperaturas frias e distância */
+  /** Alias legado */
+  ctaBlueHover: "#FF926B",
+  /** Ciano astronômico ilustrado — gráficos, céu, dados frios e distância */
   coldData: "#7DD3FC",
   /** Estado nominal / acerto */
   success: "#4ADE80",
@@ -54,14 +60,14 @@ export const COSMOS_SCENE_PALETTE = {
 
 export const COSMOS_TYPOGRAPHY = {
   primary: {
-    display: "Unbounded",
-    sans: "DM Sans",
-    mono: "JetBrains Mono",
+    display: "Fredoka",
+    sans: "Nunito",
+    mono: "Space Mono",
   },
   alternative: {
-    display: "Sora",
-    sans: "Inter",
-    mono: "IBM Plex Mono",
+    display: "Bricolage Grotesque",
+    sans: "Plus Jakarta Sans",
+    mono: "JetBrains Mono",
   },
   cssVars: {
     display: "var(--font-display)",
@@ -102,9 +108,9 @@ export const COSMOS_TYPOGRAPHY = {
 
 export const COSMOS_RADII = {
   none: "0px",
-  tag: "4px",
-  control: "10px",
-  panel: "12px",
+  tag: "8px",
+  control: "14px",
+  panel: "18px",
   circle: "9999px",
 } as const;
 
@@ -182,8 +188,8 @@ export const COSMOS_IMAGE_TREATMENT = {
 } as const;
 
 export const COSMOS_DESIGN_TOKENS = {
-  version: "4.0.0",
-  codename: "Nave",
+  version: "5.0.0",
+  codename: "HQ Espacial",
   colors: COSMOS_COLORS,
   scenePalette: COSMOS_SCENE_PALETTE,
   typography: COSMOS_TYPOGRAPHY,

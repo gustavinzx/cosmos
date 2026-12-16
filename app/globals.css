@@ -3,20 +3,24 @@
 
 :root {
   color-scheme: dark;
-  --cosmos-night: #0b0a1f;
-  --cosmos-bg: #0b0a1f;
-  --cosmos-surface: #13122b;
-  --cosmos-elevated: #1b193b;
-  --cosmos-line: #2a2850;
-  --cosmos-border: #2a2850;
-  --cosmos-border-strong: #3e3b70;
-  --cosmos-text: #f4f2fb;
-  --cosmos-text-muted: #b5b1cc;
+  --cosmos-night: #121033;
+  --cosmos-bg: #121033;
+  --cosmos-ink: #09071a;
+  --cosmos-surface: #1e1b4b;
+  --cosmos-elevated: #2a2663;
+  --cosmos-line: #433d8b;
+  --cosmos-border: #433d8b;
+  --cosmos-line-strong: #635cc7;
+  --cosmos-border-strong: #635cc7;
+  --cosmos-text: #fffdf5;
+  --cosmos-text-muted: #c7c4ec;
+  --cosmos-cream: #f7f0df;
+  --cosmos-gold: #ffb830;
   --cosmos-ignition: #ff7a4d;
-  --cosmos-ignition-hover: #ff916b;
+  --cosmos-ignition-hover: #ff926b;
   --cosmos-accent: #ff7a4d;
   --cosmos-cta: #ff7a4d;
-  --cosmos-cta-hover: #ff916b;
+  --cosmos-cta-hover: #ff926b;
   --cosmos-cold: #7dd3fc;
   --cosmos-success: #4ade80;
   --cosmos-alert: #f87171;
@@ -28,31 +32,31 @@ html {
   color: var(--cosmos-text);
   scroll-behavior: smooth;
   scrollbar-width: thin;
-  scrollbar-color: var(--cosmos-line) var(--cosmos-night);
+  scrollbar-color: var(--cosmos-gold) var(--cosmos-ink);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--cosmos-line) var(--cosmos-night);
+  scrollbar-color: var(--cosmos-line-strong) var(--cosmos-night);
 }
 
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 *::-webkit-scrollbar-track {
-  background: var(--cosmos-night);
+  background: var(--cosmos-ink);
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--cosmos-line);
+  background-color: var(--cosmos-line-strong);
   border-radius: 9999px;
-  border: 2px solid var(--cosmos-night);
+  border: 2px solid var(--cosmos-ink);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: var(--cosmos-border-strong);
+  background-color: var(--cosmos-ignition);
 }
 
 body {
@@ -67,20 +71,37 @@ body {
   overflow-x: clip;
 }
 
-h1,
+/* Títulos em Fredoka com contorno-sombra sólido de HQ espacial */
+h1 {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  text-shadow: 3px 3px 0 var(--cosmos-ink);
+}
+
 h2 {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   text-wrap: balance;
+  text-shadow: 2px 2px 0 var(--cosmos-ink);
 }
 
 h3 {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   text-wrap: balance;
 }
 
-table,
+/* Tabelas, inputs e selects estilizados como console de HQ espacial */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 th,
 td,
 input,
@@ -88,65 +109,116 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  border-width: 2px;
+  border-color: var(--cosmos-line-strong);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 0 var(--cosmos-ink);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 150ms ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--cosmos-ignition);
+  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
+}
+
 ::selection {
-  background-color: rgba(255, 122, 77, 0.28);
-  color: var(--cosmos-text);
+  background-color: var(--cosmos-gold);
+  color: var(--cosmos-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--cosmos-ignition);
+  outline: 3px solid var(--cosmos-gold);
   outline-offset: 2px;
 }
 
-/* Superfícies ilustradas estilo HQ espacial / graphic novel (Design 4.0 Ilustrado) */
+/* ============================================================================
+   COSMOS v5 — SISTEMA VISUAL 100% ESTILO DESENHO / HQ ESPACIAL
+   Referências: Kurzgesagt + Outer Wilds + Moebius Ligne Claire + Neo-Brutalism
+   ============================================================================ */
+
 .cosmos-panel,
 .cosmos-glass,
 .cosmos-card-surface,
 .cosmos-toon-panel {
-  background-color: rgba(23, 24, 58, 0.94);
+  background-color: rgba(30, 27, 75, 0.95);
   background-image: radial-gradient(
-    rgba(125, 211, 252, 0.08) 1px,
-    transparent 1px
+    rgba(199, 196, 236, 0.12) 1.1px,
+    transparent 1.1px
   );
   background-size: 16px 16px;
-  border: 2px solid var(--cosmos-line-strong);
-  border-radius: 12px;
-  box-shadow: 4px 4px 0 0 #09071a;
+  border: 2.5px solid var(--cosmos-ink);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(125, 211, 252, 0.24),
+    5px 5px 0 0 var(--cosmos-ink);
   backdrop-filter: blur(8px);
 }
 
-.cosmos-toon-chip {
-  border: 1.5px solid var(--cosmos-line-strong);
-  box-shadow: 2px 2px 0 0 #09071a;
+.cosmos-comic-paper {
+  background-color: var(--cosmos-cream);
+  color: var(--cosmos-ink);
+  border: 2.5px solid var(--cosmos-ink);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 0 var(--cosmos-ink);
 }
 
-/* Destaque sólido em Ignição (sem gradiente em texto) */
+.cosmos-toon-chip {
+  border: 2px solid var(--cosmos-ink);
+  box-shadow: 2.5px 2.5px 0 0 var(--cosmos-ink);
+  border-radius: 9px;
+}
+
+.cosmos-speech-bubble {
+  position: relative;
+  background-color: var(--cosmos-cream);
+  color: var(--cosmos-ink);
+  border: 2.5px solid var(--cosmos-ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
+}
+
+/* Destaque sólido em Ignição */
 .cosmos-text-gradient {
   color: var(--cosmos-ignition);
 }
 
-/* Ação primária ilustrada com borda nítida e sombra deslocada tátil */
+/* Botões estilo desenho: contorno nanquim grosso, sombra sólida e clique tátil */
 .cosmos-btn-glow,
 .cosmos-toon-btn {
-  border: 2px solid #09071a;
-  box-shadow: 3px 3px 0 0 #09071a;
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  border: 2.5px solid var(--cosmos-ink);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
   transition:
-    transform 120ms ease,
-    box-shadow 120ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease;
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 
 .cosmos-btn-glow {
   background-color: var(--cosmos-ignition);
-  color: var(--cosmos-night);
+  color: var(--cosmos-ink);
   font-weight: 700;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 253, 245, 0.4),
+    4px 4px 0 0 var(--cosmos-ink);
 }
 
 .cosmos-btn-glow:hover,
 .cosmos-toon-btn:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 0 #09071a;
+  transform: translate(-2px, -2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 253, 245, 0.4),
+    6px 6px 0 0 var(--cosmos-ink);
 }
 
 .cosmos-btn-glow:hover {
@@ -156,13 +228,16 @@ select {
 .cosmos-btn-glow:active,
 .cosmos-toon-btn:active {
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 0 #09071a;
+  box-shadow: 1.5px 1.5px 0 0 var(--cosmos-ink);
 }
 
+/* Moldura de foto estilo quadrinho */
 .cosmos-image-veil {
   position: relative;
   overflow: hidden;
   background-color: var(--cosmos-night);
+  border: 2.5px solid var(--cosmos-ink);
+  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
 }
 
 .cosmos-image-veil::after {
@@ -170,7 +245,7 @@ select {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-color: rgba(11, 10, 31, 0.22);
+  background-color: rgba(18, 16, 51, 0.14);
 }
 
 .cosmos-space-bg {
@@ -182,14 +257,42 @@ select {
   contain: strict;
 }
 
+/* Nebulosa estilizada em camadas planas estilo Kurzgesagt */
 .cosmos-nebula-veil {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle at 78% 24%,
-    rgba(27, 25, 59, 0.45),
-    transparent 52%
-  );
+  background:
+    radial-gradient(
+      circle at 12% 18%,
+      rgba(109, 74, 255, 0.24) 0%,
+      rgba(109, 74, 255, 0.24) 18%,
+      transparent 18.5%
+    ),
+    radial-gradient(
+      circle at 86% 22%,
+      rgba(56, 189, 248, 0.16) 0%,
+      rgba(56, 189, 248, 0.16) 22%,
+      transparent 22.5%
+    ),
+    radial-gradient(
+      circle at 76% 84%,
+      rgba(255, 122, 77, 0.14) 0%,
+      rgba(255, 122, 77, 0.14) 19%,
+      transparent 19.5%
+    ),
+    radial-gradient(
+      circle at 24% 78%,
+      rgba(255, 184, 48, 0.1) 0%,
+      rgba(255, 184, 48, 0.1) 15%,
+      transparent 15.5%
+    ),
+    radial-gradient(rgba(199, 196, 236, 0.08) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    28px 28px;
 }
 
 @keyframes cosmos-shimmer {
@@ -209,6 +312,7 @@ select {
     var(--cosmos-surface) 75%
   );
   background-size: 200% 100%;
+  border: 2px solid var(--cosmos-ink);
   animation: cosmos-shimmer 1.8s ease-in-out infinite;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Outlines } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -381,7 +382,9 @@ export function ProceduralExoplanetScene({
         geometry={sphereGeometry}
         material={planetMaterial}
         scale={visualRadius}
-      />
+      >
+        <Outlines thickness={0.036} color="#09071A" />
+      </mesh>
 
       <mesh
         geometry={sphereGeometry}

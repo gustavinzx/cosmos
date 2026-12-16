@@ -8,44 +8,76 @@ export interface CosmosMarkProps {
 }
 
 /**
- * Emblema planetário com anel orbital inclinada em azul-celeste + núcleo luminoso,
- * fiel ao cabeçalho e rodapé das 11 telas de referência do Cosmos.
+ * Emblema ilustrado estilo HQ espacial: planeta cartoon coral-dourado
+ * com contorno nanquim grosso, brilho em meia-lua, anel orbital ciano
+ * e estrelinha de 4 pontas.
  */
-export function CosmosMark({ size = 26, className }: CosmosMarkProps) {
+export function CosmosMark({ size = 30, className }: CosmosMarkProps) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 28 28"
+      viewBox="0 0 36 36"
       fill="none"
       aria-hidden="true"
       className={cn("shrink-0", className)}
     >
-      <circle
-        cx="14"
-        cy="14"
-        r="7.2"
-        fill={COSMOS_COLORS.elevated}
-        stroke={COSMOS_COLORS.ignition}
-        strokeWidth="1.6"
+      {/* Anel traseiro */}
+      <path
+        d="M5.5 23.5C3.5 19.6 8.2 14.3 15.8 11.4C23.4 8.5 30.8 9.2 32.5 12.8"
+        stroke={COSMOS_COLORS.ink}
+        strokeWidth="4.4"
+        strokeLinecap="round"
       />
       <path
-        d="M10.2 10.6A5.2 5.2 0 0 1 17.6 10.2"
-        stroke={COSMOS_COLORS.text}
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        opacity="0.85"
-      />
-      <ellipse
-        cx="14"
-        cy="14"
-        rx="12.2"
-        ry="4.3"
-        transform="rotate(-24 14 14)"
+        d="M5.5 23.5C3.5 19.6 8.2 14.3 15.8 11.4C23.4 8.5 30.8 9.2 32.5 12.8"
         stroke={COSMOS_COLORS.coldData}
-        strokeWidth="1.5"
+        strokeWidth="2.2"
+        strokeLinecap="round"
       />
-      <circle cx="23.4" cy="9.9" r="1.7" fill={COSMOS_COLORS.text} />
+      {/* Esfera do planeta cartoon */}
+      <circle
+        cx="18"
+        cy="18"
+        r="9.2"
+        fill={COSMOS_COLORS.ignition}
+        stroke={COSMOS_COLORS.ink}
+        strokeWidth="2.4"
+      />
+      {/* Faixa de sombra cel-shaded */}
+      <path
+        d="M11.6 24.4A9 9 0 0 0 26.8 16.5A7.6 7.6 0 0 1 11.6 24.4Z"
+        fill={COSMOS_COLORS.sunGold}
+        opacity="0.55"
+      />
+      {/* Brilho cartoon */}
+      <path
+        d="M13 13.5A5.8 5.8 0 0 1 19.5 11.2"
+        stroke={COSMOS_COLORS.cream}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      {/* Anel frontal */}
+      <path
+        d="M32.5 12.8C34.2 16.4 29.4 21.8 21.8 24.7C14.2 27.6 7.2 27.1 5.5 23.5"
+        stroke={COSMOS_COLORS.ink}
+        strokeWidth="4.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M32.5 12.8C34.2 16.4 29.4 21.8 21.8 24.7C14.2 27.6 7.2 27.1 5.5 23.5"
+        stroke={COSMOS_COLORS.sunGold}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      {/* Estrelinha 4 pontas cartoon */}
+      <path
+        d="M29.5 4.2L30.5 6.8L33.1 7.8L30.5 8.8L29.5 11.4L28.5 8.8L25.9 7.8L28.5 6.8L29.5 4.2Z"
+        fill={COSMOS_COLORS.cream}
+        stroke={COSMOS_COLORS.ink}
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -58,20 +90,20 @@ export interface CosmosLogoProps {
 }
 
 export function CosmosLogo({
-  size = 26,
+  size = 30,
   showSubtitle = false,
   className,
 }: CosmosLogoProps) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <CosmosMark size={size} />
-      <span className="flex items-baseline gap-2.5">
-        <span className="font-display text-[15px] font-bold tracking-[0.16em] uppercase text-cosmos-text">
+      <span className="flex items-baseline gap-2">
+        <span className="font-display text-lg font-bold tracking-[0.06em] uppercase text-cosmos-text drop-shadow-[2px_2px_0_var(--cosmos-ink)]">
           COSMOS
         </span>
         {showSubtitle && (
-          <span className="hidden font-mono text-[11px] text-cosmos-text-muted sm:inline">
-            Observatório
+          <span className="hidden rounded-tag border-2 border-cosmos-ink bg-cosmos-gold px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink sm:inline">
+            HQ 3D
           </span>
         )}
       </span>

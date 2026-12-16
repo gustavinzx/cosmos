@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CosmosLogo, CosmosMark } from "@/components/ui/CosmosLogo";
 
 const NAV_LINKS = [
-  { name: "Início", href: "/" },
+  { name: "Nave 3D", href: "/" },
   { name: "Explorar 3D", href: "/explorar" },
   { name: "Hoje no espaço", href: "/hoje" },
   { name: "Universo", href: "/universo" },
@@ -30,25 +30,24 @@ export interface FooterProps {
 
 export function Footer({ customLogoSrc }: FooterProps) {
   return (
-    <footer className="relative z-10 mt-auto border-t border-cosmos-border/75 bg-cosmos-bg/95 backdrop-blur-md">
+    <footer className="relative z-10 mt-auto border-t-[3px] border-cosmos-ink bg-cosmos-surface/95 shadow-[0_-4px_0_var(--cosmos-ink)]">
       <div className="mx-auto max-w-content px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          {/* Coluna 1: Marca e propósito (igual à Tela 11 da referência) */}
           <div className="space-y-4 md:col-span-6">
             <Link
               href="/"
               className="inline-flex items-center text-cosmos-text"
             >
-              <CosmosLogo size={32} customSrc={customLogoSrc} />
+              <CosmosLogo size={36} customSrc={customLogoSrc} showSubtitle />
             </Link>
 
-            <p className="font-display text-sm font-medium text-cosmos-text">
-              Explore. Aprenda. Descubra.
+            <p className="font-display text-base font-bold text-cosmos-gold">
+              Explore. Aprenda. Descubra o universo ilustrado.
             </p>
 
             <p className="max-w-md text-sm leading-relaxed text-cosmos-text-muted">
-              Uma plataforma interativa para explorar o universo e aprender
-              sobre o espaço com visualizações 3D em tempo real e dados abertos.
+              Uma plataforma interativa em estilo HQ espacial com 12 modelos 3D
+              oficiais da NASA e telemetria real de astronomia.
             </p>
 
             <div className="flex items-center gap-2.5 pt-1">
@@ -57,38 +56,37 @@ export function Footer({ customLogoSrc }: FooterProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Código-fonte do Cosmos no GitHub"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+                className="cosmos-toon-btn inline-flex h-10 w-10 items-center justify-center bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
               >
                 <Code2 className="h-4 w-4" aria-hidden="true" />
               </a>
               <Link
                 href="/explorar"
                 aria-label="Abrir Explorar 3D"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+                className="cosmos-toon-btn inline-flex h-10 w-10 items-center justify-center bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-cold hover:text-cosmos-ink"
               >
                 <Compass className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/universo"
                 aria-label="Abrir Enciclopédia do Universo"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+                className="cosmos-toon-btn inline-flex h-10 w-10 items-center justify-center bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-ignition hover:text-cosmos-ink"
               >
                 <Globe className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
 
-          {/* Coluna 2: Navegação */}
           <div className="md:col-span-3">
-            <h2 className="font-display text-sm font-semibold text-cosmos-text">
+            <h2 className="font-display text-base font-bold text-cosmos-text">
               Navegação
             </h2>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm">
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-cosmos-text-muted transition-colors hover:text-cosmos-accent"
+                    className="text-cosmos-text-muted transition-colors hover:text-cosmos-gold"
                   >
                     {link.name}
                   </Link>
@@ -97,12 +95,11 @@ export function Footer({ customLogoSrc }: FooterProps) {
             </ul>
           </div>
 
-          {/* Coluna 3: Recursos */}
           <div className="md:col-span-3">
-            <h2 className="font-display text-sm font-semibold text-cosmos-text">
+            <h2 className="font-display text-base font-bold text-cosmos-text">
               Recursos
             </h2>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm">
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
               {RESOURCE_LINKS.map((link) => (
                 <li key={link.name}>
                   {"external" in link && link.external ? (
@@ -110,14 +107,14 @@ export function Footer({ customLogoSrc }: FooterProps) {
                       href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-accent"
+                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-gold"
                     >
                       {link.name}
                     </a>
                   ) : (
                     <Link
                       href={link.href}
-                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-accent"
+                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-gold"
                     >
                       {link.name}
                     </Link>
@@ -128,30 +125,29 @@ export function Footer({ customLogoSrc }: FooterProps) {
           </div>
         </div>
 
-        {/* Barra inferior idêntica à Tela 11 da referência */}
-        <div className="mt-12 flex flex-col gap-4 border-t border-cosmos-border/70 pt-6 text-xs text-cosmos-text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-4 border-t-2 border-cosmos-ink pt-6 text-xs text-cosmos-text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © 2026 Cosmos. Todos os direitos reservados · Projeto educativo
-            independente, sem afiliação institucional com a NASA. Texturas:{" "}
+            © 2026 Cosmos · Projeto educativo independente, sem afiliação
+            institucional com a NASA. Texturas:{" "}
             <a
               href="https://www.solarsystemscope.com/textures/"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-cosmos-border-strong underline-offset-4 hover:text-cosmos-accent"
+              className="font-semibold text-cosmos-text underline decoration-cosmos-gold underline-offset-4 hover:text-cosmos-gold"
             >
               Solar System Scope (CC BY 4.0)
             </a>
             .
           </p>
 
-          <div className="inline-flex items-center gap-2.5 self-start rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 sm:self-auto">
+          <div className="cosmos-toon-chip inline-flex items-center gap-2.5 self-start bg-cosmos-cream px-3.5 py-1.5 text-cosmos-ink sm:self-auto">
             <CosmosMark size={18} />
             <Database
-              className="h-3.5 w-3.5 text-cosmos-accent"
+              className="h-3.5 w-3.5 text-cosmos-ink"
               aria-hidden="true"
             />
-            <span className="font-medium text-cosmos-text">
-              Dados públicos: NASA · JPL · NOAA · Space Devs · ISS Live
+            <span className="font-mono text-[11px] font-bold">
+              Dados públicos: NASA · JPL · NOAA · Space Devs · ISS
             </span>
           </div>
         </div>

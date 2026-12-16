@@ -463,3 +463,196 @@ export function createTelemetryScreenTexture(
   tex.needsUpdate = true;
   return tex;
 }
+
+export type SpacePosterTheme = "mars" | "voyager" | "jwst" | "cupula";
+
+/**
+ * Pôsteres científicos retrô-cartoon (inspiração NASA JPL Visions + Kurzgesagt)
+ * para decorar as paredes internas da Nave Espacial.
+ */
+export function createSpacePosterTexture(
+  theme: SpacePosterTheme
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 384;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const bgMap: Record<SpacePosterTheme, string> = {
+      mars: "#1B1542",
+      voyager: "#14264C",
+      jwst: "#1A133D",
+      cupula: "#13294B",
+    };
+    const accentMap: Record<SpacePosterTheme, string> = {
+      mars: "#FF6B3D",
+      voyager: "#FFB830",
+      jwst: "#38BDF8",
+      cupula: "#4ADE80",
+    };
+
+    // Moldura creme HQ + fundo colorido
+    ctx.fillStyle = "#F7F0DF";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#09071A";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
+
+    ctx.fillStyle = bgMap[theme];
+    ctx.fillRect(24, 24, canvas.width - 48, 344);
+    ctx.strokeStyle = "#09071A";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(24, 24, canvas.width - 48, 344);
+
+    // Retícula sutil + estrelinhas 4 pontas
+    drawHalftoneDots(
+      ctx,
+      28,
+      28,
+      canvas.width - 56,
+      336,
+      22,
+      1.4,
+      "rgba(255,253,245,0.12)"
+    );
+    ctx.fillStyle = "#FFFDF5";
+    for (const [sx, sy, sr] of [
+      [68, 66, 8],
+      [310, 82, 10],
+      [94, 306, 6],
+      [288, 284, 7],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr);
+      ctx.quadraticCurveTo(sx + sr * 0.25, sy - sr * 0.25, sx + sr, sy);
+      ctx.quadraticCurveTo(sx + sr * 0.25, sy + sr * 0.25, sx, sy + sr);
+      ctx.quadraticCurveTo(sx - sr * 0.25, sy + sr * 0.25, sx - sr, sy);
+      ctx.quadraticCurveTo(sx - sr * 0.25, sy - sr * 0.25, sx, sy - sr);
+      ctx.fill();
+    }
+
+    // Ilustração vetorial central por tema
+    if (theme === "mars") {
+      // Planeta Marte cartoon + anel de órbita
+      ctx.fillStyle = "#FF6B3D";
+      ctx.beginPath();
+      ctx.arc(192, 196, 88, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#09071A";
+      ctx.stroke();
+      // Crateras estilizadas
+      ctx.fillStyle = "#D94826";
+      ctx.beginPath();
+      ctx.arc(158, 174, 20, 0, Math.PI * 2);
+      ctx.arc(224, 218, 14, 0, Math.PI * 2);
+      ctx.arc(196, 142, 11, 0, Math.PI * 2);
+      ctx.fill();
+      // Brilho crescente
+      ctx.strokeStyle = "#FFB830";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(192, 196, 74, Math.PI * 1.15, Math.PI * 1.55);
+      ctx.stroke();
+    } else if (theme === "voyager") {
+      // Disco Dourado + anéis de Saturno
+      ctx.strokeStyle = "#7DD3FC";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.ellipse(192, 196, 126, 40, -0.35, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#FFB830";
+      ctx.beginPath();
+      ctx.arc(192, 196, 76, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#09071A";
+      ctx.stroke();
+      ctx.fillStyle = "#14264C";
+      ctx.beginPath();
+      ctx.arc(192, 196, 22, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === "jwst") {
+      // Espelhos hexagonais dourados do James Webb
+      const hexR = 30;
+      const centers = [
+        [192, 196],
+        [192, 138],
+        [192, 254],
+        [142, 167],
+        [242, 167],
+        [142, 225],
+        [242, 225],
+      ];
+      for (const [cx, cy] of centers) {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i - Math.PI / 6;
+          const px = cx + Math.cos(a) * hexR;
+          const py = cy + Math.sin(a) * hexR;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = cx === 192 && cy === 196 ? "#1A133D" : "#FFB830";
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#09071A";
+        ctx.stroke();
+      }
+    } else {
+      // Sol cartoon com raios + órbitas rumo à Cúpula
+      ctx.strokeStyle = "#7DD3FC";
+      ctx.lineWidth = 4;
+      for (const r of [76, 108, 134]) {
+        ctx.beginPath();
+        ctx.arc(192, 196, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#FFB830";
+      ctx.beginPath();
+      ctx.arc(192, 196, 48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#09071A";
+      ctx.stroke();
+      ctx.fillStyle = "#4ADE80";
+      ctx.beginPath();
+      ctx.arc(282, 146, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Faixa de legenda HQ embaixo
+    const titles: Record<SpacePosterTheme, [string, string]> = {
+      mars: ["VISITE MARTE", "PLANETA VERMELHO · 1,52 UA"],
+      voyager: ["VOYAGER 1977", "DISCO DOURADO · INTERESTELAR"],
+      jwst: ["JAMES WEBB", "INFRAVERMELHO · PONTO L2"],
+      cupula: ["RUMO À CÚPULA", "SALTO DE DOBRA · SISTEMA SOLAR"],
+    };
+    const [headline, sub] = titles[theme];
+
+    ctx.fillStyle = accentMap[theme];
+    ctx.fillRect(24, 384, canvas.width - 48, 46);
+    ctx.strokeStyle = "#09071A";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(24, 384, canvas.width - 48, 46);
+
+    ctx.fillStyle = "#09071A";
+    ctx.font = "800 26px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(headline, canvas.width / 2, 416);
+
+    ctx.fillStyle = "#1E1B4B";
+    ctx.font = "700 15px monospace";
+    ctx.fillText(sub, canvas.width / 2, 464);
+    ctx.textAlign = "left";
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}

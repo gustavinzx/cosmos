@@ -38,6 +38,7 @@ import {
 } from "@/lib/nave/ship-graph";
 import {
   createShipToonAtlas,
+  createSpacePosterTexture,
   createStationPlaqueTexture,
   createTelemetryScreenTexture,
   disposeShipToonAtlas,
@@ -315,7 +316,8 @@ function ShipStudioEnvironment() {
 }
 
 /**
- * Props charmosos da Ponte estilo desenho (plantinha em cúpula + xícara flutuante).
+ * Props charmosos da Ponte estilo desenho (plantinha, xícara flutuante,
+ * botões analógicos coloridos, alavanca de dobra, mini-radar giratório e cadeira de piloto).
  */
 function BridgeCartoonProps({
   toonGradient,
@@ -325,13 +327,19 @@ function BridgeCartoonProps({
   effectsReduced: boolean;
 }) {
   const mugRef = useRef<THREE.Group>(null);
+  const radarRef = useRef<THREE.Group>(null);
 
-  useFrame((state) => {
-    if (!mugRef.current || effectsReduced) return;
+  useFrame((state, delta) => {
+    if (effectsReduced) return;
     const t = state.clock.elapsedTime;
-    mugRef.current.position.y = 1.62 + Math.sin(t * 2.2) * 0.05;
-    mugRef.current.rotation.z = 0.25 + Math.sin(t * 1.4) * 0.14;
-    mugRef.current.rotation.y += 0.008;
+    if (mugRef.current) {
+      mugRef.current.position.y = 1.62 + Math.sin(t * 2.2) * 0.05;
+      mugRef.current.rotation.z = 0.25 + Math.sin(t * 1.4) * 0.14;
+      mugRef.current.rotation.y += 0.008;
+    }
+    if (radarRef.current) {
+      radarRef.current.rotation.y += Math.min(delta, 0.05) * 1.4;
+    }
   });
 
   return (
@@ -378,6 +386,282 @@ function BridgeCartoonProps({
         <mesh position={[0.08, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <torusGeometry args={[0.04, 0.014, 8, 16, Math.PI]} />
           <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+        </mesh>
+      </group>
+
+      {/* Painel analógico frontal do console: botões coloridos em relevo + alavanca de dobra + mini-radar */}
+      <group position={[1.65, 1.13, 1.25]} rotation={[0, -0.52, 0]}>
+        {(
+          [
+            [-0.56, "#FF6B3D"],
+            [-0.42, "#FFB830"],
+            [-0.28, "#4ADE80"],
+            [-0.14, "#38BDF8"],
+          ] as const
+        ).map(([bx, color]) => (
+          <mesh key={bx} position={[bx, 0.025, 0.24]}>
+            <cylinderGeometry args={[0.042, 0.048, 0.045, 14]} />
+            <meshToonMaterial color={color} gradientMap={toonGradient} />
+            <Outlines thickness={0.008} color={INK_OUTLINE} />
+          </mesh>
+        ))}
+
+        {/* Alavanca de propulsão / dobra (throttle lever estilo Outer Wilds) */}
+        <group position={[0.48, 0.02, 0.2]}>
+          <mesh>
+            <boxGeometry args={[0.16, 0.05, 0.18]} />
+            <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+            <Outlines thickness={0.01} color={INK_OUTLINE} />
+          </mesh>
+          <mesh position={[0, 0.12, -0.02]} rotation={[-0.38, 0, 0]}>
+            <cylinderGeometry args={[0.016, 0.016, 0.22, 10]} />
+            <meshToonMaterial color="#F7F0DF" gradientMap={toonGradient} />
+            <Outlines thickness={0.008} color={INK_OUTLINE} />
+          </mesh>
+          <mesh position={[0, 0.22, -0.06]} rotation={[0, 0, Math.PI / 2]}>
+            <capsuleGeometry args={[0.036, 0.1, 6, 12]} />
+            <meshToonMaterial color="#FF6B3D" gradientMap={toonGradient} />
+            <Outlines thickness={0.01} color={INK_OUTLINE} />
+          </mesh>
+        </group>
+
+        {/* Mini-antena de radar giratória */}
+        <group ref={radarRef} position={[-0.58, 0.14, -0.18]}>
+          <mesh position={[0, -0.08, 0]}>
+            <cylinderGeometry args={[0.03, 0.05, 0.14, 12]} />
+            <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+            <Outlines thickness={0.008} color={INK_OUTLINE} />
+          </mesh>
+          <mesh rotation={[0.55, 0, 0]}>
+            <cylinderGeometry args={[0.14, 0.04, 0.07, 16]} />
+            <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
+            <Outlines thickness={0.01} color={INK_OUTLINE} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Cadeira de piloto cartoon ao lado esquerdo-traseiro da Ponte */}
+      <group position={[-2.42, 0, 2.38]} rotation={[0, 0.85, 0]}>
+        <mesh position={[0, 0.24, 0]}>
+          <cylinderGeometry args={[0.09, 0.26, 0.48, 16]} />
+          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <Outlines thickness={0.018} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0, 0.52, 0]}>
+          <boxGeometry args={[0.66, 0.14, 0.62]} />
+          <meshToonMaterial color="#FF6B3D" gradientMap={toonGradient} />
+          <Outlines thickness={0.018} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0, 0.96, -0.25]} rotation={[-0.14, 0, 0]}>
+          <boxGeometry args={[0.62, 0.82, 0.14]} />
+          <meshToonMaterial color="#F7F0DF" gradientMap={toonGradient} />
+          <Outlines thickness={0.018} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0, 1.0, -0.17]} rotation={[-0.14, 0, 0]}>
+          <boxGeometry args={[0.46, 0.54, 0.06]} />
+          <meshToonMaterial color="#FF6B3D" gradientMap={toonGradient} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Decoração "habitada" do corredor: pôsteres científicos HQ nas paredes,
+ * caixas de carga coloridas nos recuos e válvulas redondas nas tubulações.
+ */
+function CorridorCartoonDecor({
+  toonGradient,
+  posters,
+}: {
+  toonGradient: THREE.DataTexture;
+  posters: Record<"mars" | "voyager" | "jwst" | "cupula", THREE.CanvasTexture>;
+}) {
+  const posterPlacements: ReadonlyArray<{
+    theme: "mars" | "voyager" | "jwst" | "cupula";
+    pos: [number, number, number];
+    rotY: number;
+  }> = [
+    { theme: "voyager", pos: [3.74, 2.08, -7.2], rotY: -Math.PI / 2 },
+    { theme: "mars", pos: [-3.74, 2.08, -19.2], rotY: Math.PI / 2 },
+    { theme: "jwst", pos: [3.74, 2.08, -36.5], rotY: -Math.PI / 2 },
+    { theme: "cupula", pos: [-3.74, 2.08, -66.5], rotY: Math.PI / 2 },
+  ];
+
+  const cargoCrates: ReadonlyArray<{
+    pos: [number, number, number];
+    size: [number, number, number];
+    color: string;
+    rotY: number;
+  }> = [
+    {
+      pos: [3.12, 0.34, -5.8],
+      size: [0.56, 0.52, 0.62],
+      color: "#FFB830",
+      rotY: 0.12,
+    },
+    {
+      pos: [3.16, 0.82, -5.82],
+      size: [0.42, 0.42, 0.44],
+      color: "#38BDF8",
+      rotY: -0.2,
+    },
+    {
+      pos: [-3.12, 0.34, -22.2],
+      size: [0.58, 0.54, 0.56],
+      color: "#FF6B3D",
+      rotY: -0.15,
+    },
+    {
+      pos: [3.12, 0.34, -44.2],
+      size: [0.54, 0.5, 0.58],
+      color: "#FFB830",
+      rotY: 0.18,
+    },
+    {
+      pos: [-3.12, 0.34, -67.8],
+      size: [0.56, 0.52, 0.54],
+      color: "#4ADE80",
+      rotY: 0.1,
+    },
+  ];
+
+  const pipeValvesZ = [-4, -18, -34, -52, -68];
+
+  return (
+    <group>
+      {/* Pôsteres científicos estilo HQ emoldurados */}
+      {posterPlacements.map((p) => (
+        <group key={p.theme} position={p.pos} rotation={[0, p.rotY, 0]}>
+          <mesh>
+            <planeGeometry args={[1.08, 1.44]} />
+            <meshBasicMaterial map={posters[p.theme]} />
+            <Edges threshold={25} color={INK_OUTLINE} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Caixas de carga espacial coloridas */}
+      {cargoCrates.map((c, idx) => (
+        <group key={idx} position={c.pos} rotation={[0, c.rotY, 0]}>
+          <mesh>
+            <boxGeometry args={c.size} />
+            <meshToonMaterial color={c.color} gradientMap={toonGradient} />
+            <Edges threshold={25} color={INK_OUTLINE} />
+          </mesh>
+          <mesh position={[0, c.size[1] * 0.5 + 0.02, 0]}>
+            <boxGeometry args={[c.size[0] * 0.72, 0.04, c.size[2] * 0.72]} />
+            <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+            <Edges threshold={25} color={INK_OUTLINE} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Válvulas redondas cartoon nas tubulações do teto */}
+      {pipeValvesZ.map((z) => (
+        <group key={z} position={[0, 0, z]}>
+          <mesh position={[-2.92, 3.36, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.14, 0.028, 8, 16]} />
+            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+            <Outlines thickness={0.01} color={INK_OUTLINE} />
+          </mesh>
+          <mesh position={[2.92, 3.36, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.14, 0.028, 8, 16]} />
+            <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+            <Outlines thickness={0.01} color={INK_OUTLINE} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Cinturão de asteroides cartoon + cometa animado na Cúpula do Sistema Solar.
+ */
+function CupolaCartoonExtras({
+  toonGradient,
+  liteMode,
+  effectsReduced,
+}: {
+  toonGradient: THREE.DataTexture;
+  liteMode: boolean;
+  effectsReduced: boolean;
+}) {
+  const beltRef = useRef<THREE.InstancedMesh>(null);
+  const cometRef = useRef<THREE.Group>(null);
+  const asteroidCount = liteMode ? 48 : 96;
+
+  useEffect(() => {
+    const mesh = beltRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < asteroidCount; i++) {
+      const a = (i / asteroidCount) * Math.PI * 2 + (i % 7) * 0.04;
+      const r = 20.4 + ((i * 37) % 100) / 42;
+      const y = (((i * 29) % 100) / 100 - 0.5) * 1.1;
+      const s = 0.14 + ((i * 19) % 10) * 0.024;
+      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      dummy.rotation.set(i * 0.7, i * 1.1, i * 0.5);
+      dummy.scale.setScalar(s);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [asteroidCount]);
+
+  useFrame((state, delta) => {
+    if (effectsReduced) return;
+    const dt = Math.min(delta, 0.05);
+    if (beltRef.current) {
+      beltRef.current.rotation.y += dt * 0.045;
+    }
+    if (cometRef.current) {
+      const t = state.clock.elapsedTime * 0.22;
+      const x = Math.cos(t) * 56;
+      const z = Math.sin(t) * 34 - 16;
+      const y = 14 + Math.sin(t * 2) * 4;
+      cometRef.current.position.set(x, y, z);
+      const nextX = Math.cos(t + 0.05) * 56;
+      const nextZ = Math.sin(t + 0.05) * 34 - 16;
+      cometRef.current.lookAt(nextX, y, nextZ);
+    }
+  });
+
+  return (
+    <group>
+      {/* Cinturão principal de asteroides (entre Marte e Júpiter) */}
+      <instancedMesh ref={beltRef} args={[undefined, undefined, asteroidCount]}>
+        <dodecahedronGeometry args={[1, 0]} />
+        <meshToonMaterial color="#C8B6A6" gradientMap={toonGradient} />
+      </instancedMesh>
+
+      {/* Cometa ilustrado animado com cauda ciano-creme */}
+      <group ref={cometRef} position={[42, 16, -24]}>
+        <mesh>
+          <sphereGeometry args={[0.55, 16, 16]} />
+          <meshBasicMaterial color="#FFFDF5" />
+          <Outlines thickness={0.04} color={INK_OUTLINE} />
+        </mesh>
+        <mesh position={[0, 0, -4.4]} rotation={[-Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.82, 8.8, 12, 1, true]} />
+          <meshBasicMaterial
+            color="#7DD3FC"
+            transparent
+            opacity={0.48}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh position={[0, 0, -2.8]} rotation={[-Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.42, 5.4, 10, 1, true]} />
+          <meshBasicMaterial
+            color="#FFB830"
+            transparent
+            opacity={0.55}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
         </mesh>
       </group>
     </group>
@@ -870,13 +1154,24 @@ function CorridorArchitecture({
     };
   }, [asteroidCount, flareCount, solarAlert.label, beaconColor]);
 
+  const posters = useMemo(
+    () => ({
+      mars: createSpacePosterTexture("mars"),
+      voyager: createSpacePosterTexture("voyager"),
+      jwst: createSpacePosterTexture("jwst"),
+      cupula: createSpacePosterTexture("cupula"),
+    }),
+    []
+  );
+
   useEffect(() => {
     return () => {
       ringGeomWindow.dispose();
       ringGeomSmall.dispose();
       Object.values(plaques).forEach((t) => t.dispose());
+      Object.values(posters).forEach((t) => t.dispose());
     };
-  }, [ringGeomWindow, ringGeomSmall, plaques]);
+  }, [ringGeomWindow, ringGeomSmall, plaques, posters]);
 
   useEffect(() => {
     return () => {
@@ -1062,6 +1357,11 @@ function CorridorArchitecture({
       <BridgeCartoonProps
         toonGradient={atlas.toonGradient}
         effectsReduced={effectsReduced}
+      />
+
+      <CorridorCartoonDecor
+        toonGradient={atlas.toonGradient}
+        posters={posters}
       />
 
       {/* Mascote Astronauta Cosmos estilo desenho acenando à esquerda (ZERO T-pose!) */}
@@ -1588,7 +1888,7 @@ function CupolaSolarSystem({
             <meshBasicMaterial
               color="#6D4AFF"
               transparent
-              opacity={0.08}
+              opacity={0.12}
               depthWrite={false}
             />
           </mesh>
@@ -1597,7 +1897,7 @@ function CupolaSolarSystem({
             <meshBasicMaterial
               color="#38BDF8"
               transparent
-              opacity={0.07}
+              opacity={0.1}
               depthWrite={false}
             />
           </mesh>
@@ -1606,12 +1906,18 @@ function CupolaSolarSystem({
             <meshBasicMaterial
               color="#FF6B3D"
               transparent
-              opacity={0.06}
+              opacity={0.09}
               depthWrite={false}
             />
           </mesh>
         </group>
       )}
+
+      <CupolaCartoonExtras
+        toonGradient={toonGradient}
+        liteMode={liteMode}
+        effectsReduced={effectsReduced}
+      />
 
       {CUPOLA_BODIES.filter((b) => b.orbitRadiusVisual > 0).map((body) => {
         const geom = orbitGeoms[body.id];

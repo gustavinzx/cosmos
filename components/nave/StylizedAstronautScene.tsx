@@ -30,6 +30,7 @@ export function StylizedAstronautScene({
   const waveArmRef = useRef<THREE.Group>(null);
   const flameLeftRef = useRef<THREE.Mesh>(null);
   const flameRightRef = useRef<THREE.Mesh>(null);
+  const eyesRef = useRef<THREE.Group>(null);
   const celebrateUntilRef = useRef(0);
 
   useEffect(() => {
@@ -62,6 +63,13 @@ export function StylizedAstronautScene({
     const pulse = effectsReduced ? 1 : 0.85 + Math.sin(t * 14) * 0.22;
     if (flameLeftRef.current) flameLeftRef.current.scale.set(1, pulse, 1);
     if (flameRightRef.current) flameRightRef.current.scale.set(1, pulse, 1);
+
+    // Piscada simpática estilo desenho animado a cada ~4 segundos
+    if (eyesRef.current && !effectsReduced) {
+      const cycle = t % 4.2;
+      const blinkScale = cycle > 4.02 ? 0.14 : 1;
+      eyesRef.current.scale.set(1, blinkScale, 1);
+    }
   });
 
   const outlineColor = "#14102B";
@@ -87,10 +95,30 @@ export function StylizedAstronautScene({
           <Outlines thickness={0.02} color={outlineColor} />
         </mesh>
         {/* Brilho branco estilo desenho animado no visor */}
-        <mesh position={[-0.1, 0.1, 0.36]} rotation={[0, -0.35, 0.45]}>
-          <capsuleGeometry args={[0.024, 0.09, 6, 12]} />
+        <mesh position={[-0.12, 0.11, 0.365]} rotation={[0, -0.35, 0.45]}>
+          <capsuleGeometry args={[0.02, 0.08, 6, 12]} />
           <meshBasicMaterial color="#FFFFFF" />
         </mesh>
+        {/* Olhinhos expressivos cartoon dentro do visor (com piscada) */}
+        <group ref={eyesRef} position={[0, 0.01, 0.382]}>
+          <mesh position={[-0.072, 0, 0]}>
+            <capsuleGeometry args={[0.022, 0.036, 6, 10]} />
+            <meshBasicMaterial color="#FFFDF5" />
+          </mesh>
+          <mesh position={[0.072, 0, 0]}>
+            <capsuleGeometry args={[0.022, 0.036, 6, 10]} />
+            <meshBasicMaterial color="#FFFDF5" />
+          </mesh>
+          {/* Bochechinhas coradas discretas */}
+          <mesh position={[-0.125, -0.045, -0.01]}>
+            <sphereGeometry args={[0.018, 8, 8]} />
+            <meshBasicMaterial color="#FF926B" />
+          </mesh>
+          <mesh position={[0.125, -0.045, -0.01]}>
+            <sphereGeometry args={[0.018, 8, 8]} />
+            <meshBasicMaterial color="#FF926B" />
+          </mesh>
+        </group>
         {/* Orelhas / protetores laterais coral */}
         {([-0.34, 0.34] as const).map((x) => (
           <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}>

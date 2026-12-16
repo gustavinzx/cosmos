@@ -9,12 +9,12 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  neutral: "border-cosmos-border bg-cosmos-surface/90 text-cosmos-text-muted",
-  accent: "border-cosmos-accent/45 bg-cosmos-cta/20 text-cosmos-accent",
-  cold: "border-cosmos-cold/40 bg-cosmos-cold/12 text-cosmos-cold",
-  success: "border-cosmos-success/40 bg-cosmos-success/12 text-cosmos-success",
-  danger: "border-cosmos-danger/40 bg-cosmos-danger/12 text-cosmos-danger",
-  warning: "border-cosmos-warning/40 bg-cosmos-warning/12 text-cosmos-warning",
+  neutral: "bg-cosmos-elevated text-cosmos-text",
+  accent: "bg-cosmos-ignition text-cosmos-ink",
+  cold: "bg-cosmos-cold text-cosmos-ink",
+  success: "bg-cosmos-success text-cosmos-ink",
+  danger: "bg-cosmos-danger text-cosmos-ink",
+  warning: "bg-cosmos-gold text-cosmos-ink",
 };
 
 export function Badge({
@@ -26,7 +26,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "cosmos-toon-chip inline-flex items-center rounded-tag px-2.5 py-0.5 font-mono text-[11px] font-semibold",
+        "cosmos-toon-chip inline-flex items-center px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-tight",
         VARIANT_CLASSES[variant],
         className
       )}

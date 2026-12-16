@@ -4,6 +4,7 @@ import {
   Html,
   Line,
   OrbitControls,
+  Outlines,
   Stars,
   useTexture,
 } from "@react-three/drei";
@@ -255,7 +256,7 @@ function ShowcaseSun({
           center
           zIndexRange={[15, 0]}
         >
-          <span className="rounded-full border border-cosmos-warning/60 bg-cosmos-bg/90 px-2.5 py-0.5 font-sans text-[11px] font-medium whitespace-nowrap text-cosmos-text">
+          <span className="cosmos-toon-chip bg-cosmos-gold px-2.5 py-0.5 font-mono text-[11px] font-bold whitespace-nowrap text-cosmos-ink">
             Sol · Estrela G2V
           </span>
         </Html>
@@ -497,6 +498,7 @@ function ExplorerTexturedPlanet({
           roughness={isRocky ? 0.9 : 0.72}
           metalness={0.03}
         />
+        <Outlines thickness={Math.max(0.028, radius * 0.035)} color="#09071A" />
       </mesh>
       {atmoMat && atmoSpec && !liteMode && (
         <mesh

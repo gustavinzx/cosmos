@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 export interface SectionTitleProps extends HTMLAttributes<HTMLDivElement> {
-  /** Legenda técnica curta em tom neutro, usada apenas quando ajuda na leitura. */
+  /** Selo curto de contexto estilo carimbo HQ. */
   meta?: string;
   title: string;
   description?: string;
@@ -11,9 +11,9 @@ export interface SectionTitleProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const HEADING_CLASSES: Record<"h1" | "h2" | "h3", string> = {
-  h1: "font-display text-3xl sm:text-5xl leading-[1.08] font-semibold tracking-[-0.025em]",
-  h2: "font-display text-2xl sm:text-3xl leading-[1.16] font-semibold tracking-[-0.02em]",
-  h3: "font-sans text-lg sm:text-xl leading-[1.3] font-semibold tracking-[-0.01em]",
+  h1: "font-display text-3xl sm:text-5xl leading-[1.06] font-bold tracking-[-0.015em]",
+  h2: "font-display text-2xl sm:text-3xl leading-[1.14] font-bold tracking-[-0.01em]",
+  h3: "font-display text-lg sm:text-xl leading-[1.25] font-semibold tracking-[-0.005em]",
 };
 
 export function SectionTitle({
@@ -25,6 +25,12 @@ export function SectionTitle({
   className,
   ...props
 }: SectionTitleProps) {
+  const metaBadge = meta ? (
+    <span className="cosmos-toon-chip inline-flex w-fit items-center bg-cosmos-gold px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-cosmos-ink">
+      {meta}
+    </span>
+  ) : null;
+
   if (layout === "split") {
     return (
       <div
@@ -34,13 +40,7 @@ export function SectionTitle({
         )}
         {...props}
       >
-        <div className="lg:col-span-4">
-          {meta && (
-            <p className="font-mono text-xs text-cosmos-text-muted lg:pt-2">
-              {meta}
-            </p>
-          )}
-        </div>
+        <div className="lg:col-span-4">{metaBadge}</div>
         <div className="flex flex-col gap-3 lg:col-span-8">
           <Heading className={cn("text-cosmos-text", HEADING_CLASSES[Heading])}>
             {title}
@@ -57,9 +57,7 @@ export function SectionTitle({
 
   return (
     <div className={cn("flex flex-col gap-3", className)} {...props}>
-      {meta && (
-        <p className="font-mono text-xs text-cosmos-text-muted">{meta}</p>
-      )}
+      {metaBadge}
       <Heading className={cn("text-cosmos-text", HEADING_CLASSES[Heading])}>
         {title}
       </Heading>

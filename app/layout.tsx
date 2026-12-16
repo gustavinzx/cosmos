@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, JetBrains_Mono, Unbounded } from "next/font/google";
+import { Fredoka, Nunito, Space_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { NaveAwareChrome } from "@/components/layout/NaveAwareChrome";
 import { Starfield } from "@/components/layout/Starfield";
@@ -8,23 +8,23 @@ import { TravelProvider } from "@/components/travel/TravelProvider";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
 import "./globals.css";
 
-const unboundedDisplay = Unbounded({
+const fredokaDisplay = Fredoka({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const nunitoSans = Nunito({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const spaceMono = Space_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "700"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -77,7 +77,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`dark ${unboundedDisplay.variable} ${dmSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`dark ${fredokaDisplay.variable} ${nunitoSans.variable} ${spaceMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cosmos-bg font-sans text-cosmos-text">
         <a

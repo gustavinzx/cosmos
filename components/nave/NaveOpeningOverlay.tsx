@@ -93,9 +93,9 @@ export function NaveOpeningOverlay({
       className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-bg/85 px-4 backdrop-blur-md"
     >
       <div className="cosmos-toon-panel w-full max-w-[560px] p-6 sm:p-8">
-        <div className="flex items-center justify-between border-b-2 border-cosmos-border pb-4">
-          <CosmosLogo />
-          <span className="cosmos-toon-chip rounded-tag bg-cosmos-bg px-2.5 py-1 font-mono text-[10px] font-semibold text-cosmos-cold">
+        <div className="flex items-center justify-between border-b-2 border-cosmos-ink pb-4">
+          <CosmosLogo showSubtitle />
+          <span className="cosmos-toon-chip bg-cosmos-gold px-2.5 py-1 font-mono text-[10px] font-bold text-cosmos-ink">
             CONVÉS 00 · EMBARQUE
           </span>
         </div>
@@ -132,14 +132,14 @@ export function NaveOpeningOverlay({
           <button
             type="button"
             onClick={dismissFirstVisit}
-            className="cosmos-btn-glow rounded-control px-5 py-2.5 font-mono text-xs"
+            className="cosmos-btn-glow rounded-control px-5 py-2.5 font-display text-sm"
           >
             Entrar na Ponte de Comando →
           </button>
           <button
             type="button"
             onClick={dismissFirstVisit}
-            className="cosmos-toon-btn rounded-control bg-cosmos-bg px-3.5 py-2 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text"
+            className="cosmos-toon-btn rounded-control bg-cosmos-elevated px-3.5 py-2 font-mono text-xs font-bold text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
           >
             Pular abertura [Esc]
           </button>
