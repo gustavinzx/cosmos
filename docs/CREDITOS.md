@@ -51,3 +51,8 @@ Auditoria completa em [`docs/ASSETS-3D.md`](ASSETS-3D.md) (todos aguardando down
 
 - **Fontes:** `Unbounded` (Display), `DM Sans` (Corpo/UI) e `JetBrains Mono` (Dados/Telemetria) — licença **SIL Open Font License 1.1**, carregadas via `next/font/google`.
 - **Ícones:** `lucide-react` — licença **ISC**.
+
+## 6. Materiais PBR do Casco e Shaders GLSL Autorais
+
+- **Atlas PBR do interior da Nave (`lib/nave/ship-materials.ts`):** texturas procedurais em Canvas 2D (albedo, bump e roughness para piso, anteparas chanfradas, teto técnico, vigas e portas blindadas), iluminação IBL com `<Environment>` / `<Lightformer>` e telas diegéticas originais do projeto Cosmos.
+- **Shaders GLSL (`lib/shaders/`):** Sol convectivo com corona/CME reativa, Terra dia/noite com luzes urbanas e espalhamento Rayleigh, halos atmosféricos planetários e superfícies procedurais de exoplanetas — código escrito do zero para o Cosmos.

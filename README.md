@@ -10,7 +10,8 @@ Plataforma web educativa em português do Brasil (`pt-BR`) para explorar o Siste
 
 | Rota                   | Descrição                                                                                                                                                                                                                                                         |
 | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                    | Hero com Sistema Solar 3D interativo (Three.js / R3F), foco suave em planetas, painel de curiosidades verificado e navegação por teclado.                                                                                                                         |
+| `/`                    | **Nave Cosmos (Design 4.0):** interior 3D texturizado (PBR + IBL) em primeira pessoa com 10 estações científicas, 3 portas blindadas deslizantes, modelos GLB oficiais da NASA, janelas planetárias, Mapa com caminhada automática e **Modo simples** acessível.  |
+| `/sistema-solar`       | **Cúpula · Sistema Solar:** salto de dobra e vista panorâmica ilustrativa com Sol (shader GLSL + corona reativa), todos os 8 planetas e Lua, foco no lado iluminado, rotação por arraste, telemetria de tempo-luz e fichas verificadas de `lib/universe`.         |
 | `/hoje`                | Dashboard editorial **"Hoje no espaço"**: Imagem do Dia (APOD com fallback serverless via Supabase + NASA Image Library), aproximações de asteroides (NeoWs) com gráfico SVG próprio e explicação rigorosa sobre PHA, e clima espacial (DONKI + NOAA SWPC GOES).  |
 | `/universo`            | Enciclopédia do Sistema Solar (Sol, 8 planetas, 10 luas principais, 5 planetas anões e 3 regiões de pequenos corpos) — fonte única de dados verificados (`lib/universe/`).                                                                                        |
 | `/universo/orrery`     | **Orrery em data real** (1800–2050) calculado via Tabela 1 do NASA/JPL (Equação de Kepler), controle de data/velocidade, modo seguir corpo, interruptores independentes de **Distâncias reais** e **Tamanhos reais** e régua de tempo-luz.                        |
@@ -26,7 +27,7 @@ Plataforma web educativa em português do Brasil (`pt-BR`) para explorar o Siste
 ## Stack Técnica
 
 - **Framework:** Next.js 16 (App Router, Turbopack, `cacheComponents: true`) + React 19 + TypeScript estrito
-- **Estilo:** Tailwind CSS v4 guiado pelos tokens únicos de [`lib/design/tokens.ts`](lib/design/tokens.ts) e [`DESIGN.md`](DESIGN.md) v3 (**Direção "Embarque"**), tipografia `Unbounded` + `DM Sans` + `JetBrains Mono` (em migração a partir do Estágio H1)
+- **Estilo:** Tailwind CSS v4 guiado pelos tokens únicos de [`lib/design/tokens.ts`](lib/design/tokens.ts) e [`DESIGN.md`](DESIGN.md) v4 (**Design 4.0 "Nave"**), tipografia `Unbounded` + `DM Sans` + `JetBrains Mono`
 - **3D & Animação:** Three.js, `@react-three/fiber` v9, `@react-three/drei` v10, Motion (respeitando `prefers-reduced-motion` e "Modo leve")
 - **Dados & Validação:** Zod (`lib/universe/schema.ts`), NASA Open APIs, NASA Exoplanet Archive TAP, NASA/JPL SSD, NOAA SWPC
 - **Backend & Autenticação:** Supabase (`@supabase/supabase-js` + `@supabase/ssr`) com PostgreSQL, RLS em todas as tabelas e RPCs protegidas

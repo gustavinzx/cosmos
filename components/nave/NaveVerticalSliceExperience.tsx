@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NaveOpeningOverlay } from "@/components/nave/NaveOpeningOverlay";
+import { NaveStationTerminal } from "@/components/nave/NaveStationTerminal";
 import type {
   AutoWalkCommand,
   NaveInputState,
@@ -11,15 +13,21 @@ import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import { CosmosLogo } from "@/components/ui/CosmosLogo";
 import {
   computeSolarAlertLevel,
+  CUPOLA_BODIES,
+  formatCupolaTelemetry,
   getCupolaBodyById,
-  N1_CUPOLA_BODIES,
-  N1_STATIONS,
+  getCupolaMoonMetadata,
+  getStationById,
+  SHIP_STATIONS,
   SIMPLE_MODE_LINKS,
   type CupolaBodyId,
   type NaveStationId,
   type NaveViewMode,
-} from "@/lib/nave/vertical-slice";
-import type { IssTelemetryData } from "@/lib/space/live-parsers";
+} from "@/lib/nave/ship-graph";
+import type {
+  IssTelemetryData,
+  UpcomingLaunchesData,
+} from "@/lib/space/live-parsers";
 import type {
   ApiResponse,
   ApodData,
@@ -37,7 +45,7 @@ const NaveVerticalSliceScene = dynamic(
     loading: () => (
       <div className="flex h-full w-full flex-col items-center justify-center bg-cosmos-bg px-6 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-cosmos-cold">
-          Convés 00 · Preparando casco
+          Convés 00 · Inicializando materiais PBR e modelos NASA
         </p>
         <p className="mt-2 font-display text-xl text-cosmos-text">
           Carregando nave Cosmos…
@@ -58,6 +66,7 @@ interface TodayTelemetryState {
   asteroids: AsteroidsData | null;
   weather: SpaceWeatherData | null;
   iss: IssTelemetryData | null;
+  launches: UpcomingLaunchesData | null;
 }
 
 export function NaveVerticalSliceExperience({
@@ -71,7 +80,7 @@ export function NaveVerticalSliceExperience({
     initialView === "hall" ? initialStation : null
   );
   const [terminalOpen, setTerminalOpen] = useState(
-    initialView === "hall" && initialStation === "hoje"
+    initialView === "hall" && initialStation !== "ponte"
   );
   const [selectedBody, setSelectedBody] = useState<CupolaBodyId | null>(null);
   const [nearFinalDoor, setNearFinalDoor] = useState(false);
@@ -82,6 +91,7 @@ export function NaveVerticalSliceExperience({
   const [webglFailed, setWebglFailed] = useState(false);
   const [fps, setFps] = useState(60);
   const [resetCounter, setResetCounter] = useState(0);
+  const [quizCelebrationNonce, setQuizCelebrationNonce] = useState(0);
   const [autoWalkCommand, setAutoWalkCommand] =
     useState<AutoWalkCommand | null>(null);
   const walkNonceRef = useRef(0);
@@ -92,6 +102,7 @@ export function NaveVerticalSliceExperience({
     asteroids: null,
     weather: null,
     iss: null,
+    launches: null,
   });
 
   const inputRef = useRef<NaveInputState>({
@@ -118,6 +129,29 @@ export function NaveVerticalSliceExperience({
     lastY: number;
   }>({ active: false, lastX: 0, lastY: 0 });
 
+  // Suporta URL compartilhável (?estacao=hoje, ?estacao=missoes etc.) sem caminhada longa
+  useEffect(() => {
+    if (initialView !== "hall") return;
+    const params = new URLSearchParams(window.location.search);
+    const paramStation = getStationById(params.get("estacao"));
+    if (paramStation && paramStation.id !== "ponte") {
+      walkNonceRef.current += 1;
+      const rafId = requestAnimationFrame(() => {
+        setActiveStation(paramStation.id);
+        setTerminalOpen(true);
+        setAutoWalkCommand({
+          targetX: paramStation.stopPos.x,
+          targetZ: paramStation.stopPos.z,
+          targetYaw: paramStation.stopYaw,
+          stationId: paramStation.id,
+          instant: true,
+          nonce: walkNonceRef.current,
+        });
+      });
+      return () => cancelAnimationFrame(rafId);
+    }
+  }, [initialView]);
+
   // Verifica suporte WebGL no cliente sem bloquear SSR
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -133,26 +167,30 @@ export function NaveVerticalSliceExperience({
     return () => cancelAnimationFrame(id);
   }, []);
 
-  // Busca dados reais da Estação 01 ("Hoje no espaço") + alerta solar real
+  // Telemetria real para Estação 01 + luz de alerta + telas diegéticas na nave
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
     async function loadTelemetry() {
       try {
-        const [apodRes, astRes, weatherRes, issRes] = await Promise.allSettled([
-          fetch("/api/apod", { signal: controller.signal }).then(
-            (r) => r.json() as Promise<ApiResponse<ApodData>>
-          ),
-          fetch("/api/asteroids", { signal: controller.signal }).then(
-            (r) => r.json() as Promise<ApiResponse<AsteroidsData>>
-          ),
-          fetch("/api/space-weather", { signal: controller.signal }).then(
-            (r) => r.json() as Promise<ApiResponse<SpaceWeatherData>>
-          ),
-          fetch("/api/iss", { signal: controller.signal }).then(
-            (r) => r.json() as Promise<ApiResponse<IssTelemetryData>>
-          ),
-        ]);
+        const [apodRes, astRes, weatherRes, issRes, launchesRes] =
+          await Promise.allSettled([
+            fetch("/api/apod", { signal: controller.signal }).then(
+              (r) => r.json() as Promise<ApiResponse<ApodData>>
+            ),
+            fetch("/api/asteroids", { signal: controller.signal }).then(
+              (r) => r.json() as Promise<ApiResponse<AsteroidsData>>
+            ),
+            fetch("/api/space-weather", { signal: controller.signal }).then(
+              (r) => r.json() as Promise<ApiResponse<SpaceWeatherData>>
+            ),
+            fetch("/api/iss", { signal: controller.signal }).then(
+              (r) => r.json() as Promise<ApiResponse<IssTelemetryData>>
+            ),
+            fetch("/api/launches", { signal: controller.signal }).then(
+              (r) => r.json() as Promise<ApiResponse<UpcomingLaunchesData>>
+            ),
+          ]);
 
         if (cancelled) return;
         setTodayData({
@@ -172,6 +210,10 @@ export function NaveVerticalSliceExperience({
           iss:
             issRes.status === "fulfilled" && issRes.value.ok
               ? issRes.value.data
+              : null,
+          launches:
+            launchesRes.status === "fulfilled" && launchesRes.value.ok
+              ? launchesRes.value.data
               : null,
         });
       } catch {
@@ -198,7 +240,6 @@ export function NaveVerticalSliceExperience({
 
   const hasActiveCme = (todayData.weather?.summary.earthDirectedCmes ?? 0) > 0;
 
-  // Desenho dos riscos radiais da dobra sem causar re-render React
   const handleWarpFrame = useCallback(
     (progress: number) => {
       const canvas = warpCanvasRef.current;
@@ -270,15 +311,23 @@ export function NaveVerticalSliceExperience({
     setSelectedBody(null);
     setActiveStation(null);
     setTerminalOpen(false);
+    if (window.location.pathname === "/") {
+      window.history.replaceState(null, "", "/?estacao=cupula");
+    }
   }, []);
 
   const handleStationProximityChange = useCallback(
     (stationId: NaveStationId | null) => {
       setActiveStation(stationId);
-      if (stationId === "hoje") {
+      if (stationId && stationId !== "ponte") {
         setTerminalOpen(true);
-      } else if (stationId === null) {
+      } else {
         setTerminalOpen(false);
+      }
+      if (typeof window !== "undefined" && window.location.pathname === "/") {
+        const nextUrl =
+          stationId && stationId !== "ponte" ? `/?estacao=${stationId}` : "/";
+        window.history.replaceState(null, "", nextUrl);
       }
     },
     []
@@ -298,7 +347,8 @@ export function NaveVerticalSliceExperience({
       walkNonceRef.current += 1;
       if (target === "cupula") {
         setAutoWalkCommand({
-          targetZ: -14.1,
+          targetX: 0,
+          targetZ: -76.0,
           targetYaw: 0,
           stationId: "cupula",
           nonce: walkNonceRef.current,
@@ -306,9 +356,10 @@ export function NaveVerticalSliceExperience({
         return;
       }
 
-      const spec = N1_STATIONS.find((s) => s.id === target);
+      const spec = SHIP_STATIONS.find((s) => s.id === target);
       if (!spec) return;
       setAutoWalkCommand({
+        targetX: spec.stopPos.x,
         targetZ: spec.stopPos.z,
         targetYaw: spec.stopYaw,
         stationId: spec.id,
@@ -333,6 +384,9 @@ export function NaveVerticalSliceExperience({
     }
     if (viewMode === "solar") {
       setViewMode("hall");
+      if (window.location.pathname === "/") {
+        window.history.replaceState(null, "", "/?estacao=sobre");
+      }
       return;
     }
     if (terminalOpen) {
@@ -340,7 +394,6 @@ export function NaveVerticalSliceExperience({
     }
   }, [simpleModeOpen, mapOpen, viewMode, selectedBody, terminalOpen]);
 
-  // Controle por teclado: WASD / Setas / Shift / E / Esc
   useEffect(() => {
     const setKey = (code: string, key: string, pressed: boolean) => {
       const inp = inputRef.current;
@@ -378,7 +431,7 @@ export function NaveVerticalSliceExperience({
           } else if (activeStation) {
             setTerminalOpen((prev) => !prev);
           } else {
-            setActiveStation("hoje");
+            setActiveStation("ponte");
             setTerminalOpen((prev) => !prev);
           }
         }
@@ -408,24 +461,6 @@ export function NaveVerticalSliceExperience({
     };
   }, [viewMode, nearFinalDoor, activeStation, handleBackStep, triggerWarp]);
 
-  const focusedBodyData = selectedBody ? getCupolaBodyById(selectedBody) : null;
-
-  const activeStationSpec = N1_STATIONS.find((s) => s.id === activeStation);
-
-  const locationTitle =
-    viewMode === "warp"
-      ? "Salto de dobra"
-      : viewMode === "solar"
-        ? focusedBodyData
-          ? `Cúpula · ${focusedBodyData.namePt}`
-          : "Cúpula · Sistema Solar"
-        : activeStationSpec
-          ? activeStationSpec.label
-          : "Corredor principal";
-
-  const showBackButton =
-    viewMode === "solar" || terminalOpen || mapOpen || simpleModeOpen;
-
   const projectMarker = useCallback(
     (id: CupolaBodyId, x: number, y: number, visible: boolean) => {
       const el = markerRefs.current[id];
@@ -450,7 +485,28 @@ export function NaveVerticalSliceExperience({
     return { yaw, pitch };
   }, []);
 
-  // Fallback limpo quando WebGL falha ou está indisponível
+  const focusedBodyData = selectedBody ? getCupolaBodyById(selectedBody) : null;
+  const moonMeta = useMemo(
+    () => (selectedBody === "terra" ? getCupolaMoonMetadata() : null),
+    [selectedBody]
+  );
+
+  const activeStationSpec = SHIP_STATIONS.find((s) => s.id === activeStation);
+
+  const locationTitle =
+    viewMode === "warp"
+      ? "Salto de dobra"
+      : viewMode === "solar"
+        ? focusedBodyData
+          ? `Cúpula · ${focusedBodyData.namePt}`
+          : "Cúpula · Sistema Solar"
+        : activeStationSpec
+          ? `${String(activeStationSpec.index).padStart(2, "0")} · ${activeStationSpec.label}`
+          : "Corredor da Nave";
+
+  const showBackButton =
+    viewMode === "solar" || terminalOpen || mapOpen || simpleModeOpen;
+
   if (webglFailed) {
     return (
       <section className="mx-auto flex min-h-screen w-full max-w-[960px] flex-col justify-center px-6 py-12">
@@ -494,7 +550,14 @@ export function NaveVerticalSliceExperience({
       data-fps={fps}
       data-view-mode={viewMode}
     >
-      {/* Cena 3D única e persistente (Corredor -> Dobra -> Cúpula) */}
+      {initialView === "hall" && (
+        <NaveOpeningOverlay
+          effectsReduced={effectsReduced}
+          onEnterBridge={() => setActiveStation("ponte")}
+        />
+      )}
+
+      {/* Cena 3D única e persistente */}
       <div
         className="absolute inset-0"
         onPointerDown={(e) => {
@@ -527,6 +590,9 @@ export function NaveVerticalSliceExperience({
           effectsReduced={effectsReduced}
           solarAlert={solarAlert}
           hasActiveCme={hasActiveCme}
+          asteroidCount={todayData.asteroids?.totalCount ?? 0}
+          flareCount={todayData.weather?.flares.length ?? 0}
+          quizCelebrationNonce={quizCelebrationNonce}
           inputRef={inputRef}
           autoWalkCommand={autoWalkCommand}
           resetCounter={resetCounter}
@@ -544,7 +610,7 @@ export function NaveVerticalSliceExperience({
         />
       </div>
 
-      {/* Camada 2D da Dobra (riscos de luz + clarão) */}
+      {/* Camada 2D da Dobra */}
       <canvas
         ref={warpCanvasRef}
         aria-hidden="true"
@@ -556,12 +622,12 @@ export function NaveVerticalSliceExperience({
         className="pointer-events-none fixed inset-0 z-20 bg-cosmos-text opacity-0"
       />
 
-      {/* Moldura da janela da Cúpula + botões HTML acessíveis por Tab/Enter */}
+      {/* Moldura da janela da Cúpula + botões HTML acessíveis dos 9 corpos */}
       {viewMode === "solar" && (
         <div className="pointer-events-none fixed inset-0 z-10">
           <div className="absolute inset-3 rounded-panel border border-cosmos-border-strong/60 sm:inset-5" />
           {!selectedBody &&
-            N1_CUPOLA_BODIES.map((body) => (
+            CUPOLA_BODIES.map((body) => (
               <button
                 key={body.id}
                 ref={(el) => {
@@ -578,7 +644,7 @@ export function NaveVerticalSliceExperience({
         </div>
       )}
 
-      {/* HUD Superior Enxuto (máx. 4 elementos principais) */}
+      {/* HUD Superior Enxuto */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 px-3 py-3 sm:px-5">
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <button
@@ -587,6 +653,9 @@ export function NaveVerticalSliceExperience({
               setSelectedBody(null);
               setViewMode("hall");
               setResetCounter((c) => c + 1);
+              if (window.location.pathname === "/") {
+                window.history.replaceState(null, "", "/");
+              }
             }}
             className="rounded-control border border-cosmos-border bg-cosmos-bg/85 px-2.5 py-1.5 backdrop-blur-md transition-colors hover:border-cosmos-border-strong"
             aria-label="Voltar ao início da Ponte de Comando"
@@ -649,12 +718,21 @@ export function NaveVerticalSliceExperience({
             type="button"
             onClick={() => setSimpleModeOpen((prev) => !prev)}
             aria-expanded={simpleModeOpen}
-            className="rounded-control border border-cosmos-accent bg-cosmos-accent px-3 py-1.5 font-mono text-xs font-semibold text-cosmos-bg transition-opacity hover:opacity-90"
+            className="rounded-control border border-cosmos-accent bg-cosmos-accent px-3 py-1.5 font-mono text-xs font-semibold text-cosmos-ink transition-opacity hover:opacity-90"
           >
             Modo simples
           </button>
         </nav>
       </header>
+
+      {/* Telemetria Destino · distância · tempo-luz na Cúpula */}
+      {viewMode === "solar" && focusedBodyData && (
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-20 flex justify-center px-4 sm:justify-start sm:pl-6">
+          <div className="rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 px-3.5 py-1.5 font-mono text-xs text-cosmos-cold backdrop-blur-md">
+            {formatCupolaTelemetry(focusedBodyData)}
+          </div>
+        </div>
+      )}
 
       {/* Aviso de porta fechada ou proximidade da Cúpula */}
       {viewMode === "hall" && (doorNotice || nearFinalDoor) && (
@@ -672,7 +750,7 @@ export function NaveVerticalSliceExperience({
                 <button
                   type="button"
                   onClick={triggerWarp}
-                  className="rounded-tag bg-cosmos-accent px-2.5 py-1 font-semibold text-cosmos-bg"
+                  className="rounded-tag bg-cosmos-accent px-2.5 py-1 font-semibold text-cosmos-ink"
                 >
                   Entrar na Cúpula [E]
                 </button>
@@ -682,11 +760,10 @@ export function NaveVerticalSliceExperience({
         </div>
       )}
 
-      {/* Barra inferior de orientação e seleção na Cúpula */}
+      {/* Barra inferior */}
       <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-between gap-3 px-3 py-3 sm:px-5">
         {viewMode === "hall" ? (
           <>
-            {/* D-pad mobile sempre acessível em telas pequenas */}
             <div className="pointer-events-auto grid grid-cols-3 gap-1 sm:hidden">
               <div />
               <button
@@ -704,7 +781,7 @@ export function NaveVerticalSliceExperience({
                 onPointerCancel={() => {
                   inputRef.current.forward = false;
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-bg"
+                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-ink"
               >
                 ▲
               </button>
@@ -724,7 +801,7 @@ export function NaveVerticalSliceExperience({
                 onPointerCancel={() => {
                   inputRef.current.turnLeft = false;
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-bg"
+                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-ink"
               >
                 ◀
               </button>
@@ -743,7 +820,7 @@ export function NaveVerticalSliceExperience({
                 onPointerCancel={() => {
                   inputRef.current.backward = false;
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-bg"
+                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-ink"
               >
                 ▼
               </button>
@@ -762,7 +839,7 @@ export function NaveVerticalSliceExperience({
                 onPointerCancel={() => {
                   inputRef.current.turnRight = false;
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-bg"
+                className="flex h-10 w-10 items-center justify-center rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 font-mono text-sm text-cosmos-text active:bg-cosmos-accent active:text-cosmos-ink"
               >
                 ▶
               </button>
@@ -781,7 +858,7 @@ export function NaveVerticalSliceExperience({
             </div>
 
             <div className="pointer-events-auto flex items-center gap-2">
-              {activeStation === "hoje" && !terminalOpen && (
+              {activeStation && !terminalOpen && (
                 <button
                   type="button"
                   onClick={() => setTerminalOpen(true)}
@@ -804,8 +881,8 @@ export function NaveVerticalSliceExperience({
           </>
         ) : (
           <div className="pointer-events-auto flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-cosmos-border bg-cosmos-bg/85 p-1 backdrop-blur-md">
-              {N1_CUPOLA_BODIES.map((body) => {
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-control border border-cosmos-border bg-cosmos-bg/85 p-1 backdrop-blur-md">
+              {CUPOLA_BODIES.map((body) => {
                 const isSelected = selectedBody === body.id;
                 return (
                   <button
@@ -814,8 +891,8 @@ export function NaveVerticalSliceExperience({
                     onClick={() => setSelectedBody(body.id)}
                     className={
                       isSelected
-                        ? "rounded-tag bg-cosmos-accent px-2.5 py-1 font-mono text-xs font-semibold text-cosmos-bg"
-                        : "rounded-tag px-2.5 py-1 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text"
+                        ? "shrink-0 rounded-tag bg-cosmos-accent px-2.5 py-1 font-mono text-xs font-semibold text-cosmos-ink"
+                        : "shrink-0 rounded-tag px-2.5 py-1 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text"
                     }
                   >
                     {body.namePt}
@@ -828,10 +905,10 @@ export function NaveVerticalSliceExperience({
               <span className="rounded-tag border border-cosmos-border px-1.5 py-0.5 text-cosmos-cold">
                 ilustração
               </span>
-              <span className="hidden sm:inline">
+              <span className="hidden md:inline">
                 {selectedBody
-                  ? "Arraste o planeta para girar · Esc volta"
-                  : "Distâncias comprimidas · "}
+                  ? "Arraste para girar · Esc volta"
+                  : "8 planetas + Sol + Lua ·"}
               </span>
               <Link
                 href="/universo/orrery"
@@ -847,15 +924,15 @@ export function NaveVerticalSliceExperience({
         )}
       </footer>
 
-      {/* MAPA DA NAVE */}
+      {/* MAPA COMPLETO DA NAVE (10 ESTAÇÕES + CÚPULA) */}
       {mapOpen && (
         <aside
           aria-label="Mapa da nave"
-          className="fixed right-3 top-14 z-40 w-[300px] rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 p-4 backdrop-blur-md sm:right-5"
+          className="fixed bottom-16 right-3 top-14 z-40 flex w-[calc(100%-1.5rem)] max-w-[330px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 p-4 backdrop-blur-md sm:right-5"
         >
           <div className="flex items-center justify-between border-b border-cosmos-border pb-2.5">
             <h2 className="font-display text-sm text-cosmos-text">
-              Mapa da nave · Corte N1
+              Mapa da nave Cosmos
             </h2>
             <button
               type="button"
@@ -866,63 +943,78 @@ export function NaveVerticalSliceExperience({
             </button>
           </div>
           <p className="mt-2 text-xs text-cosmos-text-muted">
-            Clique em um ponto para caminhar automaticamente até a estação.
+            Clique numa sala para caminhar automaticamente até ela.
           </p>
-          <div className="mt-3 flex flex-col gap-2">
-            {N1_STATIONS.map((station) => (
-              <button
-                key={station.id}
-                type="button"
-                onClick={() => walkToTarget(station.id)}
-                className="flex items-start justify-between rounded-control border border-cosmos-border bg-cosmos-bg/75 p-2.5 text-left transition-colors hover:border-cosmos-accent"
-              >
-                <div>
-                  <p className="font-display text-xs text-cosmos-text">
-                    {station.label}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-cosmos-text-muted">
-                    {station.subtitle}
-                  </p>
-                </div>
-                <span className="font-mono text-[11px] text-cosmos-accent">
-                  Ir →
-                </span>
-              </button>
-            ))}
+
+          <div className="mt-3 flex-1 space-y-2 overflow-y-auto pr-1">
+            {SHIP_STATIONS.map((station) => {
+              const isCurrent =
+                viewMode === "hall" && activeStation === station.id;
+              return (
+                <button
+                  key={station.id}
+                  type="button"
+                  onClick={() => walkToTarget(station.id)}
+                  className={
+                    isCurrent
+                      ? "flex w-full items-start justify-between rounded-control border border-cosmos-accent bg-cosmos-bg/90 p-2.5 text-left"
+                      : "flex w-full items-start justify-between rounded-control border border-cosmos-border bg-cosmos-bg/70 p-2.5 text-left transition-colors hover:border-cosmos-accent"
+                  }
+                >
+                  <div>
+                    <p className="font-display text-xs text-cosmos-text">
+                      <span className="mr-1.5 font-mono text-cosmos-cold">
+                        {String(station.index).padStart(2, "0")}
+                      </span>
+                      {station.label}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[10px] text-cosmos-text-muted">
+                      {station.subtitle}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] text-cosmos-accent">
+                    {isCurrent ? "Aqui" : "Ir →"}
+                  </span>
+                </button>
+              );
+            })}
 
             <button
               type="button"
               onClick={() => walkToTarget("cupula")}
-              className="flex items-start justify-between rounded-control border border-cosmos-accent/50 bg-cosmos-bg/75 p-2.5 text-left transition-colors hover:border-cosmos-accent"
+              className={
+                viewMode === "solar"
+                  ? "flex w-full items-start justify-between rounded-control border border-cosmos-accent bg-cosmos-bg/90 p-2.5 text-left"
+                  : "flex w-full items-start justify-between rounded-control border border-cosmos-accent/50 bg-cosmos-bg/75 p-2.5 text-left transition-colors hover:border-cosmos-accent"
+              }
             >
               <div>
                 <p className="font-display text-xs text-cosmos-text">
                   ★ Cúpula · Sistema Solar
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] text-cosmos-text-muted">
-                  Porta final + dobra até Sol, Terra, Marte e Saturno
+                <p className="mt-0.5 font-mono text-[10px] text-cosmos-text-muted">
+                  Dobra até Sol + 8 planetas + Lua
                 </p>
               </div>
-              <span className="font-mono text-[11px] text-cosmos-accent">
-                Dobra →
+              <span className="shrink-0 font-mono text-[11px] text-cosmos-accent">
+                {viewMode === "solar" ? "Aqui" : "Dobra →"}
               </span>
             </button>
           </div>
         </aside>
       )}
 
-      {/* TERMINAL DE ESTAÇÃO (Ponte ou Hoje no espaço) */}
+      {/* TERMINAL DA ESTAÇÃO ATIVA */}
       {viewMode === "hall" && terminalOpen && activeStation && (
         <aside
           aria-label={`Terminal ${activeStationSpec?.label ?? activeStation}`}
-          className="fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[390px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 backdrop-blur-md sm:bottom-16 sm:right-5"
+          className="fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[395px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 backdrop-blur-md sm:right-5"
         >
           <div className="flex items-center justify-between border-b border-cosmos-border px-4 py-3">
             <div>
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-cold">
-                {activeStation === "hoje"
-                  ? "Estação 01 · Dados ao vivo"
-                  : "Convés 00 · Briefing"}
+                {activeStationSpec?.sector} · Estação{" "}
+                {String(activeStationSpec?.index ?? 0).padStart(2, "0")}
               </span>
               <h1 className="font-display text-lg text-cosmos-text">
                 {activeStationSpec?.label}
@@ -931,159 +1023,29 @@ export function NaveVerticalSliceExperience({
             <button
               type="button"
               onClick={() => setTerminalOpen(false)}
-              className="rounded-tag border border-cosmos-border px-2 py-1 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text"
+              className="rounded-tag border border-cosmos-border px-2.5 py-1 font-mono text-xs text-cosmos-text-muted hover:text-cosmos-text"
             >
               Esc
             </button>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
-            {activeStation === "ponte" ? (
-              <>
-                <p className="text-cosmos-text-muted">
-                  Você está na Ponte de Comando da nave Cosmos. Siga pela faixa
-                  âmbar atravessando a eclusa para consultar os dados de hoje da
-                  NASA e da NOAA ou avance até a porta da Cúpula.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => walkToTarget("hoje")}
-                    className="rounded-control bg-cosmos-accent px-3.5 py-2 font-mono text-xs font-semibold text-cosmos-bg"
-                  >
-                    Caminhar até Hoje no espaço
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => walkToTarget("cupula")}
-                    className="rounded-control border border-cosmos-border-strong bg-cosmos-bg px-3.5 py-2 font-mono text-xs text-cosmos-text hover:border-cosmos-accent"
-                  >
-                    Seguir até a Cúpula
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                {/* Alerta solar real */}
-                <div className="rounded-control border border-cosmos-border bg-cosmos-bg/80 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-cosmos-text-muted">
-                      CLIMA SOLAR
-                    </span>
-                    <span className="rounded-tag border border-cosmos-border px-1.5 py-0.5 font-mono text-[10px] text-cosmos-cold">
-                      medido
-                    </span>
-                  </div>
-                  <p className="mt-1 font-mono text-xs text-cosmos-text">
-                    {solarAlert.label}
-                  </p>
-                  {todayData.weather && (
-                    <p className="mt-1 font-mono text-[11px] text-cosmos-text-muted">
-                      {todayData.weather.flares.length} erupções ·{" "}
-                      {todayData.weather.cmes.length} CMEs registradas
-                    </p>
-                  )}
-                </div>
-
-                {/* Asteroides próximos */}
-                <div className="rounded-control border border-cosmos-border bg-cosmos-bg/80 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-cosmos-text-muted">
-                      ASTEROIDES HOJE (NEOWS)
-                    </span>
-                    <span className="rounded-tag border border-cosmos-border px-1.5 py-0.5 font-mono text-[10px] text-cosmos-cold">
-                      medido
-                    </span>
-                  </div>
-                  {todayData.loading ? (
-                    <p className="mt-1 font-mono text-xs text-cosmos-text-muted">
-                      Consultando NeoWs…
-                    </p>
-                  ) : todayData.asteroids ? (
-                    <div className="mt-1.5 space-y-1 font-mono text-xs">
-                      <p className="text-cosmos-text">
-                        {todayData.asteroids.totalCount} objetos na janela ·{" "}
-                        {todayData.asteroids.hazardousCount} PHAs
-                      </p>
-                      {todayData.asteroids.closestAsteroid && (
-                        <p className="text-[11px] text-cosmos-text-muted">
-                          Mais próximo:{" "}
-                          {todayData.asteroids.closestAsteroid.name} (
-                          {todayData.asteroids.closestAsteroid.missDistanceLunar.toFixed(
-                            2
-                          )}{" "}
-                          LD)
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="mt-1 font-mono text-xs text-cosmos-warning">
-                      NeoWs indisponível no momento.
-                    </p>
-                  )}
-                </div>
-
-                {/* ISS ao vivo */}
-                {todayData.iss && (
-                  <div className="rounded-control border border-cosmos-border bg-cosmos-bg/80 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] text-cosmos-text-muted">
-                        ESTAÇÃO ESPACIAL INTERNACIONAL
-                      </span>
-                      <span className="rounded-tag border border-cosmos-border px-1.5 py-0.5 font-mono text-[10px] text-cosmos-cold">
-                        medido
-                      </span>
-                    </div>
-                    <p className="mt-1 font-mono text-xs text-cosmos-text">
-                      Lat {todayData.iss.latitude.toFixed(2)}° · Lon{" "}
-                      {todayData.iss.longitude.toFixed(2)}° ·{" "}
-                      {Math.round(todayData.iss.altitudeKm)} km alt
-                    </p>
-                  </div>
-                )}
-
-                {/* APOD */}
-                {todayData.apod && (
-                  <div className="rounded-control border border-cosmos-border bg-cosmos-bg/80 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] text-cosmos-text-muted">
-                        APOD · {todayData.apod.date}
-                      </span>
-                      <span className="rounded-tag border border-cosmos-border px-1.5 py-0.5 font-mono text-[10px] text-cosmos-cold">
-                        NASA
-                      </span>
-                    </div>
-                    <p className="mt-1 font-display text-sm text-cosmos-text">
-                      {todayData.apod.title}
-                    </p>
-                    {todayData.apod.mediaType === "image" && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={todayData.apod.url}
-                        alt={todayData.apod.title}
-                        className="mt-2 h-32 w-full rounded-tag object-cover"
-                      />
-                    )}
-                  </div>
-                )}
-
-                <Link
-                  href="/hoje"
-                  className="block w-full rounded-control bg-cosmos-accent px-4 py-2.5 text-center font-mono text-xs font-semibold text-cosmos-bg transition-opacity hover:opacity-90"
-                >
-                  Abrir relatório completo (/hoje)
-                </Link>
-              </>
-            )}
+          <div className="flex-1 overflow-y-auto p-4 text-sm">
+            <NaveStationTerminal
+              stationId={activeStation}
+              todayData={todayData}
+              solarAlert={solarAlert}
+              onWalkTo={walkToTarget}
+              onQuizCelebrate={() => setQuizCelebrationNonce((n) => n + 1)}
+            />
           </div>
         </aside>
       )}
 
-      {/* TERMINAL DA CÚPULA (FICHA DO PLANETA EM FOCO) */}
+      {/* TERMINAL DA CÚPULA (FICHA DO CORPO SELECIONADO) */}
       {viewMode === "solar" && focusedBodyData && (
         <aside
           aria-label={`Ficha científica de ${focusedBodyData.namePt}`}
-          className="fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[390px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 backdrop-blur-md sm:right-5"
+          className="fixed bottom-16 right-3 top-14 z-30 flex w-[calc(100%-1.5rem)] max-w-[395px] flex-col overflow-hidden rounded-panel border border-cosmos-border-strong bg-cosmos-surface/95 backdrop-blur-md sm:right-5"
         >
           <div className="flex items-center justify-between border-b border-cosmos-border px-4 py-3">
             <div>
@@ -1128,6 +1090,25 @@ export function NaveVerticalSliceExperience({
               ))}
             </div>
 
+            {moonMeta && (
+              <div className="rounded-control border border-cosmos-border-strong bg-cosmos-bg/85 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] uppercase text-cosmos-cold">
+                    Satélite em destaque · {moonMeta.namePt}
+                  </span>
+                  <Link
+                    href="/universo/lua"
+                    className="font-mono text-[10px] text-cosmos-accent hover:underline"
+                  >
+                    Ficha da Lua →
+                  </Link>
+                </div>
+                <p className="mt-1 text-xs text-cosmos-text-muted">
+                  {moonMeta.summary}
+                </p>
+              </div>
+            )}
+
             <div className="space-y-2 border-t border-cosmos-border pt-3">
               <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-cosmos-cold">
                 Fatos verificados
@@ -1152,7 +1133,7 @@ export function NaveVerticalSliceExperience({
               ))}
             </div>
 
-            <div className="flex items-center justify-between border-t border-cosmos-border pt-3 font-mono text-[11px] text-cosmos-text-muted">
+            <div className="border-t border-cosmos-border pt-3 font-mono text-[11px] text-cosmos-text-muted">
               <span className="rounded-tag border border-cosmos-border px-1.5 py-0.5">
                 ilustração · {focusedBodyData.scaleNote}
               </span>
@@ -1160,7 +1141,7 @@ export function NaveVerticalSliceExperience({
 
             <Link
               href={`/universo/${focusedBodyData.slug}`}
-              className="block w-full rounded-control bg-cosmos-accent px-4 py-2.5 text-center font-mono text-xs font-semibold text-cosmos-bg transition-opacity hover:opacity-90"
+              className="block w-full rounded-control bg-cosmos-accent px-4 py-2.5 text-center font-mono text-xs font-semibold text-cosmos-ink transition-opacity hover:opacity-90"
             >
               Ver ficha completa em /universo
             </Link>
@@ -1168,7 +1149,7 @@ export function NaveVerticalSliceExperience({
         </aside>
       )}
 
-      {/* OVERLAY MODO SIMPLES (sempre acessível em 1 clique) */}
+      {/* OVERLAY MODO SIMPLES */}
       {simpleModeOpen && (
         <div
           role="dialog"
@@ -1207,9 +1188,9 @@ export function NaveVerticalSliceExperience({
                     <p className="font-display text-sm text-cosmos-text">
                       {item.label}
                     </p>
-                    {item.inN1 && (
+                    {item.stationNumber && (
                       <span className="rounded-tag border border-cosmos-border px-1.5 py-0.5 font-mono text-[10px] text-cosmos-accent">
-                        N1 ativo
+                        Estação {item.stationNumber}
                       </span>
                     )}
                   </div>

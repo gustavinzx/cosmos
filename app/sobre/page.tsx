@@ -290,7 +290,7 @@ export default function SobrePage() {
 
           <div className="space-y-2 rounded-control border border-cosmos-border bg-cosmos-bg/80 p-5">
             <h3 className="text-sm font-semibold text-cosmos-text">
-              Texturas planetárias do Sistema Solar e do Orrery
+              Texturas planetárias da Nave, Cúpula, Sistema Solar e Orrery
             </h3>
             <p className="text-sm leading-relaxed text-cosmos-text-muted">
               Mapas de superfície do Sol, Mercúrio, Vênus, Terra, nuvens
