@@ -1,4 +1,5 @@
 import { formatNumberPtBr } from "@/lib/dashboard/format";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import { classifyPlanet } from "@/lib/exoplanets/classify-planet";
 import type { Exoplanet } from "@/types/nasa";
 
@@ -54,7 +55,7 @@ export function ExoplanetSizeComparison({
             y1={baselineY}
             x2="400"
             y2={baselineY}
-            stroke="#232A36"
+            stroke={COSMOS_COLORS.line}
             strokeWidth="1"
           />
 
@@ -64,15 +65,16 @@ export function ExoplanetSizeComparison({
               cx="75"
               cy={baselineY - earthPx}
               r={earthPx}
-              fill="#3A6FA3"
-              stroke="#8CBDE8"
+              fill={COSMOS_COLORS.coldData}
+              fillOpacity="0.45"
+              stroke={COSMOS_COLORS.coldData}
               strokeWidth="1"
             />
             <text
               x="75"
               y="122"
               textAnchor="middle"
-              fill="#9CA7B8"
+              fill={COSMOS_COLORS.textMuted}
               fontSize="10"
               fontFamily="var(--font-mono), monospace"
             >
@@ -87,14 +89,14 @@ export function ExoplanetSizeComparison({
               cy={baselineY - planetPx}
               r={planetPx}
               fill={classification.palette.midTone}
-              stroke="#E5953A"
+              stroke={COSMOS_COLORS.ignition}
               strokeWidth="1.5"
             />
             <text
               x="210"
               y="122"
               textAnchor="middle"
-              fill="#EEF2F6"
+              fill={COSMOS_COLORS.text}
               fontSize="10"
               fontFamily="var(--font-mono), monospace"
             >
@@ -108,15 +110,15 @@ export function ExoplanetSizeComparison({
               cx="345"
               cy={baselineY - jupiterPx}
               r={jupiterPx}
-              fill="#8E755B"
-              stroke="#C9B297"
+              fill={COSMOS_COLORS.elevated}
+              stroke={COSMOS_COLORS.textMuted}
               strokeWidth="1"
             />
             <text
               x="345"
               y="122"
               textAnchor="middle"
-              fill="#9CA7B8"
+              fill={COSMOS_COLORS.textMuted}
               fontSize="10"
               fontFamily="var(--font-mono), monospace"
             >

@@ -167,7 +167,7 @@ export function SpaceWeatherSection({
         {/* Coluna esquerda: explicação educativa de FLR, classes e CME */}
         <div className="flex flex-col gap-5 lg:col-span-4">
           <div>
-            <p className="font-mono text-xs text-cosmos-cyan">
+            <p className="font-mono text-xs text-cosmos-text-muted">
               DONKI · NOAA SWPC
             </p>
             <h2

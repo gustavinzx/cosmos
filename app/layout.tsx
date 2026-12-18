@@ -1,32 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, JetBrains_Mono, Playfair_Display } from "next/font/google";
-import { Footer } from "@/components/layout/Footer";
+import { Fredoka, Nunito, Space_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/layout/MotionProvider";
-import { Navbar } from "@/components/layout/Navbar";
+import { NaveAwareChrome } from "@/components/layout/NaveAwareChrome";
 import { Starfield } from "@/components/layout/Starfield";
-import { ObservationReticle } from "@/components/signature/ObservationReticle";
 import { ObservatoryProvider } from "@/components/signature/ObservatoryProvider";
 import { TravelProvider } from "@/components/travel/TravelProvider";
-import { resolveCustomLogoSrc } from "@/lib/brand";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import "./globals.css";
 
-const geistSans = Geist({
+const fredokaDisplay = Fredoka({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const nunitoSans = Nunito({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const spaceMono = Space_Mono({
+  subsets: ["latin"],
+  weight: ["400", "700"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -36,26 +34,26 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
   ),
   title: {
-    default: "Cosmos — Observatório Espacial Interativo em 3D",
+    default: "Cosmos — Explore o Universo em 3D",
     template: "%s | Cosmos",
   },
   description:
-    "Explore a atmosfera da Terra, o Sistema Solar em 3D com camadas planetárias, constelações, clima espacial, exoplanetas e quizzes interativos com dados abertos da NASA.",
+    "Explore o Sistema Solar em 3D, camadas da Terra, constelações, o espaço hoje, exoplanetas confirmados e o Quiz Espacial 3D com dados abertos da NASA.",
   applicationName: "Cosmos",
   keywords: [
     "astronomia",
     "NASA",
     "exoplanetas",
     "sistema solar 3D",
+    "camadas da Terra",
     "constelações",
-    "atmosfera da Terra",
     "espaço",
     "educação",
   ],
   openGraph: {
-    title: "Cosmos — Observatório Espacial Interativo em 3D",
+    title: "Cosmos — Explore o Universo em 3D",
     description:
-      "Da atmosfera da Terra ao espaço profundo: explorador 3D, camadas planetárias, constelações, clima espacial e quizzes com dados reais da NASA.",
+      "Sistema Solar em 3D, camadas da Terra, constelações, exoplanetas e Quiz Espacial 3D com dados da NASA.",
     locale: "pt_BR",
     type: "website",
     siteName: "Cosmos",
@@ -67,7 +65,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#071020",
+  themeColor: COSMOS_COLORS.night,
   colorScheme: "dark",
 };
 
@@ -76,17 +74,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const customLogoSrc = resolveCustomLogoSrc();
-
   return (
     <html
       lang="pt-BR"
-      className={`dark ${playfairDisplay.variable} ${geistSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`dark ${fredokaDisplay.variable} ${nunitoSans.variable} ${spaceMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cosmos-bg font-sans text-cosmos-text">
         <a
           href="#conteudo-principal"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-full focus:bg-cosmos-primary focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-medium focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-full focus:bg-cosmos-cta focus:px-4 focus:py-2 focus:font-sans focus:text-xs focus:font-semibold focus:text-cosmos-text"
         >
           Pular para o conteúdo principal
         </a>
@@ -96,15 +92,7 @@ export default function RootLayout({
         <MotionProvider>
           <ObservatoryProvider>
             <TravelProvider>
-              <Navbar customLogoSrc={customLogoSrc} />
-              <main
-                id="conteudo-principal"
-                className="relative z-10 flex flex-1 flex-col pt-20 sm:pt-24"
-              >
-                {children}
-              </main>
-              <Footer customLogoSrc={customLogoSrc} />
-              <ObservationReticle />
+              <NaveAwareChrome>{children}</NaveAwareChrome>
             </TravelProvider>
           </ObservatoryProvider>
         </MotionProvider>

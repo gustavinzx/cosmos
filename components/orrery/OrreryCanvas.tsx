@@ -2,17 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
+import { computePlanetHeliocentricPosition } from "@/lib/solar/ephemeris";
 import type { PlanetId } from "@/lib/solar/planets";
 import { PLANETS } from "@/lib/solar/planets";
-import { computePlanetHeliocentricPosition } from "@/lib/solar/ephemeris";
-import { Skeleton } from "@/components/ui/Skeleton";
 
 const OrreryScene = dynamic(
   () => import("./OrreryScene").then((mod) => mod.OrreryScene),
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-[#07090D]">
+      <div className="flex h-full w-full items-center justify-center bg-cosmos-bg">
         <Skeleton className="h-full w-full" />
       </div>
     ),
@@ -47,8 +48,8 @@ function StaticOrreryFallback({
   const cy = size / 2;
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center bg-[#07090D] p-4">
-      <p className="mb-3 font-mono text-[11px] uppercase tracking-wider text-cosmos-text-muted">
+    <div className="flex h-full w-full flex-col items-center justify-center bg-cosmos-bg p-4">
+      <p className="mb-3 font-mono text-xs text-cosmos-text-muted">
         Projeção eclíptica 2D (fallback sem WebGL)
       </p>
       <svg
@@ -57,7 +58,7 @@ function StaticOrreryFallback({
         role="img"
         aria-label="Mapa 2D das posições eclípticas dos planetas do Sistema Solar"
       >
-        <circle cx={cx} cy={cy} r={6} fill="#E5953A" />
+        <circle cx={cx} cy={cy} r={6} fill={COSMOS_COLORS.ignition} />
         {PLANETS.map((planet, index) => {
           const pos = computePlanetHeliocentricPosition(planet.id, date);
           const r = 24 + index * 22;
@@ -76,19 +77,23 @@ function StaticOrreryFallback({
                 cy={cy}
                 r={r}
                 fill="none"
-                stroke={isSelected ? "#E5953A" : "#232A36"}
+                stroke={
+                  isSelected ? COSMOS_COLORS.ignition : COSMOS_COLORS.line
+                }
                 strokeWidth={isSelected ? 1.2 : 0.8}
               />
               <circle
                 cx={px}
                 cy={py}
                 r={isSelected ? 5 : 3.5}
-                fill={isSelected ? "#E5953A" : "#EEF2F6"}
+                fill={isSelected ? COSMOS_COLORS.ignition : COSMOS_COLORS.text}
               />
               <text
                 x={px + 7}
                 y={py + 3}
-                fill={isSelected ? "#E5953A" : "#9BA4B5"}
+                fill={
+                  isSelected ? COSMOS_COLORS.ignition : COSMOS_COLORS.textMuted
+                }
                 fontSize="9"
                 fontFamily="monospace"
               >
@@ -153,7 +158,7 @@ export function OrreryCanvas({
   return (
     <div
       ref={containerRef}
-      className="relative h-[460px] w-full overflow-hidden border border-cosmos-border bg-[#07090D] sm:h-[540px] lg:h-[600px]"
+      className="relative h-[460px] w-full overflow-hidden rounded-control border border-cosmos-border bg-cosmos-bg sm:h-[540px] lg:h-[600px]"
     >
       {webglAvailable ? (
         <OrreryScene

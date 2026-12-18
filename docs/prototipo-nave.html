@@ -1,0 +1,1673 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cosmos · Andando pela nave</title>
+    <meta
+      name="claude:search"
+      content="Protótipo 3D em primeira pessoa do Cosmos, um observatório educativo do universo. Você anda por um corredor de nave espacial com WASD, setas ou botões na tela, e cada estação ao longo do caminho mostra uma parte do site: Hoje no espaço, Universo, Orrery, Missões, Vizinhança estelar, Galáxias, Exoplanetas, Quiz e Sobre. Visual escuro azul-noite com acento laranja."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07090d;
+        --panel: #0e1117;
+        --line: #232a36;
+        --text: #eef2f6;
+        --mute: #9aa6b6;
+        --ign: #ff7a4d;
+        --d: "Unbounded", system-ui, sans-serif;
+        --t: "DM Sans", system-ui, sans-serif;
+        --m: "JetBrains Mono", ui-monospace, monospace;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--t);
+        overflow: hidden;
+      }
+      #c {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      .hud {
+        position: fixed;
+        z-index: 5;
+        font: 400 12px var(--m);
+        color: var(--mute);
+      }
+      #top {
+        left: 16px;
+        top: calc(env(safe-area-inset-top, 0px) + 14px);
+      }
+      #top b {
+        display: block;
+        font: 700 17px var(--d);
+        color: var(--text);
+        margin-top: 4px;
+      }
+      #tools {
+        right: 16px;
+        top: calc(env(safe-area-inset-top, 0px) + 14px);
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        font: 500 12px var(--m);
+        color: var(--text);
+        background: rgba(14, 17, 23, 0.88);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px 12px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--ign);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--ign);
+        outline-offset: 2px;
+      }
+      #map {
+        left: 16px;
+        top: calc(env(safe-area-inset-top, 0px) + 76px);
+        background: rgba(14, 17, 23, 0.9);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        max-height: calc(100% - 200px);
+        overflow: auto;
+      }
+      #map button {
+        border: 0;
+        background: none;
+        text-align: left;
+        padding: 6px 8px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        white-space: nowrap;
+      }
+      #map button[aria-current="true"] {
+        background: var(--line);
+      }
+      #map i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--line);
+        flex: none;
+      }
+      #map button[aria-current="true"] i {
+        background: var(--ign);
+      }
+      #hint {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+        text-align: center;
+        background: rgba(14, 17, 23, 0.8);
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+      }
+      #pad {
+        right: 14px;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+        display: none;
+        grid-template-columns: repeat(3, 52px);
+        gap: 6px;
+      }
+      #pad button {
+        height: 52px;
+        font-size: 18px;
+        padding: 0;
+        touch-action: none;
+      }
+      #pad .u {
+        grid-column: 2;
+      }
+      #term {
+        position: fixed;
+        z-index: 9;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: min(420px, 100%);
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+        padding: calc(env(safe-area-inset-top, 0px) + 22px) 22px 24px;
+        overflow: auto;
+        transform: translateX(105%);
+        transition: transform 0.35s;
+      }
+      #term.open {
+        transform: none;
+      }
+      #term h2 {
+        font: 700 21px var(--d);
+        margin: 8px 0 12px;
+        line-height: 1.25;
+      }
+      #term p {
+        color: var(--mute);
+        line-height: 1.55;
+        font-size: 15px;
+      }
+      #term ul {
+        padding: 0;
+        margin: 14px 0;
+        list-style: none;
+      }
+      #term li {
+        border-top: 1px solid var(--line);
+        padding: 10px 0;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .lab {
+        font: 500 11px var(--m);
+        color: var(--ign);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .tag {
+        display: inline-block;
+        font: 400 11px var(--m);
+        color: var(--mute);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 2px 6px;
+        margin-right: 6px;
+      }
+      #simple {
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        background: var(--bg);
+        overflow: auto;
+        padding: 80px 20px 40px;
+        display: none;
+      }
+      #simple.on {
+        display: block;
+      }
+      #simple div {
+        max-width: 640px;
+        margin: 0 auto;
+      }
+      #simple h1 {
+        font: 700 26px var(--d);
+      }
+      #simple p {
+        color: var(--mute);
+        margin: 0;
+        line-height: 1.5;
+      }
+      #simple section {
+        border-bottom: 1px solid var(--line);
+        padding: 14px 0;
+      }
+      #simple h3 {
+        margin: 0 0 4px;
+        font: 500 15px var(--t);
+      }
+      .sr {
+        position: absolute;
+        left: -9999px;
+      }
+      #frame {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        display: none;
+        border-radius: 28px;
+        box-shadow:
+          inset 0 0 0 26px #0b0f16,
+          inset 0 0 0 28px #2a3446,
+          inset 0 0 140px 50px rgba(0, 0, 0, 0.45);
+      }
+      #wf {
+        position: fixed;
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 8;
+        transition: opacity 0.4s;
+      }
+      #pl {
+        position: fixed;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+      }
+      .pb {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border: 1px solid transparent;
+        background: transparent;
+        border-radius: 50%;
+        padding: 0;
+        pointer-events: auto;
+        display: none;
+      }
+      .pb:hover,
+      .pb:focus-visible {
+        border-color: var(--ign);
+      }
+      .pb span {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        margin-top: 4px;
+        font: 500 11px var(--m);
+        color: var(--text);
+        white-space: nowrap;
+        text-shadow: 0 0 4px #000;
+      }
+      #cap {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+        display: none;
+      }
+      .solar #frame,
+      .solar #cap {
+        display: block;
+      }
+      .solar #map,
+      .solar #hint,
+      .solar #pad,
+      .solar #bm {
+        display: none !important;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 0;
+        font: 400 13px var(--m);
+      }
+      .row em {
+        font-style: normal;
+        color: var(--mute);
+      }
+      @media (max-width: 700px) {
+        #pad {
+          display: grid;
+        }
+        #hint {
+          display: none;
+        }
+        #term {
+          top: auto;
+          height: 55%;
+          width: 100%;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+          transform: translateY(105%);
+        }
+        #map {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas
+      id="c"
+      aria-label="Corredor da nave. Use o Modo simples para a versão em lista."
+    ></canvas>
+    <div class="hud" id="top">
+      <span id="rt">CORREDOR · SALA 0 / 9</span><b id="rn">Ponte de comando</b>
+    </div>
+    <div class="hud" id="tools">
+      <button id="bk" hidden>← Voltar</button
+      ><button id="bm" aria-pressed="true">Mapa</button
+      ><button id="bs">Modo simples</button>
+    </div>
+    <nav class="hud" id="map" aria-label="Mapa da nave"></nav>
+    <div class="hud" id="hint">
+      W/S andar · A/D lado · setas girar · arraste para olhar · Shift corre · E
+      abre/fecha ficha
+    </div>
+    <div class="hud" id="pad">
+      <button class="u" data-k="f" aria-label="Andar para frente">▲</button
+      ><button data-k="l" aria-label="Girar à esquerda">◀</button
+      ><button data-k="b" aria-label="Andar para trás">▼</button
+      ><button data-k="r" aria-label="Girar à direita">▶</button>
+    </div>
+    <aside id="term" aria-hidden="true" aria-labelledby="th">
+      <button id="tx" style="float: right">Fechar (E)</button>
+      <div class="lab" id="tl"></div>
+      <h2 id="th"></h2>
+      <div id="tb"></div>
+    </aside>
+    <div id="simple">
+      <div>
+        <h1>Cosmos</h1>
+        <p>Versão em lista, sem 3D.</p>
+        <span id="sl"></span
+        ><button id="bx" style="margin-top: 20px">Voltar à nave</button>
+      </div>
+    </div>
+    <div class="sr" aria-live="polite" id="live"></div>
+    <canvas
+      id="wp"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        display: none;
+      "
+    ></canvas>
+    <div id="wf"></div>
+    <div id="pl"></div>
+    <div id="frame"></div>
+    <div class="hud" id="cap">
+      Escala e cores ilustrativas · clique em um planeta · Esc volta
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      (function () {
+        var $ = function (i) {
+            return document.getElementById(i);
+          },
+          reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var D = [
+          [
+            "Hoje no espaço",
+            "/hoje",
+            "Dashboard editorial do dia: o que acontece no espaço agora.",
+            [
+              "Imagem do Dia (APOD), com cache serverless no Supabase e fallback na NASA Image Library",
+              "Aproximações de asteroides (NeoWs) com gráfico SVG próprio e explicação rigorosa sobre PHA",
+              "Clima espacial: DONKI e NOAA SWPC GOES",
+              "Na nave: uma luz de alerta acenderia com eventos reais",
+            ],
+            "DONKI · NeoWs · APOD",
+            0xffc070,
+            -1,
+          ],
+          [
+            "Universo",
+            "/universo",
+            "Enciclopédia do Sistema Solar, fonte única de dados verificados em lib/universe.",
+            [
+              "Sol, 8 planetas, 10 luas principais",
+              "5 planetas anões e 3 regiões de pequenos corpos",
+              "46 objetos e 226 fatos auditados, cada um com fonte HTTPS",
+            ],
+            "enciclopédia",
+            0x4f7fd1,
+            1,
+          ],
+          [
+            "Orrery",
+            "/universo/orrery",
+            "Sistema Solar na data real, entre 1800 e 2050.",
+            [
+              "Posições pela Tabela 1 do NASA/JPL (Equação de Kepler)",
+              "Controle de data e velocidade, modo seguir corpo",
+              "Interruptores de distâncias reais e tamanhos reais",
+              "Régua de tempo-luz",
+            ],
+            "NASA/JPL SSD",
+            0x3fbf8a,
+            -1,
+          ],
+          [
+            "Missões 3D",
+            "/universo/missoes",
+            "Naves e telescópios em modelos 3D oficiais.",
+            [
+              "7 modelos GLB do NASA Science 3D Resources, cada um com até 2 MB",
+              "Carregados sob demanda",
+              "Ficha verificada, crédito e licença em cada missão",
+            ],
+            "modelos GLB",
+            0xb9c2cf,
+            1,
+          ],
+          [
+            "Vizinhança estelar",
+            "/universo/vizinhanca",
+            "Mapa 3D das estrelas que hospedam exoplanetas.",
+            [
+              "Coordenadas reais ICRS (ra, dec, sy_dist)",
+              "Anéis de escala de 10, 50, 100 e 500 anos-luz",
+              "Tabela ordenável que funciona sem WebGL",
+            ],
+            "ICRS",
+            0xe06b4f,
+            -1,
+          ],
+          [
+            "Galáxias",
+            "/universo/galaxias",
+            "Grupo Local e universo próximo.",
+            [
+              "12 galáxias com imagens verificadas NASA, ESA e Hubble",
+              "Diagrama logarítmico de distâncias",
+              "Seção honesta: “E os planetas?”",
+            ],
+            "NASA/ESA/Hubble",
+            0x9a7bd8,
+            1,
+          ],
+          [
+            "Exoplanetas",
+            "/exoplanetas",
+            "Catálogo pesquisável do NASA Exoplanet Archive (TAP).",
+            [
+              "9 classes planetárias com esferas 3D procedurais em GLSL",
+              "Diagrama de sistema e comparativo de tamanho com a Terra",
+              "29 conceitos artísticos oficiais da NASA, rotulados como ilustração",
+            ],
+            "Exoplanet Archive",
+            0x3fb8c9,
+            -1,
+          ],
+          [
+            "Quiz",
+            "/quiz",
+            "Quizzes científicos com ranking.",
+            [
+              "4 modos: Exoplanetas, Sistema Solar, Galáxias e Misto",
+              "Correção e pontuação 100% recalculadas no servidor",
+              "Login por magic link (Supabase Auth) com RLS",
+              "Ranking público só com apelido e pontos",
+            ],
+            "Supabase",
+            0xe5953a,
+            1,
+          ],
+          [
+            "Sobre",
+            "/sobre",
+            "Metodologia editorial, APIs e licenças.",
+            [
+              "Aviso: projeto independente, sem afiliação com NASA, ESA, JPL ou NOAA",
+              "Texturas do Solar System Scope sob CC BY 4.0",
+              "Modelos e imagens com atribuição individual",
+            ],
+            "créditos",
+            0xd8c39a,
+            -1,
+          ],
+        ];
+        var Z = function (i) {
+          return -7 - 8 * i;
+        };
+
+        var cv = $("c"),
+          R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+        R.setPixelRatio(Math.min(devicePixelRatio, 2));
+        var S = new THREE.Scene();
+        S.background = new THREE.Color(0x07090d);
+        S.fog = new THREE.Fog(0x07090d, 8, 48);
+        var cam = new THREE.PerspectiveCamera(70, 1, 0.1, 500);
+        function M(c, o) {
+          return new THREE.MeshStandardMaterial(
+            Object.assign(
+              { color: c, roughness: 0.75, metalness: 0.2 },
+              o || {}
+            )
+          );
+        }
+        var hull = M(0x141a24),
+          hull2 = M(0x1c2433),
+          glow = new THREE.MeshBasicMaterial({ color: 0x9fb4ff }),
+          org = new THREE.MeshBasicMaterial({ color: 0xff7a4d });
+        function box(w, h, d, x, y, z, m) {
+          var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+          b.position.set(x, y, z);
+          S.add(b);
+          return b;
+        }
+        var END = -80,
+          LEN = 88,
+          MID = (4 + END) / 2;
+        box(8, 0.2, LEN, 0, 0, MID, hull2);
+        box(8, 0.2, LEN, 0, 4, MID, hull);
+        box(0.14, 0.04, LEN, 0, 0.11, MID, org);
+        box(0.06, 0.06, LEN, -1.6, 3.9, MID, glow);
+        box(0.06, 0.06, LEN, 1.6, 3.9, MID, glow);
+        box(8, 4, 0.3, 0, 2, 6, hull);
+        var dk = M(0x0a0e15),
+          dim = new THREE.MeshBasicMaterial({ color: 0x3b4a7a }),
+          zz;
+        for (zz = 3; zz > END; zz -= 2) box(8, 0.02, 0.05, 0, 0.105, zz, dk);
+        for (zz = 2; zz > END; zz -= 4) box(8, 0.14, 0.26, 0, 3.93, zz, hull2);
+        [-2.7, 2.7].forEach(function (x) {
+          var p = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.09, 0.09, LEN, 10),
+            hull2
+          );
+          p.rotation.x = Math.PI / 2;
+          p.position.set(x, 3.65, MID);
+          S.add(p);
+        });
+        box(0.05, 0.05, LEN, -3.82, 0.35, MID, dim);
+        box(0.05, 0.05, LEN, 3.82, 0.35, MID, dim);
+        var DR = [];
+        function door(z, end) {
+          var l = box(2, 3.2, 0.2, -1, 1.6, z, hull2),
+            r = box(2, 3.2, 0.2, 1, 1.6, z, hull2);
+          [l, r].forEach(function (p, i) {
+            var st = new THREE.Mesh(
+              new THREE.BoxGeometry(0.06, 2.6, 0.24),
+              org
+            );
+            st.position.x = i ? -0.9 : 0.9;
+            p.add(st);
+          });
+          box(2, 4, 0.4, -3, 2, z, hull);
+          box(2, 4, 0.4, 3, 2, z, hull);
+          box(4, 0.8, 0.4, 0, 3.6, z, hull);
+          box(0.1, 3.2, 0.44, -2, 1.6, z, org);
+          box(0.1, 3.2, 0.44, 2, 1.6, z, org);
+          box(4.2, 0.1, 0.44, 0, 3.2, z, org);
+          if (end) {
+            var lb = new THREE.Sprite(
+              new THREE.SpriteMaterial({
+                map: tex("Cúpula", "Sistema Solar"),
+                transparent: true,
+                fog: false,
+              })
+            );
+            lb.scale.set(3, 0.75, 1);
+            lb.position.set(0, 3.65, z + 0.3);
+            S.add(lb);
+            var ol = new THREE.PointLight(0xff7a4d, 0.9, 9);
+            ol.position.set(0, 1.8, z - 1.5);
+            S.add(ol);
+          }
+          DR.push({ l: l, r: r, z: z, o: 0, s: 1, end: end, force: 0 });
+        }
+        door(-2, 0);
+        door(-77, 1);
+        /* paredes com janelas nas estações */
+        [-1, 1].forEach(function (side) {
+          var gaps = [];
+          D.forEach(function (d, i) {
+            if (d[6] === side) gaps.push(Z(i));
+          });
+          var a = 6;
+          gaps.forEach(function (z) {
+            wall(side, a, z + 2.3);
+            var w = 4.6;
+            box(0.3, 0.9, w, side * 4, 0.45, z, hull);
+            box(0.3, 1, w, side * 4, 3.5, z, hull);
+            box(0.34, 0.06, w, side * 4, 0.92, z, glow);
+            a = z - 2.3;
+          });
+          wall(side, a, END);
+          for (var z = 2; z > END; z -= 4)
+            box(0.4, 3.9, 0.14, side * 3.9, 2, z, hull2);
+        });
+        function wall(s, z0, z1) {
+          if (z0 - z1 > 0.01)
+            box(0.3, 4, z0 - z1, s * 4, 2, (z0 + z1) / 2, hull);
+        }
+        /* vidro do fim */
+        box(8, 0.8, 0.3, 0, 0.4, END, hull);
+        box(8, 0.8, 0.3, 0, 3.6, END, hull);
+        var fg = new THREE.Mesh(
+          new THREE.PlaneGeometry(8, 2.4),
+          new THREE.MeshBasicMaterial({
+            color: 0x9fb4ff,
+            transparent: true,
+            opacity: 0.05,
+          })
+        );
+        fg.position.set(0, 2, END);
+        S.add(fg);
+        /* espaço lá fora */
+        function fx(m) {
+          m.fog = false;
+          return m;
+        }
+        var N = 1500,
+          pp = new Float32Array(N * 3);
+        for (var i = 0; i < N; i++) {
+          var u = Math.random() * 6.28,
+            v = Math.acos(2 * Math.random() - 1);
+          pp[i * 3] = 200 * Math.sin(v) * Math.cos(u);
+          pp[i * 3 + 1] = 200 * Math.cos(v);
+          pp[i * 3 + 2] = 200 * Math.sin(v) * Math.sin(u) - 40;
+        }
+        var sg = new THREE.BufferGeometry();
+        sg.setAttribute("position", new THREE.BufferAttribute(pp, 3));
+        S.add(
+          new THREE.Points(
+            sg,
+            fx(
+              new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.8,
+                sizeAttenuation: false,
+              })
+            )
+          )
+        );
+        var sun = new THREE.Mesh(
+          new THREE.SphereGeometry(10, 32, 20),
+          fx(new THREE.MeshBasicMaterial({ color: 0xffd9a0 }))
+        );
+        sun.position.set(0, 6, -170);
+        S.add(sun);
+        var halo = new THREE.Mesh(
+          new THREE.SphereGeometry(16, 32, 20),
+          fx(
+            new THREE.MeshBasicMaterial({
+              color: 0xffa860,
+              transparent: true,
+              opacity: 0.15,
+            })
+          )
+        );
+        halo.position.set(0, 6, -170);
+        S.add(halo);
+        S.add(new THREE.AmbientLight(0x8899bb, 0.7));
+        var pl = new THREE.PointLight(0xdde8ff, 1.1, 18);
+        S.add(pl);
+        var sl = new THREE.DirectionalLight(0xffe0b0, 0.6);
+        sl.position.set(0, 2, -1);
+        S.add(sl);
+
+        /* estações */
+        function tex(txt, sub) {
+          var c = document.createElement("canvas");
+          c.width = 512;
+          c.height = 128;
+          var g = c.getContext("2d");
+          g.textAlign = "center";
+          g.fillStyle = "#EEF2F6";
+          g.font = "700 44px Unbounded,sans-serif";
+          g.fillText(txt, 256, 62);
+          g.fillStyle = "#FF7A4D";
+          g.font = "500 26px JetBrains Mono,monospace";
+          g.fillText(sub, 256, 104);
+          return new THREE.CanvasTexture(c);
+        }
+        function pts(n, f, c, s) {
+          var p = new Float32Array(n * 3);
+          for (var i = 0; i < n; i++) {
+            var q = f(i);
+            p[i * 3] = q[0];
+            p[i * 3 + 1] = q[1];
+            p[i * 3 + 2] = q[2];
+          }
+          var g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+          return new THREE.Points(
+            g,
+            new THREE.PointsMaterial({ color: c, size: s || 0.03 })
+          );
+        }
+        function sph(r, c, e) {
+          return new THREE.Mesh(
+            new THREE.SphereGeometry(r, 24, 16),
+            e
+              ? new THREE.MeshBasicMaterial({ color: c })
+              : M(c, { roughness: 0.6 })
+          );
+        }
+        function ring(r, c, t) {
+          var m = new THREE.Mesh(
+            new THREE.TorusGeometry(r, t || 0.008, 8, 48),
+            new THREE.MeshBasicMaterial({ color: c })
+          );
+          m.rotation.x = Math.PI / 2;
+          return m;
+        }
+        function prop(i, c) {
+          var g = new THREE.Group(),
+            k;
+          if (i === 0) g.add(sph(0.3, c, 1));
+          if (i === 1) {
+            g.add(sph(0.28, c));
+            k = sph(0.08, 0xb9c2cf);
+            k.position.set(0.5, 0.1, 0);
+            g.add(k);
+          }
+          if (i === 2) {
+            [0.25, 0.42, 0.6].forEach(function (r, j) {
+              g.add(ring(r, 0x5a6a80));
+              k = sph(0.04, c, 1);
+              k.position.set(r * Math.cos(j * 2), 0, r * Math.sin(j * 2));
+              g.add(k);
+            });
+            g.add(sph(0.08, 0xffc070, 1));
+          }
+          if (i === 3) {
+            k = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.1, 0.1, 0.4, 12),
+              M(c)
+            );
+            g.add(k);
+            [-1, 1].forEach(function (s) {
+              var p = new THREE.Mesh(
+                new THREE.BoxGeometry(0.4, 0.02, 0.18),
+                M(0x4f7fd1)
+              );
+              p.position.x = s * 0.3;
+              g.add(p);
+            });
+          }
+          if (i === 4)
+            g.add(
+              pts(
+                90,
+                function () {
+                  var a = Math.random() * 6.28,
+                    b = Math.acos(2 * Math.random() - 1),
+                    r = 0.5 * Math.cbrt(Math.random());
+                  return [
+                    r * Math.sin(b) * Math.cos(a),
+                    r * Math.cos(b),
+                    r * Math.sin(b) * Math.sin(a),
+                  ];
+                },
+                c,
+                0.05
+              )
+            );
+          if (i === 5)
+            g.add(
+              pts(
+                360,
+                function (n) {
+                  var r = 0.03 + n * 0.0014,
+                    a = n * 0.22 + (n % 2) * Math.PI;
+                  return [
+                    r * Math.cos(a),
+                    (Math.random() - 0.5) * 0.04,
+                    r * Math.sin(a),
+                  ];
+                },
+                c,
+                0.035
+              )
+            );
+          if (i === 6) {
+            g.add(sph(0.22, c));
+            g.add(ring(0.45, 0x9fb4ff));
+            k = sph(0.05, 0xe5953a);
+            k.position.set(0.45, 0, 0);
+            g.add(k);
+          }
+          if (i === 7)
+            g.add(
+              new THREE.Mesh(
+                new THREE.IcosahedronGeometry(0.32, 0),
+                new THREE.MeshBasicMaterial({
+                  color: 0xff7a4d,
+                  wireframe: true,
+                })
+              )
+            );
+          if (i === 8)
+            g.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.07, 0.36), M(c)));
+          return g;
+        }
+        var spin = [],
+          stX = [];
+        D.forEach(function (d, i) {
+          var s = d[6],
+            z = Z(i),
+            x = s * 3.2;
+          var ped = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.5, 0.6, 0.9, 20),
+            hull2
+          );
+          ped.position.set(x, 0.45, z);
+          S.add(ped);
+          var rg = ring(0.5, 0xff7a4d, 0.02);
+          rg.position.set(x, 0.92, z);
+          S.add(rg);
+          var pr = prop(i, d[5]);
+          pr.position.set(x, 1.75, z);
+          S.add(pr);
+          spin.push(pr);
+          var lb = new THREE.Sprite(
+            fx(
+              new THREE.SpriteMaterial({
+                map: tex(d[0], d[1]),
+                transparent: true,
+              })
+            )
+          );
+          lb.scale.set(2.6, 0.65, 1);
+          lb.position.set(x, 2.85, z);
+          S.add(lb);
+          var ex = sph(3.6, d[5]);
+          ex.material.fog = false;
+          ex.position.set(s * 13, 2, z);
+          S.add(ex);
+          if (i === 7) {
+            var rr = new THREE.Mesh(
+              new THREE.RingGeometry(5, 8, 48),
+              fx(
+                new THREE.MeshBasicMaterial({
+                  color: 0xd8c39a,
+                  side: 2,
+                  transparent: true,
+                  opacity: 0.6,
+                })
+              )
+            );
+            rr.position.copy(ex.position);
+            rr.rotation.x = 1.3;
+            S.add(rr);
+          }
+          var pt = new THREE.PointLight(d[5], 0.7, 7);
+          pt.position.set(x, 1.9, z);
+          S.add(pt);
+        });
+
+        /* ficha */
+        var near = -1,
+          closedFor = -1,
+          open = false;
+        function show(i) {
+          var d = D[i];
+          $("tl").textContent = "Sala " + (i + 1) + " · " + d[1];
+          $("th").textContent = d[0];
+          $("tb").innerHTML =
+            "<p>" +
+            d[2] +
+            "</p><ul>" +
+            d[3]
+              .map(function (t) {
+                return "<li>" + t + "</li>";
+              })
+              .join("") +
+            '</ul><span class="tag">' +
+            d[4] +
+            '</span><span class="tag">conteúdo do README</span>';
+        }
+        function setOpen(v) {
+          open = v;
+          $("term").classList.toggle("open", v);
+          $("term").setAttribute("aria-hidden", !v);
+        }
+        $("tx").onclick = function () {
+          setOpen(false);
+          closedFor = near;
+        };
+        /* mapa */
+        function buildMap() {
+          var m = $("map");
+          m.innerHTML = "";
+          D.forEach(function (d, i) {
+            var b = document.createElement("button");
+            b.innerHTML = "<i></i>" + (i + 1) + ". " + d[0];
+            b.setAttribute("aria-current", i === near);
+            b.onclick = function () {
+              walk(i);
+            };
+            m.appendChild(b);
+          });
+          var db = document.createElement("button");
+          db.innerHTML = "<i></i>★ Cúpula · Sistema Solar";
+          db.onclick = function () {
+            walk("dome");
+          };
+          m.appendChild(db);
+        }
+        $("bm").onclick = function () {
+          var m = $("map"),
+            v = m.style.display === "none";
+          m.style.display = v ? "flex" : "none";
+          this.setAttribute("aria-pressed", v);
+        };
+        $("sl").innerHTML = D.map(function (d) {
+          return (
+            "<section><h3>" +
+            d[0] +
+            " · " +
+            d[1] +
+            "</h3><p>" +
+            d[2] +
+            "</p></section>"
+          );
+        }).join("");
+        $("bs").onclick = function () {
+          $("simple").classList.add("on");
+          $("bx").focus();
+        };
+        $("bx").onclick = function () {
+          $("simple").classList.remove("on");
+        };
+
+        /* cúpula: sistema solar */
+        var mode = "hall",
+          HINT = $("hint").textContent,
+          S2 = new THREE.Scene(),
+          cam2 = new THREE.PerspectiveCamera(50, 1, 0.1, 900),
+          V = THREE.Vector3,
+          W = $("wp"),
+          wg = W.getContext("2d");
+        S2.background = new THREE.Color(0x03040a);
+        S2.add(
+          new THREE.Points(
+            sg,
+            new THREE.PointsMaterial({
+              color: 0xffffff,
+              size: 0.9,
+              sizeAttenuation: false,
+            })
+          )
+        );
+        S2.add(new THREE.AmbientLight(0x8899bb, 0.22));
+        S2.add(new THREE.PointLight(0xfff0d8, 1.7, 0));
+        var P = [
+          [
+            "Sol",
+            3.2,
+            0,
+            "#ffb347",
+            "#ffd9a0",
+            0,
+            [
+              ["Diâmetro", "1.391.400 km"],
+              ["Rotação", "~25 dias (equador)"],
+              ["Gravidade", "274 m/s²"],
+              ["Temperatura", "~5.500 °C (superfície)"],
+            ],
+          ],
+          [
+            "Mercúrio",
+            0.5,
+            6,
+            "#8c8680",
+            "#5f5a55",
+            0,
+            [
+              ["Diâmetro", "4.879 km"],
+              ["Dia", "58,6 dias"],
+              ["Ano", "88 dias"],
+              ["Gravidade", "3,7 m/s²"],
+              ["Luas", "0"],
+              ["Distância do Sol", "0,39 UA"],
+              ["Temp. média", "167 °C"],
+            ],
+          ],
+          [
+            "Vênus",
+            0.9,
+            8.5,
+            "#d9b27a",
+            "#b88a4a",
+            0,
+            [
+              ["Diâmetro", "12.104 km"],
+              ["Dia", "243 dias (retrógrado)"],
+              ["Ano", "224,7 dias"],
+              ["Gravidade", "8,9 m/s²"],
+              ["Luas", "0"],
+              ["Distância do Sol", "0,72 UA"],
+              ["Temp. média", "464 °C"],
+            ],
+          ],
+          [
+            "Terra",
+            1,
+            11,
+            "#2f6fd1",
+            "#3f9a5a",
+            0,
+            [
+              ["Diâmetro", "12.742 km"],
+              ["Dia", "23 h 56 min"],
+              ["Ano", "365,25 dias"],
+              ["Gravidade", "9,8 m/s²"],
+              ["Luas", "1"],
+              ["Distância do Sol", "1 UA"],
+              ["Temp. média", "15 °C"],
+            ],
+          ],
+          [
+            "Marte",
+            0.7,
+            13.5,
+            "#b5532f",
+            "#7a3320",
+            0,
+            [
+              ["Diâmetro", "6.779 km"],
+              ["Dia", "24 h 37 min"],
+              ["Ano", "687 dias"],
+              ["Gravidade", "3,7 m/s²"],
+              ["Luas", "2"],
+              ["Distância do Sol", "1,52 UA"],
+              ["Temp. média", "−65 °C"],
+            ],
+          ],
+          [
+            "Júpiter",
+            2.6,
+            19,
+            "#c9a173",
+            "#8a5a3a",
+            1,
+            [
+              ["Diâmetro", "139.820 km"],
+              ["Dia", "9 h 56 min"],
+              ["Ano", "11,9 anos"],
+              ["Gravidade", "24,8 m/s²"],
+              ["Luas", "90+ (a contagem muda)"],
+              ["Distância do Sol", "5,2 UA"],
+              ["Temp. (1 bar)", "−110 °C"],
+            ],
+          ],
+          [
+            "Saturno",
+            2.2,
+            25,
+            "#d8c39a",
+            "#a88b5a",
+            1,
+            [
+              ["Diâmetro", "116.460 km"],
+              ["Dia", "10 h 34 min"],
+              ["Ano", "29,4 anos"],
+              ["Gravidade", "10,4 m/s²"],
+              ["Luas", "140+ (a contagem muda)"],
+              ["Distância do Sol", "9,58 UA"],
+              ["Temp. (1 bar)", "−140 °C"],
+            ],
+          ],
+          [
+            "Urano",
+            1.5,
+            30,
+            "#8fd3d9",
+            "#5aa8b0",
+            1,
+            [
+              ["Diâmetro", "50.724 km"],
+              ["Dia", "17 h 14 min (retrógrado)"],
+              ["Ano", "84 anos"],
+              ["Gravidade", "8,9 m/s²"],
+              ["Luas", "28"],
+              ["Distância do Sol", "19,2 UA"],
+              ["Temp. (1 bar)", "−195 °C"],
+            ],
+          ],
+          [
+            "Netuno",
+            1.5,
+            35,
+            "#3f5fd1",
+            "#2a3f94",
+            1,
+            [
+              ["Diâmetro", "49.244 km"],
+              ["Dia", "16 h 6 min"],
+              ["Ano", "164,8 anos"],
+              ["Gravidade", "11,2 m/s²"],
+              ["Luas", "16"],
+              ["Distância do Sol", "30,1 UA"],
+              ["Temp. (1 bar)", "−200 °C"],
+            ],
+          ],
+        ];
+        function pt(c, a, k, sd) {
+          var cn = document.createElement("canvas");
+          cn.width = 256;
+          cn.height = 128;
+          var g = cn.getContext("2d");
+          g.fillStyle = c;
+          g.fillRect(0, 0, 256, 128);
+          g.fillStyle = a;
+          var s = sd * 97 + 5;
+          function r() {
+            s = (s * 9301 + 49297) % 233280;
+            return s / 233280;
+          }
+          for (var i = 0; i < (k ? 16 : 40); i++) {
+            g.globalAlpha = k ? 0.3 : 0.3 + r() * 0.4;
+            if (k) g.fillRect(0, r() * 128, 256, 3 + r() * 10);
+            else {
+              g.beginPath();
+              g.ellipse(
+                r() * 256,
+                r() * 128,
+                8 + r() * 28,
+                4 + r() * 12,
+                0,
+                0,
+                7
+              );
+              g.fill();
+            }
+          }
+          return new THREE.CanvasTexture(cn);
+        }
+        var BD = [],
+          GR = [],
+          PB = [];
+        P.forEach(function (p, i) {
+          var g = new THREE.Group(),
+            b = new THREE.Mesh(
+              new THREE.SphereGeometry(p[1], 48, 32),
+              i
+                ? M(0xffffff, {
+                    map: pt(p[3], p[4], p[5], i),
+                    roughness: 0.9,
+                    metalness: 0,
+                  })
+                : new THREE.MeshBasicMaterial({ map: pt(p[3], p[4], 0, 9) })
+            );
+          g.add(b);
+          BD.push(b);
+          GR.push(g);
+          S2.add(g);
+          if (i === 0) {
+            g.add(
+              new THREE.Mesh(
+                new THREE.SphereGeometry(p[1] * 1.45, 32, 20),
+                new THREE.MeshBasicMaterial({
+                  color: 0xffa860,
+                  transparent: true,
+                  opacity: 0.16,
+                })
+              )
+            );
+          } else {
+            var o = [];
+            for (var j = 0; j < 128; j++) {
+              var a = (j / 128) * 6.2832;
+              o.push(
+                new THREE.Vector3(Math.cos(a) * p[2], 0, Math.sin(a) * p[2])
+              );
+            }
+            S2.add(
+              new THREE.LineLoop(
+                new THREE.BufferGeometry().setFromPoints(o),
+                new THREE.LineBasicMaterial({ color: 0x2b3548 })
+              )
+            );
+          }
+          if (i === 6) {
+            var rg = new THREE.Mesh(
+              new THREE.RingGeometry(p[1] * 1.35, p[1] * 2.2, 64),
+              new THREE.MeshBasicMaterial({
+                color: 0xd8c39a,
+                side: 2,
+                transparent: true,
+                opacity: 0.7,
+              })
+            );
+            rg.rotation.x = Math.PI / 2 - 0.45;
+            g.add(rg);
+          }
+          var bt = document.createElement("button");
+          bt.className = "pb";
+          bt.setAttribute("aria-label", p[0]);
+          bt.innerHTML = "<span>" + p[0] + "</span>";
+          bt.onclick = function () {
+            focusOn(i);
+          };
+          $("pl").appendChild(bt);
+          PB.push(bt);
+        });
+        var tsim = 0,
+          focus = -1,
+          cp = new V(0, 70, 190),
+          ct = new V(),
+          wp = new V(),
+          wt2 = new V(),
+          tmp = new V(),
+          rt = new V();
+        function solarFrame(dt, t) {
+          if (focus < 0 && !reduce) tsim += dt;
+          P.forEach(function (p, i) {
+            if (i) {
+              var a = i * 0.9 + (tsim * 1.6) / Math.pow(p[2], 1.3);
+              GR[i].position.set(Math.cos(a) * p[2], 0, Math.sin(a) * p[2]);
+            }
+          });
+          if (focus < 0) {
+            if (innerWidth < innerHeight) wp.set(0, 30, 105);
+            else wp.set(reduce ? 0 : Math.sin(t * 0.1) * 4, 15, 46);
+            wt2.set(0, 0, 0);
+          } else {
+            var g = GR[focus],
+              r = P[focus][1];
+            wt2.copy(g.position);
+            tmp.copy(g.position);
+            tmp.y = 0;
+            if (tmp.lengthSq() > 0.01) tmp.normalize().multiplyScalar(-r * 4.6);
+            else tmp.set(0, 0, r * 4.6);
+            wp.copy(g.position).add(tmp);
+            wp.y += r * 0.6;
+          }
+          var k = 1 - Math.exp(-2.6 * dt);
+          cp.lerp(wp, k);
+          ct.lerp(wt2, k);
+          cam2.position.copy(cp);
+          cam2.lookAt(ct);
+          BD.forEach(function (b, i) {
+            if (!(drag && i === focus) && !reduce)
+              b.rotation.y += dt * (i === focus ? 0.15 : 0.1);
+          });
+          R.render(S2, cam2);
+          rt.setFromMatrixColumn(cam2.matrixWorld, 0);
+          P.forEach(function (p, i) {
+            var bt = PB[i];
+            if (focus >= 0) {
+              bt.style.display = "none";
+              return;
+            }
+            tmp.copy(GR[i].position).project(cam2);
+            if (tmp.z > 1) {
+              bt.style.display = "none";
+              return;
+            }
+            var x0 = ((tmp.x + 1) / 2) * innerWidth,
+              y0 = ((1 - tmp.y) / 2) * innerHeight;
+            tmp.copy(GR[i].position).addScaledVector(rt, p[1]).project(cam2);
+            var s = Math.max(
+              34,
+              Math.abs(((tmp.x + 1) / 2) * innerWidth - x0) * 2 + 10
+            );
+            bt.style.cssText =
+              "display:block;width:" +
+              s +
+              "px;height:" +
+              s +
+              "px;transform:translate(" +
+              (x0 - s / 2) +
+              "px," +
+              (y0 - s / 2) +
+              "px)";
+          });
+        }
+        function spinP(dx, dy) {
+          var b = BD[focus];
+          b.rotation.y += dx * 0.01;
+          b.rotation.x = Math.max(-1, Math.min(1, b.rotation.x + dy * 0.008));
+        }
+        function focusOn(i) {
+          focus = i;
+          mode = "planet";
+          var p = P[i];
+          $("tl").textContent = "Cúpula · " + (i ? "planeta" : "estrela");
+          $("th").textContent = p[0];
+          $("tb").innerHTML =
+            "<p>Arraste para girar " +
+            (i ? "o planeta" : "o Sol") +
+            ".</p>" +
+            p[6]
+              .map(function (r) {
+                return (
+                  '<div class="row"><em>' +
+                  r[0] +
+                  "</em><span>" +
+                  r[1] +
+                  "</span></div>"
+                );
+              })
+              .join("") +
+            '<p><span class="tag">valores de referência NASA</span><span class="tag">cena: ilustração</span></p>';
+          setOpen(true);
+          $("bk").textContent = "← Voltar ao sistema";
+          $("rn").textContent = p[0];
+        }
+        function back() {
+          if (mode === "planet") {
+            focus = -1;
+            mode = "solar";
+            setOpen(false);
+            $("bk").textContent = "← Voltar à nave";
+            $("rn").textContent = "Sistema Solar";
+          } else if (mode === "solar") leave();
+        }
+        $("bk").onclick = back;
+        function leave() {
+          var f = $("wf");
+          f.style.opacity = 1;
+          setTimeout(
+            function () {
+              mode = "hall";
+              document.body.classList.remove("solar");
+              $("bk").hidden = true;
+              PB.forEach(function (b) {
+                b.style.display = "none";
+              });
+              pz = -74.6;
+              px = 0;
+              yaw = 0;
+              pit = 0;
+              DR[1].force = 0;
+              DR[1].o = 1;
+              size();
+              near = -1;
+              $("rt").textContent = "CORREDOR";
+              $("rn").textContent = "Entre as salas";
+              f.style.opacity = 0;
+            },
+            reduce ? 0 : 450
+          );
+        }
+        function stepDoors(dt) {
+          DR.forEach(function (d) {
+            var tg = d.force || (d.end ? pz < -73.5 : Math.abs(pz - d.z) < 3.5);
+            d.o += ((tg ? 1 : 0) - d.o) * Math.min(1, 3 * dt);
+            d.l.position.x = -1 - 2 * d.o;
+            d.r.position.x = 1 + 2 * d.o;
+            if (Math.abs(pz - d.z) > 0.8) d.s = pz > d.z ? 1 : -1;
+            if (mode === "hall" && d.o < 0.8 && Math.abs(pz - d.z) < 0.6)
+              pz = d.z + d.s * 0.6;
+          });
+        }
+        var wtm = 0,
+          ST = [];
+        for (var q = 0; q < 180; q++)
+          ST.push({
+            a: Math.random() * 6.283,
+            r: Math.random(),
+            s: 0.5 + Math.random(),
+          });
+        function warp() {
+          if (mode !== "hall") return;
+          mode = "warp";
+          wtm = 0;
+          DR[1].force = 1;
+          setOpen(false);
+          auto = null;
+          if (reduce) {
+            enterSolar();
+            return;
+          }
+          W.style.display = "block";
+        }
+        function warpFrame(dt) {
+          wtm += dt;
+          var e = Math.min(1, wtm / 1.4);
+          pz = Math.max(pz - (1 + e * 5) * dt, -77.6);
+          yaw *= 0.95;
+          pit *= 0.95;
+          stepDoors(dt);
+          cam.fov = 70 + 70 * e * e;
+          cam.updateProjectionMatrix();
+          cam.position.set(px * 0.9, 1.65, pz);
+          cam.rotation.set(pit, yaw, 0, "YXZ");
+          R.render(S, cam);
+          wg.clearRect(0, 0, W.width, W.height);
+          var cx = W.width / 2,
+            cy = W.height / 2,
+            mn = Math.max(W.width, W.height) * 0.6;
+          wg.strokeStyle = "rgba(200,225,255,.85)";
+          wg.lineWidth = 1.5;
+          ST.forEach(function (s) {
+            var d0 = s.r * mn * (0.1 + e * 1.1),
+              d1 = d0 + e * e * s.s * mn * 0.5,
+              c = Math.cos(s.a),
+              n = Math.sin(s.a);
+            wg.beginPath();
+            wg.moveTo(cx + c * d0, cy + n * d0);
+            wg.lineTo(cx + c * d1, cy + n * d1);
+            wg.stroke();
+          });
+          if (wtm > 1.3) $("wf").style.opacity = 1;
+          if (wtm > 1.75) enterSolar();
+        }
+        function enterSolar() {
+          mode = "solar";
+          W.style.display = "none";
+          document.body.classList.add("solar");
+          cp.set(0, 80, 200);
+          ct.set(0, 0, 0);
+          focus = -1;
+          $("bk").hidden = false;
+          $("bk").textContent = "← Voltar à nave";
+          $("rt").textContent = "CÚPULA DE OBSERVAÇÃO";
+          $("rn").textContent = "Sistema Solar";
+          $("live").textContent = "Cúpula de observação: Sistema Solar";
+          cam.fov = 70;
+          cam.updateProjectionMatrix();
+          setTimeout(function () {
+            $("wf").style.opacity = 0;
+          }, 80);
+        }
+        /* movimento */
+        var px = 0,
+          pz = 2,
+          yaw = 0,
+          pit = 0,
+          K = {},
+          auto = null,
+          drag = false,
+          lx = 0,
+          ly = 0,
+          bob = 0;
+        addEventListener("keydown", function (e) {
+          var k = e.key.toLowerCase();
+          if (mode !== "hall") {
+            if (k === "escape") back();
+            return;
+          }
+          if (k === "e") {
+            if (pz < -73) {
+              warp();
+              return;
+            }
+            if (near >= 0) {
+              if (open) {
+                setOpen(false);
+                closedFor = near;
+              } else {
+                show(near);
+                setOpen(true);
+              }
+            }
+            return;
+          }
+          if (k === "escape") {
+            setOpen(false);
+            closedFor = near;
+            return;
+          }
+          K[k] = 1;
+          K.shift = e.shiftKey;
+          auto = null;
+          if (k.indexOf("arrow") === 0 || k === " ") e.preventDefault();
+        });
+        addEventListener("keyup", function (e) {
+          K[e.key.toLowerCase()] = 0;
+          K.shift = e.shiftKey;
+        });
+        cv.addEventListener("pointerdown", function (e) {
+          drag = true;
+          lx = e.clientX;
+          ly = e.clientY;
+          cv.setPointerCapture(e.pointerId);
+        });
+        cv.addEventListener("pointerup", function () {
+          drag = false;
+        });
+        cv.addEventListener("pointermove", function (e) {
+          if (!drag) return;
+          if (mode === "planet") {
+            spinP(e.clientX - lx, e.clientY - ly);
+            lx = e.clientX;
+            ly = e.clientY;
+            return;
+          }
+          if (mode !== "hall") return;
+          yaw -= (e.clientX - lx) * 0.005;
+          pit = Math.max(-0.6, Math.min(0.6, pit - (e.clientY - ly) * 0.004));
+          lx = e.clientX;
+          ly = e.clientY;
+          auto = null;
+        });
+        document.querySelectorAll("#pad button").forEach(function (b) {
+          var k = { f: "w", b: "s", l: "arrowleft", r: "arrowright" }[
+            b.dataset.k
+          ];
+          b.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            K[k] = 1;
+            auto = null;
+          });
+          ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) {
+            b.addEventListener(n, function () {
+              K[k] = 0;
+            });
+          });
+        });
+        function walk(i) {
+          if (i === "dome") {
+            if (reduce) {
+              warp();
+              return;
+            }
+            auto = { z: -74.5, x: 0, y: 0, then: 1 };
+            return;
+          }
+          var s = D[i][6];
+          auto = { z: Z(i) + 1.4, x: -s * 0.9, y: -s * 1.1 };
+          if (reduce) {
+            px = auto.x;
+            pz = auto.z;
+            yaw = auto.y;
+            auto = null;
+          }
+        }
+        function size() {
+          R.setSize(innerWidth, innerHeight, false);
+          cam.aspect = innerWidth / innerHeight;
+          cam.fov = innerWidth < innerHeight ? 85 : 70;
+          cam.updateProjectionMatrix();
+          cam2.aspect = cam.aspect;
+          cam2.updateProjectionMatrix();
+          W.width = innerWidth;
+          W.height = innerHeight;
+        }
+        addEventListener("resize", size);
+        size();
+        buildMap();
+
+        var t0 = performance.now(),
+          prev = t0;
+        function loop(now) {
+          requestAnimationFrame(loop);
+          var dt = Math.min((now - prev) / 1000, 0.05);
+          prev = now;
+          var t = (now - t0) / 1000;
+          if (mode === "warp") {
+            warpFrame(dt);
+            return;
+          }
+          if (mode !== "hall") {
+            solarFrame(dt, t);
+            return;
+          }
+          var sp = (K.shift ? 6 : 3.2) * dt,
+            mv = 0;
+          if (K.arrowleft) yaw += 1.7 * dt;
+          if (K.arrowright) yaw -= 1.7 * dt;
+          var f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0),
+            sd = (K.d ? 1 : 0) - (K.a ? 1 : 0);
+          if (f || sd) {
+            px += (-Math.sin(yaw) * f + Math.cos(yaw) * sd) * sp;
+            pz += (-Math.cos(yaw) * f - Math.sin(yaw) * sd) * sp;
+            mv = 1;
+          }
+          if (auto) {
+            var dz = auto.z - pz;
+            pz += Math.sign(dz) * Math.min(Math.abs(dz), 7 * dt);
+            px += (auto.x - px) * Math.min(1, 4 * dt);
+            yaw += (auto.y - yaw) * Math.min(1, 3 * dt);
+            mv = 1;
+            if (Math.abs(dz) < 0.05) {
+              var th = auto.then;
+              auto = null;
+              if (th) warp();
+            }
+          }
+          px = Math.max(-2.5, Math.min(2.5, px));
+          pz = Math.max(-76.4, Math.min(4.5, pz));
+          stepDoors(dt);
+          if (pz < -75.8 && DR[1].o > 0.8) warp();
+          if (mv && !reduce) bob += dt * 9;
+          cam.position.set(px, 1.65 + (reduce ? 0 : Math.sin(bob) * 0.03), pz);
+          cam.rotation.set(pit, yaw, 0, "YXZ");
+          pl.position.set(px, 2.8, pz - 1);
+          if (!reduce)
+            spin.forEach(function (p, i) {
+              p.rotation.y = t * 0.5 + i;
+              p.position.y = 1.75 + Math.sin(t * 1.2 + i) * 0.05;
+            });
+          var n = -1,
+            best = 3.6;
+          D.forEach(function (d, i) {
+            var dd = Math.abs(pz - Z(i));
+            if (dd < best) {
+              best = dd;
+              n = i;
+            }
+          });
+          if (n !== near) {
+            near = n;
+            buildMap();
+            if (n >= 0) {
+              $("rt").textContent = "SALA " + (n + 1) + " / 9";
+              $("rn").textContent = D[n][0];
+              $("live").textContent = "Você chegou em: " + D[n][0];
+              if (closedFor !== n) {
+                show(n);
+                setOpen(true);
+              }
+            } else {
+              $("rt").textContent = "CORREDOR";
+              $("rn").textContent = "Entre as salas";
+              setOpen(false);
+              closedFor = -1;
+            }
+          }
+          $("hint").textContent =
+            pz < -73 ? "E · entrar na Cúpula (Sistema Solar)" : HINT;
+          R.render(S, cam);
+        }
+        requestAnimationFrame(loop);
+      })();
+    </script>
+  </body>
+</html>

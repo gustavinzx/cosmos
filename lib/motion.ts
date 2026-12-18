@@ -1,20 +1,14 @@
 import type { Transition, Variants } from "motion/react";
+import { COSMOS_MOTION } from "@/lib/design/tokens";
 
 /**
- * Constantes e variantes oficiais de movimento do Cosmos (ver DESIGN.md §6).
+ * Constantes e variantes oficiais de movimento do Cosmos (espelham `lib/design/tokens.ts`).
  * Apenas `opacity` e `transform` são animados; respeita `prefers-reduced-motion`.
  */
 
-export const COSMOS_EASE = [0.22, 1, 0.36, 1] as const;
-export const COSMOS_EASE_OUT = [0.16, 1, 0.3, 1] as const;
-
-export const COSMOS_DURATION = {
-  fast: 0.14,
-  normal: 0.24,
-  page: 0.28,
-  reveal: 0.32,
-  travel: 0.95,
-} as const;
+export const COSMOS_EASE = COSMOS_MOTION.easing.standard;
+export const COSMOS_EASE_OUT = COSMOS_MOTION.easing.exit;
+export const COSMOS_DURATION = COSMOS_MOTION.durationSec;
 
 export const COSMOS_TRAVEL_TRANSITION: Transition = {
   duration: COSMOS_DURATION.travel,
@@ -22,7 +16,7 @@ export const COSMOS_TRAVEL_TRANSITION: Transition = {
 };
 
 export const COSMOS_LINE_TRANSITION: Transition = {
-  duration: 0.22,
+  duration: COSMOS_DURATION.line,
   ease: COSMOS_EASE,
 };
 
@@ -97,7 +91,7 @@ export const drawerOverlayVariants: Variants = {
   },
   exit: {
     opacity: 0,
-    transition: { duration: 0.14, ease: COSMOS_EASE_OUT },
+    transition: { duration: COSMOS_DURATION.fast, ease: COSMOS_EASE_OUT },
   },
 };
 
@@ -106,7 +100,7 @@ export const drawerPanelVariants: Variants = {
   visible: {
     opacity: 1,
     x: 0,
-    transition: { duration: 0.24, ease: COSMOS_EASE },
+    transition: { duration: COSMOS_DURATION.normal, ease: COSMOS_EASE },
   },
   exit: {
     opacity: 0,

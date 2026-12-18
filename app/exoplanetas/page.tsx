@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import {
   ExoplanetsCatalog,
@@ -18,7 +17,7 @@ import type {
 } from "@/types/nasa";
 
 export const metadata: Metadata = {
-  title: "Exoplanetas",
+  title: "Exoplanetas — Descubra mundos além do nosso sistema",
   description:
     "Catálogo pesquisável de exoplanetas confirmados da NASA com filtros por tamanho, temperatura, distância e visualizações procedurais em 3D.",
 };
@@ -63,14 +62,13 @@ function CatalogSkeleton() {
     <div className="flex flex-col gap-6" aria-busy="true">
       <Skeleton
         variant="block"
-        className="h-28 w-full"
+        className="h-24 w-full"
         label="Carregando catálogo de exoplanetas..."
       />
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <Skeleton variant="block" className="h-72 w-full" />
+        <Skeleton variant="block" className="h-72 w-full" />
+        <Skeleton variant="block" className="h-72 w-full" />
       </div>
     </div>
   );
@@ -100,11 +98,15 @@ async function ExoplanetsCatalogServer({
   const rawSort = readSingle(sp.sort);
   const sort: ExoplanetSortKey = VALID_SORTS.has(rawSort as ExoplanetSortKey)
     ? (rawSort as ExoplanetSortKey)
-    : "year";
+    : "distance";
 
   const rawDir = readSingle(sp.dir);
   const dir: "asc" | "desc" =
-    rawDir === "asc" || rawDir === "desc" ? rawDir : "desc";
+    rawDir === "asc" || rawDir === "desc"
+      ? rawDir
+      : sort === "distance"
+        ? "asc"
+        : "desc";
 
   const parsedPage = Number.parseInt(readSingle(sp.page), 10);
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
@@ -155,7 +157,7 @@ async function ExoplanetsCatalogServer({
     sort,
     dir,
     page,
-    limit: 25,
+    limit: 24,
   });
 
   const filters: ExoplanetFilterState = {
@@ -178,105 +180,39 @@ async function ExoplanetsCatalogServer({
   );
 }
 
-const FEATURED_WORLDS = [
-  {
-    slug: "trappist-1-e",
-    name: "TRAPPIST-1 e",
-    metric: "0,92 × Terra · 251 K",
-    subtitle: "Planeta rochoso temperado na zona habitável a 40 anos-luz",
-    image: "https://images-assets.nasa.gov/image/PIA21422/PIA21422~medium.jpg",
-    alt: "Conceito artístico oficial do sistema TRAPPIST-1 (NASA/JPL-Caltech)",
-  },
-  {
-    slug: "kepler-452-b",
-    name: "Kepler-452 b",
-    metric: "1,63 × Terra · 265 K",
-    subtitle: "Super-Terra em órbita de uma estrela semelhante ao Sol",
-    image: "https://images-assets.nasa.gov/image/PIA19824/PIA19824~medium.jpg",
-    alt: "Conceito artístico oficial de Kepler-452 b (NASA Ames/JPL-Caltech)",
-  },
-  {
-    slug: "hd-189733-b",
-    name: "HD 189733 b",
-    metric: "12,6 × Terra · 1 191 K",
-    subtitle: "Júpiter quente azul-cobalto com ventos supersônicos",
-    image: "https://images-assets.nasa.gov/image/PIA17999/PIA17999~medium.jpg",
-    alt: "Conceito artístico oficial de Júpiter quente (NASA/ESA)",
-  },
-] as const;
-
 export default function ExoplanetasPage({
   searchParams,
 }: {
   searchParams: Promise<PageSearchParams>;
 }) {
   return (
-    <div className="flex flex-1 flex-col pb-20">
-      <Container as="section" className="space-y-8 py-10 sm:py-14">
-        <header className="max-w-3xl space-y-3">
-          <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
-            NASA Exoplanet Archive · pscomppars
-          </p>
-          <h1 className="font-display text-4xl font-normal tracking-[0.02em] text-white sm:text-5xl">
+    <div className="relative flex flex-1 flex-col overflow-hidden pb-20">
+      {/* Planeta atmosférico decorativo no canto superior direito (idêntico à Tela 8 da referência) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 z-0 hidden h-[360px] w-[360px] overflow-hidden rounded-full border border-cosmos-accent/25 opacity-65 shadow-[0_0_90px_rgba(37,132,255,0.25)] md:block lg:h-[440px] lg:w-[440px]"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="https://images-assets.nasa.gov/image/PIA19825/PIA19825~medium.jpg"
+          alt=""
+          className="h-full w-full scale-125 object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-tr from-cosmos-bg via-cosmos-bg/45 to-transparent" />
+      </div>
+
+      <Container as="section" className="relative z-10 pt-8 pb-6 sm:pt-12">
+        <header className="max-w-xl space-y-2">
+          <h1 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
             Exoplanetas
           </h1>
-          <div aria-hidden="true" className="h-[2px] w-11 bg-cosmos-cyan" />
-          <p className="pt-1 text-base leading-relaxed text-cosmos-text-muted">
-            Descubra mundos além do nosso Sistema Solar. Explore os destaques
-            científicos abaixo ou filtre todo o catálogo confirmado da NASA com
-            visualização 3D procedural.
+          <p className="text-sm text-cosmos-text-muted sm:text-base">
+            Descubra mundos além do nosso sistema
           </p>
         </header>
-
-        {/* Destaques visuais (como painel 8 da referência) */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {FEATURED_WORLDS.map((world) => (
-            <Link
-              key={world.slug}
-              href={`/exoplanetas/${world.slug}`}
-              className="cosmos-glass group flex flex-col overflow-hidden rounded-card transition-all duration-300 hover:-translate-y-1 hover:border-cosmos-sky/50"
-            >
-              <div className="relative h-40 w-full overflow-hidden bg-cosmos-bg-alt">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={world.image}
-                  alt={world.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-cosmos-surface via-cosmos-surface/20 to-transparent"
-                />
-                <span className="absolute top-3 right-3 rounded-full border border-cosmos-border bg-cosmos-bg/80 px-2.5 py-0.5 font-mono text-[10px] text-cosmos-cyan backdrop-blur-md">
-                  Conceito NASA
-                </span>
-              </div>
-              <div className="flex flex-1 items-end justify-between gap-3 p-4">
-                <div>
-                  <h2 className="font-display text-lg font-semibold text-cosmos-text transition-colors group-hover:text-cosmos-sky">
-                    {world.name}
-                  </h2>
-                  <p className="mt-0.5 font-mono text-[11px] text-cosmos-cyan">
-                    {world.metric}
-                  </p>
-                  <p className="mt-1 text-xs text-cosmos-text-muted">
-                    {world.subtitle}
-                  </p>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 font-mono text-sm text-cosmos-sky transition-transform group-hover:translate-x-1"
-                >
-                  →
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
       </Container>
 
-      <Container as="section">
+      <Container as="section" className="relative z-10">
         <Suspense fallback={<CatalogSkeleton />}>
           <ExoplanetsCatalogServer searchParamsPromise={searchParams} />
         </Suspense>

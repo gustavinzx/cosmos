@@ -4,19 +4,20 @@ import { useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-interface StarParticle {
+interface CartoonStar {
   x: number;
   y: number;
-  radius: number;
+  size: number;
   baseAlpha: number;
   twinklePhase: number;
   twinkleSpeed: number;
   vx: number;
   vy: number;
   tint: string;
+  shape: "dot" | "sparkle" | "ring";
 }
 
-interface ShootingStar {
+interface CartoonComet {
   x: number;
   y: number;
   vx: number;
@@ -34,98 +35,143 @@ function createSeededRandom(seed: number) {
   };
 }
 
-function buildStars(width: number, height: number): StarParticle[] {
-  const rand = createSeededRandom(20261208);
+function buildCartoonStars(width: number, height: number): CartoonStar[] {
+  const rand = createSeededRandom(20261216);
   const areaFactor = Math.min(
     Math.max((width * height) / (1440 * 900), 0.55),
     1.3
   );
 
-  const layers = [
-    {
-      count: Math.round(76 * areaFactor),
-      rMin: 0.4,
-      rMax: 0.7,
-      alpha: 0.16,
-      speed: 1.1,
-    },
-    {
-      count: Math.round(32 * areaFactor),
-      rMin: 0.65,
-      rMax: 0.9,
-      alpha: 0.22,
-      speed: 2.4,
-    },
-    {
-      count: Math.round(9 * areaFactor),
-      rMin: 0.8,
-      rMax: 1.05,
-      alpha: 0.28,
-      speed: 4.0,
-    },
+  const stars: CartoonStar[] = [];
+
+  // Camada 1: pontinhos pastéis de fundo
+  const dotCount = Math.round(78 * areaFactor);
+  for (let i = 0; i < dotCount; i++) {
+    const pick = rand();
+    const tint =
+      pick > 0.82
+        ? "255, 184, 48" // ouro solar
+        : pick > 0.55
+          ? "125, 211, 252" // ciano celeste
+          : pick > 0.35
+            ? "255, 122, 77" // coral
+            : "255, 253, 245"; // creme papel
+
+    stars.push({
+      x: rand() * width,
+      y: rand() * height,
+      size: 1.1 + rand() * 1.6,
+      baseAlpha: 0.24 + rand() * 0.26,
+      twinklePhase: rand() * Math.PI * 2,
+      twinkleSpeed: 0.7 + rand() * 0.9,
+      vx: -(1.2 + rand() * 1.4),
+      vy: -(0.6 + rand() * 0.8),
+      tint,
+      shape: "dot",
+    });
+  }
+
+  // Camada 2: estrelinhas desenhadas de 4 pontas (✦ estilo Kurzgesagt)
+  const sparkleCount = Math.round(22 * areaFactor);
+  for (let i = 0; i < sparkleCount; i++) {
+    const pick = rand();
+    const tint =
+      pick > 0.65
+        ? "255, 184, 48"
+        : pick > 0.35
+          ? "125, 211, 252"
+          : "255, 253, 245";
+
+    stars.push({
+      x: rand() * width,
+      y: rand() * height,
+      size: 3.6 + rand() * 3.8,
+      baseAlpha: 0.28 + rand() * 0.22,
+      twinklePhase: rand() * Math.PI * 2,
+      twinkleSpeed: 1.1 + rand() * 1.1,
+      vx: -(2.0 + rand() * 1.6),
+      vy: -(1.0 + rand() * 0.9),
+      tint,
+      shape: "sparkle",
+    });
+  }
+
+  // Camada 3: 4 mini-planetas anelados discretos nas margens laterais
+  const marginSlots = [
+    { x: width * 0.06, y: height * 0.24, tint: "255, 122, 77" },
+    { x: width * 0.93, y: height * 0.32, tint: "125, 211, 252" },
+    { x: width * 0.08, y: height * 0.78, tint: "255, 184, 48" },
+    { x: width * 0.91, y: height * 0.82, tint: "199, 196, 236" },
   ];
-
-  const stars: StarParticle[] = [];
-
-  for (const layer of layers) {
-    for (let i = 0; i < layer.count; i++) {
-      const tintPick = rand();
-      const tint =
-        tintPick > 0.94
-          ? "229, 189, 138" // toque quente muito discreto
-          : tintPick > 0.65
-            ? "178, 192, 212" // azul-grafite frio
-            : "238, 242, 246"; // branco-gelo
-
-      stars.push({
-        x: rand() * width,
-        y: rand() * height,
-        radius: layer.rMin + rand() * (layer.rMax - layer.rMin),
-        baseAlpha: layer.alpha * (0.65 + rand() * 0.5),
-        twinklePhase: rand() * Math.PI * 2,
-        twinkleSpeed: 0.35 + rand() * 0.65,
-        vx: -layer.speed * 0.75,
-        vy: -layer.speed * 0.42,
-        tint,
-      });
-    }
+  for (const slot of marginSlots) {
+    stars.push({
+      x: slot.x,
+      y: slot.y,
+      size: 8 + rand() * 5,
+      baseAlpha: 0.26,
+      twinklePhase: rand() * Math.PI * 2,
+      twinkleSpeed: 0.5,
+      vx: -0.9,
+      vy: -0.4,
+      tint: slot.tint,
+      shape: "ring",
+    });
   }
 
   return stars;
 }
 
-function spawnShootingStar(width: number, height: number): ShootingStar {
-  const startX = width * (0.35 + Math.random() * 0.6);
-  const startY = height * (0.05 + Math.random() * 0.35);
-  const angle = Math.PI * (0.72 + Math.random() * 0.14); // diagonal curta descendente
-  const speed = 420 + Math.random() * 140;
+function drawFourPointSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number
+) {
+  const inner = radius * 0.28;
+  ctx.beginPath();
+  ctx.moveTo(x, y - radius);
+  ctx.quadraticCurveTo(x + inner, y - inner, x + radius, y);
+  ctx.quadraticCurveTo(x + inner, y + inner, x, y + radius);
+  ctx.quadraticCurveTo(x - inner, y + inner, x - radius, y);
+  ctx.quadraticCurveTo(x - inner, y - inner, x, y - radius);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function spawnCartoonComet(width: number, height: number): CartoonComet {
+  const startX = width * (0.3 + Math.random() * 0.65);
+  const startY = height * (0.04 + Math.random() * 0.3);
+  const angle = Math.PI * (0.72 + Math.random() * 0.12);
+  const speed = 440 + Math.random() * 140;
 
   return {
     x: startX,
     y: startY,
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
-    length: 58 + Math.random() * 34,
+    length: 76 + Math.random() * 40,
     age: 0,
-    duration: 0.55 + Math.random() * 0.25,
+    duration: 0.65 + Math.random() * 0.25,
   };
 }
 
 /**
- * Fundo espacial discreto em 2 camadas:
- * 1) Nebulosa/poeira cósmica extremamente sutil em CSS (tons frios + leve toque âmbar).
- * 2) Um único canvas 2D leve com estrelas em 3 profundidades em deriva lenta e
- *    estrela cadente rara (a cada 30–60s).
- *
- * Na Home (`/`), o canvas 2D fica oculto e pausado para não duplicar as estrelas
- * da cena 3D do Sistema Solar nem competir com o WebGL.
+ * Fundo espacial ilustrado (estilo Kurzgesagt / HQ espacial):
+ * 1) Nebulosas em silhuetas planas + retícula sutil em CSS.
+ * 2) Canvas 2D leve com estrelinhas desenhadas de 4 pontas (✦), mini-planetas
+ *    discretos nas margens e cometas cartoon ocasionais.
  */
 export function Starfield() {
   const pathname = usePathname();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const suppressStarsForHero = pathname === "/";
+  const suppressStarsForHero =
+    pathname === "/" ||
+    pathname === "/sistema-solar" ||
+    pathname === "/explorar" ||
+    pathname === "/universo/orrery" ||
+    pathname === "/universo/vizinhanca";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -136,10 +182,9 @@ export function Starfield() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let stars = buildStars(width, height);
-    let shootingStar: ShootingStar | null = null;
-    // Próxima estrela cadente entre 30s e 60s
-    let nextMeteorIn = 30 + Math.random() * 30;
+    let stars = buildCartoonStars(width, height);
+    let comet: CartoonComet | null = null;
+    let nextCometIn = 18 + Math.random() * 20;
     let rafId = 0;
     let lastTimestamp = 0;
     let elapsed = 0;
@@ -155,7 +200,7 @@ export function Starfield() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars = buildStars(width, height);
+      stars = buildCartoonStars(width, height);
       drawFrame(0);
     }
 
@@ -168,70 +213,97 @@ export function Starfield() {
           star.x += star.vx * dt;
           star.y += star.vy * dt;
 
-          if (star.x < -2) star.x = width + 2;
-          if (star.y < -2) star.y = height + 2;
+          if (star.x < -20) star.x = width + 20;
+          if (star.y < -20) star.y = height + 20;
         }
 
         const twinkle = prefersReducedMotion
           ? 1
-          : 0.8 +
-            0.2 * Math.sin(elapsed * star.twinkleSpeed + star.twinklePhase);
+          : 0.72 +
+            0.28 * Math.sin(elapsed * star.twinkleSpeed + star.twinklePhase);
         const alpha = star.baseAlpha * twinkle;
 
-        ctx.fillStyle = `rgba(${star.tint}, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-        ctx.fill();
+        if (star.shape === "dot") {
+          ctx.fillStyle = `rgba(${star.tint}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (star.shape === "sparkle") {
+          ctx.fillStyle = `rgba(${star.tint}, ${alpha.toFixed(3)})`;
+          drawFourPointSparkle(ctx, star.x, star.y, star.size * twinkle);
+        } else {
+          // Mini-planeta cartoon anelado discreto
+          ctx.save();
+          ctx.translate(star.x, star.y);
+          ctx.rotate(-0.38);
+          ctx.strokeStyle = `rgba(255, 253, 245, ${(alpha * 0.9).toFixed(3)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(
+            0,
+            0,
+            star.size * 1.65,
+            star.size * 0.48,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.stroke();
+          ctx.fillStyle = `rgba(${star.tint}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, star.size * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
 
-      // Estrela cadente rara (apenas quando movimento não está reduzido)
       if (!prefersReducedMotion && dt > 0) {
-        nextMeteorIn -= dt;
-        if (!shootingStar && nextMeteorIn <= 0) {
-          shootingStar = spawnShootingStar(width, height);
-          nextMeteorIn = 32 + Math.random() * 28;
+        nextCometIn -= dt;
+        if (!comet && nextCometIn <= 0) {
+          comet = spawnCartoonComet(width, height);
+          nextCometIn = 22 + Math.random() * 24;
         }
 
-        if (shootingStar) {
-          shootingStar.age += dt;
-          shootingStar.x += shootingStar.vx * dt;
-          shootingStar.y += shootingStar.vy * dt;
+        if (comet) {
+          comet.age += dt;
+          comet.x += comet.vx * dt;
+          comet.y += comet.vy * dt;
 
-          const progress = shootingStar.age / shootingStar.duration;
+          const progress = comet.age / comet.duration;
           if (progress >= 1) {
-            shootingStar = null;
+            comet = null;
           } else {
             const fade = Math.sin(progress * Math.PI);
-            const speedMag = Math.hypot(shootingStar.vx, shootingStar.vy);
-            const tailX =
-              shootingStar.x -
-              (shootingStar.vx / speedMag) * shootingStar.length;
-            const tailY =
-              shootingStar.y -
-              (shootingStar.vy / speedMag) * shootingStar.length;
+            const speedMag = Math.hypot(comet.vx, comet.vy);
+            const tailX = comet.x - (comet.vx / speedMag) * comet.length;
+            const tailY = comet.y - (comet.vy / speedMag) * comet.length;
 
             const grad = ctx.createLinearGradient(
-              shootingStar.x,
-              shootingStar.y,
+              comet.x,
+              comet.y,
               tailX,
               tailY
             );
             grad.addColorStop(
               0,
-              `rgba(238, 242, 246, ${(0.72 * fade).toFixed(3)})`
+              `rgba(255, 253, 245, ${(0.88 * fade).toFixed(3)})`
             );
             grad.addColorStop(
-              0.35,
-              `rgba(229, 149, 58, ${(0.28 * fade).toFixed(3)})`
+              0.4,
+              `rgba(255, 184, 48, ${(0.55 * fade).toFixed(3)})`
             );
-            grad.addColorStop(1, "rgba(238, 242, 246, 0)");
+            grad.addColorStop(1, "rgba(125, 211, 252, 0)");
 
             ctx.strokeStyle = grad;
-            ctx.lineWidth = 1;
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
             ctx.beginPath();
-            ctx.moveTo(shootingStar.x, shootingStar.y);
+            ctx.moveTo(comet.x, comet.y);
             ctx.lineTo(tailX, tailY);
             ctx.stroke();
+
+            ctx.fillStyle = `rgba(255, 253, 245, ${(0.95 * fade).toFixed(3)})`;
+            drawFourPointSparkle(ctx, comet.x, comet.y, 4.5);
           }
         }
       }
@@ -247,7 +319,6 @@ export function Starfield() {
       }
 
       const deltaMs = timestamp - lastTimestamp;
-      // Limita a ~30fps para manter custo de CPU/GPU desprezível
       if (deltaMs < 33) return;
 
       const dt = Math.min(deltaMs / 1000, 0.1);
@@ -284,14 +355,11 @@ export function Starfield() {
 
   return (
     <div className="cosmos-space-bg" aria-hidden="true">
-      {/* Nebulosa extremamente discreta em tons frios + leve toque quente */}
       <div className="cosmos-nebula-veil" />
-
-      {/* Canvas 2D leve (oculto e pausado na Home onde a cena 3D já possui estrelas) */}
       {!suppressStarsForHero && (
         <canvas
           ref={canvasRef}
-          className="fixed inset-0 h-full w-full pointer-events-none"
+          className="pointer-events-none fixed inset-0 h-full w-full"
         />
       )}
     </div>

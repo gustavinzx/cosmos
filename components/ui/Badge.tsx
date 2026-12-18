@@ -1,25 +1,22 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export type BadgeVariant = "neutral" | "accent" | "success" | "danger";
+export type BadgeVariant =
+  "neutral" | "accent" | "cold" | "success" | "danger" | "warning";
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
 }
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  neutral: "border-cosmos-border bg-cosmos-surface text-cosmos-text-muted",
-  accent: "border-cosmos-accent/45 bg-cosmos-accent/[0.08] text-cosmos-accent",
-  success:
-    "border-cosmos-success/40 bg-cosmos-success/[0.08] text-cosmos-success",
-  danger: "border-cosmos-danger/45 bg-cosmos-danger/[0.08] text-cosmos-danger",
+  neutral: "bg-cosmos-elevated text-cosmos-text",
+  accent: "bg-cosmos-ignition text-cosmos-ink",
+  cold: "bg-cosmos-cold text-cosmos-ink",
+  success: "bg-cosmos-success text-cosmos-ink",
+  danger: "bg-cosmos-danger text-cosmos-ink",
+  warning: "bg-cosmos-gold text-cosmos-ink",
 };
 
-/**
- * Etiqueta técnica retangular (sem pílula e sem bolinha colorida).
- * Reservada para classificações científicas e estados de telemetria reais
- * (ex.: "PHA", "ZONA HABITÁVEL", "CLASSE X").
- */
 export function Badge({
   variant = "neutral",
   className,
@@ -29,7 +26,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-tag border px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.04em] uppercase",
+        "cosmos-toon-chip inline-flex items-center px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-tight",
         VARIANT_CLASSES[variant],
         className
       )}

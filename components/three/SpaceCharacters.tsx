@@ -5,7 +5,6 @@ import { useFrame } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
-const ASTRONAUT_GLB = "/models/nasa-astronaut.glb";
 const SATURN_V_GLB = "/models/nasa-saturn-v.glb";
 const ISS_GLB = "/models/nasa-iss.glb";
 
@@ -328,6 +327,10 @@ export function StylizedAstronaut3D({
   reducedMotion?: boolean;
 }) {
   const rootRef = useRef<THREE.Group>(null);
+  const leftArmRef = useRef<THREE.Group>(null);
+  const rightArmRef = useRef<THREE.Group>(null);
+  const leftLegRef = useRef<THREE.Group>(null);
+  const rightLegRef = useRef<THREE.Group>(null);
   const leftJetRef = useRef<THREE.Mesh>(null);
   const rightJetRef = useRef<THREE.Mesh>(null);
 
@@ -335,48 +338,231 @@ export function StylizedAstronaut3D({
     if (reducedMotion) return;
     const t = state.clock.getElapsedTime();
     if (rootRef.current) {
-      rootRef.current.position.y = Math.sin(t * 1.25) * 0.07;
-      // Postura dinâmica de propulsão em microgravidade (inclinada à frente, não rígida)
-      rootRef.current.rotation.x = 0.34 + Math.cos(t * 0.8) * 0.05;
-      rootRef.current.rotation.z = Math.sin(t * 0.9) * 0.08;
+      rootRef.current.position.y = Math.sin(t * 1.1) * 0.05;
+      rootRef.current.rotation.x = 0.16 + Math.cos(t * 0.7) * 0.04;
+      rootRef.current.rotation.z = Math.sin(t * 0.8) * 0.05;
     }
-    const pulse = 0.82 + Math.sin(t * 24) * 0.18;
-    if (leftJetRef.current) {
-      leftJetRef.current.scale.set(1, pulse, 1);
+    // Micro-movimento orgânico dos membros abertos em gravidade zero (igual à Tela 5!)
+    if (leftArmRef.current) {
+      leftArmRef.current.rotation.z = -0.52 + Math.sin(t * 1.15) * 0.06;
+      leftArmRef.current.rotation.x = -0.28 + Math.cos(t * 0.9) * 0.05;
     }
-    if (rightJetRef.current) {
-      rightJetRef.current.scale.set(1, pulse, 1);
+    if (rightArmRef.current) {
+      rightArmRef.current.rotation.z = 0.58 + Math.cos(t * 1.05) * 0.06;
+      rightArmRef.current.rotation.x = -0.36 + Math.sin(t * 0.95) * 0.05;
     }
+    if (leftLegRef.current) {
+      leftLegRef.current.rotation.x = 0.28 + Math.sin(t * 0.85) * 0.05;
+    }
+    if (rightLegRef.current) {
+      rightLegRef.current.rotation.x = -0.14 + Math.cos(t * 0.85) * 0.05;
+    }
+    const pulse = 0.82 + Math.sin(t * 22) * 0.18;
+    if (leftJetRef.current) leftJetRef.current.scale.set(1, pulse, 1);
+    if (rightJetRef.current) rightJetRef.current.scale.set(1, pulse, 1);
   });
 
-  const fallbackMesh = (
-    <mesh>
-      <capsuleGeometry args={[0.22, 0.45, 10, 18]} />
-      <meshStandardMaterial color="#EEF4FF" roughness={0.3} />
-    </mesh>
-  );
-
   return (
-    <group ref={rootRef} scale={scale} rotation={[0.34, 0, 0]}>
-      <GlbErrorBoundary fallback={fallbackMesh}>
-        <Suspense fallback={null}>
-          <NormalizedGlb
-            url={ASTRONAUT_GLB}
-            targetHeight={1.45}
-            enhanceSpecular
+    <group ref={rootRef} scale={scale} rotation={[0.16, 0, 0]}>
+      {/* Mochila de suporte vital PLSS */}
+      <mesh position={[0, 0.14, -0.22]}>
+        <boxGeometry args={[0.46, 0.62, 0.24]} />
+        <meshStandardMaterial
+          color="#E6EEF8"
+          roughness={0.38}
+          metalness={0.12}
+        />
+      </mesh>
+      <mesh position={[0, 0.47, -0.22]}>
+        <boxGeometry args={[0.5, 0.1, 0.26]} />
+        <meshStandardMaterial
+          color="#CFDCEB"
+          roughness={0.35}
+          metalness={0.18}
+        />
+      </mesh>
+
+      {/* Tronco pressurizado EMU */}
+      <mesh position={[0, 0.1, 0]}>
+        <capsuleGeometry args={[0.23, 0.34, 16, 28]} />
+        <meshStandardMaterial
+          color="#F4F8FF"
+          roughness={0.42}
+          metalness={0.08}
+        />
+      </mesh>
+
+      {/* Módulo peitoral DCM com indicadores luminosos */}
+      <mesh position={[0, 0.16, 0.21]}>
+        <boxGeometry args={[0.24, 0.22, 0.1]} />
+        <meshStandardMaterial
+          color="#DCE6F4"
+          roughness={0.34}
+          metalness={0.16}
+        />
+      </mesh>
+      <mesh position={[-0.06, 0.2, 0.265]}>
+        <sphereGeometry args={[0.018, 12, 12]} />
+        <meshBasicMaterial color="#4DA6FF" />
+      </mesh>
+      <mesh position={[0.0, 0.2, 0.265]}>
+        <sphereGeometry args={[0.018, 12, 12]} />
+        <meshBasicMaterial color="#4ADE80" />
+      </mesh>
+      <mesh position={[0.06, 0.2, 0.265]}>
+        <sphereGeometry args={[0.018, 12, 12]} />
+        <meshBasicMaterial color="#F5B84B" />
+      </mesh>
+
+      {/* Anel cervical metálico + Capacete EVA com viseira espelhada escura/dourada */}
+      <mesh position={[0, 0.42, 0.02]}>
+        <cylinderGeometry args={[0.17, 0.19, 0.05, 28]} />
+        <meshStandardMaterial
+          color="#9FB4D0"
+          roughness={0.25}
+          metalness={0.72}
+        />
+      </mesh>
+      <group position={[0, 0.62, 0.03]}>
+        <mesh>
+          <sphereGeometry args={[0.235, 36, 36]} />
+          <meshStandardMaterial
+            color="#F5F9FF"
+            roughness={0.28}
+            metalness={0.1}
           />
-        </Suspense>
-      </GlbErrorBoundary>
+        </mesh>
+        {/* Viseira solar reflexiva curva */}
+        <mesh position={[0, -0.01, 0.055]} scale={[0.92, 0.84, 0.92]}>
+          <sphereGeometry
+            args={[0.225, 36, 36, 0, Math.PI * 2, 0.22, Math.PI * 0.56]}
+          />
+          <meshStandardMaterial
+            color="#101E36"
+            emissive="#12264A"
+            emissiveIntensity={0.25}
+            roughness={0.08}
+            metalness={0.92}
+          />
+        </mesh>
+        {/* Lanternas laterais EVA */}
+        <mesh position={[-0.23, 0.04, 0.04]}>
+          <boxGeometry args={[0.05, 0.08, 0.1]} />
+          <meshStandardMaterial color="#E2ECF7" roughness={0.35} />
+        </mesh>
+        <mesh position={[0.23, 0.04, 0.04]}>
+          <boxGeometry args={[0.05, 0.08, 0.1]} />
+          <meshStandardMaterial color="#E2ECF7" roughness={0.35} />
+        </mesh>
+      </group>
+
+      {/* Braço esquerdo articulado aberto em pose relaxada de gravidade zero */}
+      <group
+        ref={leftArmRef}
+        position={[-0.27, 0.3, 0.02]}
+        rotation={[-0.28, 0.12, -0.52]}
+      >
+        <mesh position={[-0.04, -0.13, 0]}>
+          <capsuleGeometry args={[0.082, 0.18, 12, 20]} />
+          <meshStandardMaterial color="#F2F7FF" roughness={0.44} />
+        </mesh>
+        {/* Faixa de missão azul no braço */}
+        <mesh position={[-0.04, -0.11, 0]}>
+          <cylinderGeometry args={[0.085, 0.085, 0.035, 20]} />
+          <meshStandardMaterial color="#2575F0" roughness={0.4} />
+        </mesh>
+        {/* Antebraço dobrado à frente */}
+        <group position={[-0.05, -0.27, 0.02]} rotation={[-0.68, 0, -0.18]}>
+          <mesh position={[0, -0.12, 0]}>
+            <capsuleGeometry args={[0.074, 0.17, 12, 20]} />
+            <meshStandardMaterial color="#EDF4FC" roughness={0.42} />
+          </mesh>
+          <mesh position={[0, -0.26, 0.02]}>
+            <sphereGeometry args={[0.078, 16, 16]} />
+            <meshStandardMaterial color="#D5E1F0" roughness={0.38} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Braço direito articulado aberto (levemente elevado como na Tela 5 da referência!) */}
+      <group
+        ref={rightArmRef}
+        position={[0.27, 0.3, 0.02]}
+        rotation={[-0.36, -0.15, 0.58]}
+      >
+        <mesh position={[0.04, -0.13, 0]}>
+          <capsuleGeometry args={[0.082, 0.18, 12, 20]} />
+          <meshStandardMaterial color="#F2F7FF" roughness={0.44} />
+        </mesh>
+        <mesh position={[0.04, -0.11, 0]}>
+          <cylinderGeometry args={[0.085, 0.085, 0.035, 20]} />
+          <meshStandardMaterial color="#2575F0" roughness={0.4} />
+        </mesh>
+        <group position={[0.05, -0.27, 0.02]} rotation={[-0.82, 0, 0.22]}>
+          <mesh position={[0, -0.12, 0]}>
+            <capsuleGeometry args={[0.074, 0.17, 12, 20]} />
+            <meshStandardMaterial color="#EDF4FC" roughness={0.42} />
+          </mesh>
+          <mesh position={[0, -0.26, 0.02]}>
+            <sphereGeometry args={[0.078, 16, 16]} />
+            <meshStandardMaterial color="#D5E1F0" roughness={0.38} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Perna esquerda flexionada em flutuação */}
+      <group
+        ref={leftLegRef}
+        position={[-0.12, -0.18, 0]}
+        rotation={[0.28, 0.05, 0.08]}
+      >
+        <mesh position={[0, -0.16, 0]}>
+          <capsuleGeometry args={[0.098, 0.22, 12, 20]} />
+          <meshStandardMaterial color="#F2F7FF" roughness={0.45} />
+        </mesh>
+        <group position={[0, -0.34, 0]} rotation={[0.42, 0, 0]}>
+          <mesh position={[0, -0.15, 0]}>
+            <capsuleGeometry args={[0.088, 0.2, 12, 20]} />
+            <meshStandardMaterial color="#EBF3FC" roughness={0.44} />
+          </mesh>
+          <mesh position={[0, -0.31, 0.05]}>
+            <boxGeometry args={[0.14, 0.09, 0.22]} />
+            <meshStandardMaterial color="#CFDCEB" roughness={0.38} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Perna direita em ângulo complementar de microgravidade */}
+      <group
+        ref={rightLegRef}
+        position={[0.12, -0.18, 0]}
+        rotation={[-0.14, -0.05, -0.08]}
+      >
+        <mesh position={[0, -0.16, 0]}>
+          <capsuleGeometry args={[0.098, 0.22, 12, 20]} />
+          <meshStandardMaterial color="#F2F7FF" roughness={0.45} />
+        </mesh>
+        <group position={[0, -0.34, 0]} rotation={[0.52, 0, 0]}>
+          <mesh position={[0, -0.15, 0]}>
+            <capsuleGeometry args={[0.088, 0.2, 12, 20]} />
+            <meshStandardMaterial color="#EBF3FC" roughness={0.44} />
+          </mesh>
+          <mesh position={[0, -0.31, 0.05]}>
+            <boxGeometry args={[0.14, 0.09, 0.22]} />
+            <meshStandardMaterial color="#CFDCEB" roughness={0.38} />
+          </mesh>
+        </group>
+      </group>
 
       {/* Micro-jatos RCS sutis atrás da mochila PLSS */}
       {jetpackActive && (
         <>
           <mesh
             ref={leftJetRef}
-            position={[-0.14, -0.06, -0.26]}
+            position={[-0.14, -0.06, -0.36]}
             rotation={[Math.PI, 0, 0]}
           >
-            <coneGeometry args={[0.036, 0.21, 14]} />
+            <coneGeometry args={[0.034, 0.2, 14]} />
             <meshBasicMaterial
               color="#5CE1E6"
               transparent
@@ -387,10 +573,10 @@ export function StylizedAstronaut3D({
           </mesh>
           <mesh
             ref={rightJetRef}
-            position={[0.14, -0.06, -0.26]}
+            position={[0.14, -0.06, -0.36]}
             rotation={[Math.PI, 0, 0]}
           >
-            <coneGeometry args={[0.036, 0.21, 14]} />
+            <coneGeometry args={[0.034, 0.2, 14]} />
             <meshBasicMaterial
               color="#5CE1E6"
               transparent

@@ -11,6 +11,7 @@ import {
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 
 interface ModelErrorBoundaryProps {
   fallback: React.ReactNode;
@@ -67,21 +68,6 @@ function NormalizedGltfModel({ url }: { url: string }) {
     };
   }, [scene]);
 
-  useEffect(() => {
-    return () => {
-      normalized.object.traverse((node) => {
-        if (node instanceof THREE.Mesh) {
-          node.geometry?.dispose();
-          if (Array.isArray(node.material)) {
-            node.material.forEach((m) => m.dispose());
-          } else {
-            node.material?.dispose();
-          }
-        }
-      });
-    };
-  }, [normalized]);
-
   return (
     <group position={normalized.offset} scale={normalized.scale}>
       <primitive object={normalized.object} />
@@ -93,7 +79,7 @@ function LoadingWireframe() {
   return (
     <mesh rotation={[0.4, 0.6, 0]}>
       <octahedronGeometry args={[0.9, 1]} />
-      <meshBasicMaterial color="#E5953A" wireframe />
+      <meshBasicMaterial color={COSMOS_COLORS.ignition} wireframe />
     </mesh>
   );
 }
@@ -136,7 +122,7 @@ export function MissionModelViewer({
   }, []);
 
   const fallbackNode = (
-    <div className="flex h-full w-full flex-col items-center justify-center bg-[#07090D] p-4 text-center">
+    <div className="flex h-full w-full flex-col items-center justify-center bg-cosmos-bg p-4 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={previewImageUrl}
@@ -152,7 +138,7 @@ export function MissionModelViewer({
 
   if (webglFailed) {
     return (
-      <div className="h-[360px] w-full border border-cosmos-border bg-[#07090D] sm:h-[420px]">
+      <div className="cosmos-toon-panel h-[360px] w-full sm:h-[420px]">
         {fallbackNode}
       </div>
     );
@@ -161,7 +147,7 @@ export function MissionModelViewer({
   return (
     <div
       ref={containerRef}
-      className="relative h-[360px] w-full overflow-hidden border border-cosmos-border bg-[#07090D] sm:h-[420px]"
+      className="cosmos-toon-panel relative h-[360px] w-full overflow-hidden sm:h-[420px]"
     >
       <ModelErrorBoundary fallback={fallbackNode}>
         <Canvas
@@ -181,20 +167,21 @@ export function MissionModelViewer({
             });
           }}
         >
-          <color attach="background" args={["#0A0D13"]} />
-          {/* Iluminação neutra de estúdio técnico para leitura fiel das superfícies */}
-          <ambientLight intensity={0.75} color="#EEF2F6" />
+          <color attach="background" args={[COSMOS_COLORS.night]} />
+          <ambientLight intensity={0.75} color={COSMOS_COLORS.text} />
           <directionalLight
             position={[5, 6, 4]}
             intensity={1.7}
-            color="#FFFFFF"
+            color={COSMOS_COLORS.text}
           />
           <directionalLight
             position={[-5, -2, -4]}
             intensity={0.7}
-            color="#C7D6EA"
+            color={COSMOS_COLORS.coldData}
           />
-          <hemisphereLight args={["#DDE6F2", "#1B2230", 0.5]} />
+          <hemisphereLight
+            args={[COSMOS_COLORS.text, COSMOS_COLORS.surface, 0.5]}
+          />
 
           <Suspense fallback={<LoadingWireframe />}>
             <NormalizedGltfModel url={modelUrl} />
@@ -211,7 +198,7 @@ export function MissionModelViewer({
         </Canvas>
       </ModelErrorBoundary>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 border border-cosmos-border bg-[#07090D]/85 px-2.5 py-1 font-mono text-[10px] text-cosmos-text-muted">
+      <div className="cosmos-toon-chip pointer-events-none absolute bottom-3 left-3 bg-cosmos-cream px-2.5 py-1 font-mono text-[10px] font-bold text-cosmos-ink">
         Arraste para girar · Roda do mouse para aproximar
       </div>
     </div>

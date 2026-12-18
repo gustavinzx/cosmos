@@ -3,6 +3,7 @@ import {
   formatNumberPtBr,
   formatShortDayMonth,
 } from "@/lib/dashboard/format";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import type { AsteroidsByDate } from "@/types/nasa";
 
 const LUNAR_DISTANCE_KM = 384_400;
@@ -64,7 +65,7 @@ export function AsteroidsDistanceChart({
           MENOR DISTÂNCIA DE PASSAGEM POR DIA (DISTÂNCIAS LUNARES · LD)
         </p>
         <p className="font-mono text-[11px] text-cosmos-accent">
-          Âmbar: dia mais próximo ({formatNumberPtBr(minLunar, 1)} LD)
+          Ignição: dia mais próximo ({formatNumberPtBr(minLunar, 1)} LD)
         </p>
       </div>
 
@@ -85,7 +86,7 @@ export function AsteroidsDistanceChart({
                   y1={y}
                   x2={svgWidth - padRight}
                   y2={y}
-                  stroke="#232A36"
+                  stroke={COSMOS_COLORS.line}
                   strokeWidth="1"
                   strokeDasharray={tick === 0 ? undefined : "3 3"}
                 />
@@ -93,7 +94,7 @@ export function AsteroidsDistanceChart({
                   x={padLeft - 10}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#7F8B9E"
+                  fill={COSMOS_COLORS.textMuted}
                   fontSize="10"
                   fontFamily="var(--font-mono), monospace"
                 >
@@ -125,13 +126,22 @@ export function AsteroidsDistanceChart({
                       width={barWidth}
                       height={barHeight}
                       rx="2"
-                      fill={isClosest ? "#E5953A" : "#384254"}
+                      fill={
+                        isClosest
+                          ? COSMOS_COLORS.ignition
+                          : COSMOS_COLORS.coldData
+                      }
+                      fillOpacity={isClosest ? 1 : 0.45}
                     />
                     <text
                       x={centerX}
                       y={barY - 6}
                       textAnchor="middle"
-                      fill={isClosest ? "#E5953A" : "#9CA7B8"}
+                      fill={
+                        isClosest
+                          ? COSMOS_COLORS.ignition
+                          : COSMOS_COLORS.coldData
+                      }
                       fontSize="10"
                       fontFamily="var(--font-mono), monospace"
                     >
@@ -144,7 +154,9 @@ export function AsteroidsDistanceChart({
                   x={centerX}
                   y={padTop + plotH + 18}
                   textAnchor="middle"
-                  fill={isClosest ? "#EEF2F6" : "#9CA7B8"}
+                  fill={
+                    isClosest ? COSMOS_COLORS.text : COSMOS_COLORS.textMuted
+                  }
                   fontSize="10.5"
                   fontFamily="var(--font-mono), monospace"
                 >
@@ -154,7 +166,7 @@ export function AsteroidsDistanceChart({
                   x={centerX}
                   y={padTop + plotH + 33}
                   textAnchor="middle"
-                  fill="#7F8B9E"
+                  fill={COSMOS_COLORS.textMuted}
                   fontSize="9.5"
                   fontFamily="var(--font-mono), monospace"
                 >

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { formatNumberPtBr } from "@/lib/dashboard/format";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
 import {
   getHostStarClassLabel,
   getHostStarDiskHex,
@@ -164,7 +165,7 @@ export function ExoplanetSystemPanel({
             y1="78"
             x2="582"
             y2="78"
-            stroke="#232A36"
+            stroke={COSMOS_COLORS.line}
             strokeWidth="1"
             strokeDasharray="3 3"
           />
@@ -180,8 +181,8 @@ export function ExoplanetSystemPanel({
                 cy="78"
                 r={Math.max(12, x - 44)}
                 fill="none"
-                stroke={isCurrent ? "#E5953A" : "#263040"}
-                strokeOpacity={isCurrent ? "0.55" : "0.6"}
+                stroke={isCurrent ? COSMOS_COLORS.ignition : COSMOS_COLORS.line}
+                strokeOpacity={isCurrent ? "0.65" : "0.8"}
                 strokeWidth={isCurrent ? "1.2" : "1"}
               />
             );
@@ -201,7 +202,7 @@ export function ExoplanetSystemPanel({
               cy="78"
               r={starVisualR}
               fill={starDiskColor}
-              stroke="#EEF2F6"
+              stroke={COSMOS_COLORS.text}
               strokeOpacity="0.25"
               strokeWidth="1"
             />
@@ -209,7 +210,7 @@ export function ExoplanetSystemPanel({
               x="44"
               y="138"
               textAnchor="middle"
-              fill="#9CA7B8"
+              fill={COSMOS_COLORS.textMuted}
               fontSize="9.5"
               fontFamily="var(--font-mono), monospace"
             >
@@ -245,7 +246,7 @@ export function ExoplanetSystemPanel({
                       cy="78"
                       r={dotR + 5}
                       fill="none"
-                      stroke="#E5953A"
+                      stroke={COSMOS_COLORS.ignition}
                       strokeWidth="1.2"
                     />
                   )}
@@ -253,15 +254,21 @@ export function ExoplanetSystemPanel({
                     cx={x}
                     cy="78"
                     r={dotR}
-                    fill={isCurrent ? "#E5953A" : "#8FA5BD"}
-                    stroke="#07090D"
+                    fill={
+                      isCurrent
+                        ? COSMOS_COLORS.ignition
+                        : COSMOS_COLORS.coldData
+                    }
+                    stroke={COSMOS_COLORS.night}
                     strokeWidth="1.2"
                   />
                   <text
                     x={x}
                     y={labelY}
                     textAnchor="middle"
-                    fill={isCurrent ? "#EEF2F6" : "#9CA7B8"}
+                    fill={
+                      isCurrent ? COSMOS_COLORS.text : COSMOS_COLORS.textMuted
+                    }
                     fontSize="10.5"
                     fontWeight={isCurrent ? "600" : "400"}
                     fontFamily="var(--font-mono), monospace"
@@ -273,7 +280,7 @@ export function ExoplanetSystemPanel({
                       x={x}
                       y={auY}
                       textAnchor="middle"
-                      fill="#7F8B9E"
+                      fill={COSMOS_COLORS.textMuted}
                       fontSize="8.5"
                       fontFamily="var(--font-mono), monospace"
                     >

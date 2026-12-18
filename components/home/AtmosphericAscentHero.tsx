@@ -1,13 +1,14 @@
 "use client";
 
+import { ArrowRight, Mouse, Pause, Play } from "lucide-react";
+import { motion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MagneticAction } from "@/components/signature/MicroInteractions";
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import { ButtonLink, Container, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { EARTH_ATMOSPHERE_LAYERS } from "@/lib/solar/atmosphere-layers";
+import { COSMOS_EASE } from "@/lib/motion";
 import { PLANETS, type PlanetId } from "@/lib/solar/planets";
 
 const AtmosphericAscentScene = dynamic(
@@ -18,111 +19,67 @@ const AtmosphericAscentScene = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-end pr-24">
-        <Skeleton variant="circle" className="h-72 w-72 opacity-20" />
+      <div className="flex h-full w-full items-center justify-end pr-20">
+        <Skeleton variant="circle" className="h-80 w-80 opacity-25" />
       </div>
     ),
   }
 );
 
-const HERO_PLANET_COPY: Record<
-  PlanetId,
-  { eyebrow: string; description: string }
-> = {
-  mercurio: {
-    eyebrow: "O MENOR PLANETA",
-    description:
-      "Mercúrio é o planeta mais próximo do Sol e o menor do Sistema Solar. Sem uma atmosfera densa para reter calor, sua superfície crivada de crateras alterna entre extremos térmicos de -180 °C à noite e +430 °C ao meio-dia.",
-  },
-  venus: {
-    eyebrow: "O MUNDO MAIS QUENTE",
-    description:
-      "Segundo planeta a partir do Sol, Vênus gira em sentido retrógrado sob uma atmosfera espessa de dióxido de carbono. Seu efeito estufa extremo mantém a superfície acima de 460 °C — mais quente que Mercúrio.",
-  },
-  terra: {
-    eyebrow: "O PLANETA AZUL",
-    description:
-      "A Terra é o terceiro planeta a partir do Sol. A inclinação de seu eixo de rotação produz as estações do ano, enquanto a interação gravitacional com a Lua gera as marés, estabiliza sua orientação e protege oceanos líquidos estáveis.",
-  },
-  marte: {
-    eyebrow: "O PLANETA VERMELHO",
-    description:
-      "Marte é um mundo desértico e frio marcado por óxido de ferro em sua poeira superficial. Abriga o maior vulcão do Sistema Solar, Olympus Mons, e evidências geológicas claras de antigos rios e lagos.",
-  },
-  jupiter: {
-    eyebrow: "O GIGANTE GASOSO",
-    description:
-      "Quinto e maior planeta do Sistema Solar, Júpiter reúne mais do dobro da massa de todos os outros planetas somados. Suas faixas de nuvens dinâmicas e a Grande Mancha Vermelha giram em menos de dez horas.",
-  },
-  saturno: {
-    eyebrow: "O SENHOR DOS ANÉIS",
-    description:
-      "Sexto planeta a partir do Sol, Saturno destaca-se por seu vasto sistema de anéis compostos por bilhões de fragmentos de gelo e rocha, além de luas notáveis como Titã e Encélado.",
-  },
-  urano: {
-    eyebrow: "O GIGANTE INCLINADO",
-    description:
-      "Urano é um gigante de gelo que gira praticamente deitado sobre o plano de sua órbita, com inclinação axial de 97,8°. O metano em sua atmosfera superior absorve luz vermelha e lhe confere o tom azul-ciano.",
-  },
-  netuno: {
-    eyebrow: "O MUNDO DOS VENTOS",
-    description:
-      "Oitavo e mais distante planeta do Sistema Solar, Netuno é um gigante de gelo escuro e varrido pelos ventos mais velozes já registrados entre os planetas, superando 2 000 km/h.",
-  },
-};
-
-const DISCOVER_CARDS = [
+const DISCOVER_SECTIONS = [
   {
     href: "/explorar",
     title: "Explorar 3D",
-    description:
-      "Navegue pelo Sistema Solar, camadas planetárias, constelações e astronauta oficial da NASA.",
-    tag: "4 modos 3D",
+    description: "Navegue pelo Sistema Solar em modelos tridimensionais.",
     image:
       "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/3d/resources/model/parker-solar-probe/Parker%20Solar%20Probe.png?w=1024&h=576&fit=clip",
-    alt: "Modelo 3D oficial da sonda Parker Solar Probe (NASA)",
+    alt: "Sonda espacial Parker Solar Probe em modelo 3D oficial da NASA",
+    credit: "NASA 3D",
   },
   {
     href: "/hoje",
     title: "Hoje no Espaço",
-    description:
-      "Imagem astronômica do dia, asteroides próximos e monitoramento de atividade solar em tempo real.",
-    tag: "NASA & NOAA",
+    description: "As imagens mais impressionantes da NASA em tempo real.",
     image:
       "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002039/GSFC_20171208_Archive_e002039~medium.jpg",
     alt: "Região de formação estelar capturada pelo Telescópio Espacial Hubble (NASA/ESA)",
+    credit: "NASA / Hubble",
   },
   {
     href: "/universo",
     title: "Universo",
-    description:
-      "Enciclopédia espacial por escalas, Orrery em data real, vizinhança estelar e missões 3D.",
-    tag: "46 objetos",
-    image: "https://images-assets.nasa.gov/image/PIA19341/PIA19341~medium.jpg",
-    alt: "Campo estelar profundo observado pela NASA",
+    description: "Uma jornada pelas escalas do cosmos.",
+    image: "https://images-assets.nasa.gov/image/PIA15416/PIA15416~medium.jpg",
+    alt: "Galáxia espiral de Andrômeda (M31) observada pela NASA/JPL",
+    credit: "NASA / JPL",
   },
   {
     href: "/exoplanetas",
     title: "Exoplanetas",
-    description:
-      "Mundos confirmados fora do Sistema Solar com filtros científicos e visualização 3D procedural.",
-    tag: "Exoplanet Archive",
-    image: "https://images-assets.nasa.gov/image/PIA21422/PIA21422~medium.jpg",
-    alt: "Conceito artístico oficial do sistema TRAPPIST-1 (NASA/JPL-Caltech)",
+    description: "Conheça mundos além do nosso sistema.",
+    image: "https://images-assets.nasa.gov/image/PIA19825/PIA19825~medium.jpg",
+    alt: "Conceito artístico oficial de exoplaneta confirmado pela NASA",
+    credit: "NASA / Ames",
   },
 ] as const;
 
 export function AtmosphericAscentHero() {
-  const { liteMode, toggleLiteMode, reducedMotion } = useObservatory();
+  const { liteMode, reducedMotion } = useObservatory();
 
   const heroRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const pointerRef = useRef({ x: 0.5, y: 0.5 });
 
   const [selectedPlanetId, setSelectedPlanetId] = useState<PlanetId>("terra");
-  const [selectedLayerIdx, setSelectedLayerIdx] = useState(0);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [videoPausedByUser, setVideoPausedByUser] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [loopFading, setLoopFading] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
   const [inView, setInView] = useState(true);
+
+  const activePlanet =
+    PLANETS.find((p) => p.id === selectedPlanetId) ?? PLANETS[2];
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -150,24 +107,72 @@ export function AtmosphericAscentHero() {
     return () => obs.disconnect();
   }, []);
 
-  const activePlanet =
-    PLANETS.find((p) => p.id === selectedPlanetId) ?? PLANETS[2];
-  const heroCopy = HERO_PLANET_COPY[selectedPlanetId];
-  const activeLayer =
-    EARTH_ATMOSPHERE_LAYERS[selectedLayerIdx] ?? EARTH_ATMOSPHERE_LAYERS[0];
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    if (
+      reducedMotion ||
+      !tabVisible ||
+      !inView ||
+      videoPausedByUser ||
+      videoFailed
+    ) {
+      video.pause();
+    } else {
+      video.play().catch(() => {});
+    }
+  }, [reducedMotion, tabVisible, inView, videoPausedByUser, videoFailed]);
 
   return (
-    <div className="flex flex-col">
-      {/* ==================================================================
-          1. HERO EDITORIAL CINEMATOGRÁFICA (SERIFA MONUMENTAL + PLANETA INTEIRO)
-         ================================================================== */}
+    <div className="relative flex flex-col">
+      {/* 1. Hero Cinematográfico com Vídeo Cósmico em Alta Resolução + Planeta 3D */}
       <section
         ref={heroRef}
-        aria-label="Abertura do observatório Cosmos"
-        className="relative -mt-20 flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden pt-20 sm:-mt-24 sm:pt-24"
+        aria-label="Abertura Explore o Universo"
+        className="relative -mt-[68px] flex min-h-[700px] w-full flex-col justify-between overflow-hidden pt-[112px] pb-8 lg:min-h-[min(860px,94svh)]"
       >
-        {/* Palco 3D em tela cheia com planeta inteiro flutuante à direita */}
-        <div className="absolute inset-0 z-0">
+        {/* Camada 0: Vídeo em alta resolução ao fundo */}
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-cosmos-bg">
+          <video
+            ref={videoRef}
+            src="/videos/hero-cosmos-bg.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            aria-hidden="true"
+            tabIndex={-1}
+            onError={() => setVideoFailed(true)}
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (v.duration > 0) {
+                const nearSeam =
+                  v.duration - v.currentTime < 0.65 || v.currentTime < 0.25;
+                setLoopFading((prev) => (prev === nearSeam ? prev : nearSeam));
+              }
+            }}
+            className={cn(
+              "h-full w-full scale-[1.01] object-cover object-center contrast-[1.06] saturate-[1.08] transition-opacity duration-700",
+              videoFailed ? "hidden" : loopFading ? "opacity-55" : "opacity-95"
+            )}
+          />
+        </div>
+
+        {/* Camada 1: Véus cinematográficos calibrados para leitura AA e fusão com a seção seguinte */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-cosmos-bg/82 via-cosmos-bg/34 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-cosmos-bg/65 via-transparent to-cosmos-bg"
+        />
+
+        {/* Camada 2: Palco WebGL transparente flutuando sobre o vídeo */}
+        <div className="absolute inset-0 z-[2]">
           {!webglFailed ? (
             <AtmosphericAscentScene
               planetId={selectedPlanetId}
@@ -175,167 +180,210 @@ export function AtmosphericAscentHero() {
               reducedMotion={reducedMotion}
               liteMode={liteMode}
               paused={!tabVisible || !inView}
+              showStars={videoFailed || reducedMotion}
               onWebglError={() => setWebglFailed(true)}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-end pr-20 opacity-70">
-              <div className="h-[24rem] w-[24rem] rounded-full bg-gradient-to-br from-[#38D9F5]/60 via-[#162E56] to-[#040914] shadow-[-16px_-16px_60px_rgba(56,217,245,0.28)]" />
+            <div className="flex h-full w-full items-center justify-end pr-20 opacity-80">
+              <div className="h-80 w-80 rounded-full border border-cosmos-accent/40 bg-cosmos-surface shadow-[0_0_80px_rgba(37,132,255,0.3)]" />
             </div>
           )}
-
-          {/* Contraste limpo para mobile sem ofuscar o planeta no desktop */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,16,32,0.82)_0%,rgba(7,16,32,0.58)_45%,rgba(4,9,20,0.92)_100%)] lg:bg-[linear-gradient(90deg,rgba(7,16,32,0.84)_0%,rgba(7,16,32,0.45)_38%,transparent_64%)]"
-          />
         </div>
 
-        {/* Coluna editorial principal à esquerda */}
-        <Container className="pointer-events-none relative z-10 flex flex-1 items-center py-12 lg:py-0">
-          <div className="pointer-events-auto max-w-lg">
-            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.26em] text-cosmos-text/85 sm:text-xs">
-              {heroCopy.eyebrow}
-            </p>
+        {/* Coluna Editorial Principal */}
+        <Container className="pointer-events-none relative z-10 flex flex-1 flex-col justify-center">
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 0.55, ease: COSMOS_EASE }
+            }
+            className="pointer-events-auto max-w-xl space-y-6"
+          >
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-cosmos-border/75 bg-cosmos-surface/45 px-3.5 py-1.5 backdrop-blur-md">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-cosmos-cold"
+                aria-hidden="true"
+              />
+              <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-cosmos-text/90">
+                Observatório Espacial · NASA &amp; JPL
+              </span>
+            </div>
 
-            <h1 className="mt-3 font-display text-[3.5rem] leading-[1.02] font-normal uppercase tracking-[0.07em] text-white sm:text-[4.75rem] lg:text-[5.6rem]">
-              {activePlanet.name}
+            <h1 className="font-display text-5xl leading-[1.0] font-extrabold tracking-[-0.035em] text-cosmos-text sm:text-6xl lg:text-[4.75rem]">
+              Explore o
+              <span className="cosmos-text-gradient block pb-1">Universo</span>
             </h1>
 
-            {/* Linha horizontal ciano característica da referência */}
-            <div
-              aria-hidden="true"
-              className="mt-7 h-[2px] w-12 bg-cosmos-cyan"
-            />
-
-            <p className="mt-6 max-w-[430px] text-sm leading-[1.78] text-cosmos-text-muted sm:text-[15px]">
-              {heroCopy.description}
+            <p className="max-w-[29rem] text-base leading-relaxed text-cosmos-text/80 sm:text-[17px]">
+              Descubra os mistérios do espaço em tempo real — planetas em 3D,
+              telemetria orbital ao vivo, exoplanetas e galáxias em uma jornada
+              interativa pelo cosmos.
             </p>
 
-            {/* Dupla de ações luminosas: botão pill branco + botão circular branco play */}
-            <div className="mt-10 flex flex-wrap items-center gap-4">
-              <MagneticAction>
-                <ButtonLink
-                  href={`/universo/${activePlanet.id}`}
-                  variant="primary"
-                  size="lg"
-                >
-                  Saiba mais
-                </ButtonLink>
-              </MagneticAction>
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <ButtonLink href="/explorar" variant="primary" size="lg">
+                <span>Começar Exploração</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </ButtonLink>
 
-              <Link
-                href="/explorar"
-                aria-label="Abrir explorador 3D interativo do Sistema Solar"
-                title="Abrir explorador 3D interativo"
-                className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#071020] shadow-[0_0_28px_rgba(255,255,255,0.3)] transition-all duration-200 hover:scale-105 hover:bg-[#f0f7ff] hover:shadow-[0_0_38px_rgba(255,255,255,0.48)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmos-cyan"
+              <ButtonLink
+                href="/explorar?modo=astronauta"
+                variant="secondary"
+                size="lg"
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="currentColor"
-                  className="ml-0.5 h-3.5 w-3.5"
-                  aria-hidden="true"
-                >
-                  <path d="M4.25 2.75a.75.75 0 0 1 1.14-.64l7.75 4.75a.75.75 0 0 1 0 1.28l-7.75 4.75A.75.75 0 0 1 4.25 12.25v-9.5Z" />
-                </svg>
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                <span>Modo Astronauta 3D</span>
+              </ButtonLink>
+            </div>
+
+            <dl className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 sm:gap-x-0 sm:divide-x sm:divide-cosmos-border/55">
+              <div className="sm:pr-5">
+                <dt className="font-mono text-xs font-semibold text-cosmos-text">
+                  8 Planetas + Sol
+                </dt>
+                <dd className="text-[11px] text-cosmos-text-muted">
+                  Sistema Solar 3D
+                </dd>
+              </div>
+              <div className="sm:px-5">
+                <dt className="font-mono text-xs font-semibold text-cosmos-text">
+                  ISS · Ao Vivo
+                </dt>
+                <dd className="text-[11px] text-cosmos-text-muted">
+                  Telemetria Orbital
+                </dd>
+              </div>
+              <div className="sm:pl-5">
+                <dt className="font-mono text-xs font-semibold text-cosmos-text">
+                  46 Objetos
+                </dt>
+                <dd className="text-[11px] text-cosmos-text-muted">
+                  Catálogo Verificado
+                </dd>
+              </div>
+            </dl>
+          </motion.div>
+        </Container>
+
+        {/* Dock Inferior Editorial */}
+        <Container className="pointer-events-none relative z-10 mt-auto pt-10">
+          <div className="flex flex-col gap-4 border-t border-cosmos-border/40 pt-5 md:flex-row md:items-center md:justify-between">
+            <a
+              href="#descubra"
+              className="pointer-events-auto inline-flex w-fit items-center gap-2 text-xs font-medium text-cosmos-text-muted transition-colors hover:text-cosmos-text"
+            >
+              <Mouse
+                className="h-4 w-4 text-cosmos-accent"
+                aria-hidden="true"
+              />
+              <span>Role para explorar</span>
+            </a>
+
+            <div className="pointer-events-auto flex flex-wrap items-center gap-3">
+              <Link
+                href={`/universo/${activePlanet.universeSlug}`}
+                className="font-mono text-[11px] text-cosmos-text-muted transition-colors hover:text-cosmos-accent"
+              >
+                {activePlanet.name.toUpperCase()} ·{" "}
+                {activePlanet.facts.diameter} ·{" "}
+                {activePlanet.facts.distanceFromSun}
               </Link>
+
+              <div
+                role="tablist"
+                aria-label="Trocar planeta 3D na abertura"
+                className="no-scrollbar hidden items-center gap-1.5 overflow-x-auto rounded-full border border-cosmos-border/75 bg-cosmos-surface/65 px-2 py-1 backdrop-blur-md sm:inline-flex"
+              >
+                {PLANETS.slice(0, 6).map((planet) => {
+                  const active = planet.id === selectedPlanetId;
+                  return (
+                    <button
+                      key={planet.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSelectedPlanetId(planet.id)}
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                        active
+                          ? "bg-cosmos-cta text-cosmos-text"
+                          : "text-cosmos-text-muted hover:text-cosmos-text"
+                      )}
+                    >
+                      {planet.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!reducedMotion && !videoFailed && (
+                <button
+                  type="button"
+                  onClick={() => setVideoPausedByUser((prev) => !prev)}
+                  aria-label={
+                    videoPausedByUser
+                      ? "Reproduzir vídeo de fundo"
+                      : "Pausar vídeo de fundo"
+                  }
+                  title={
+                    videoPausedByUser
+                      ? "Reproduzir vídeo de fundo"
+                      : "Pausar vídeo de fundo"
+                  }
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-cosmos-border/75 bg-cosmos-surface/65 text-cosmos-text-muted backdrop-blur-md transition-colors hover:border-cosmos-accent hover:text-cosmos-text"
+                >
+                  {videoPausedByUser ? (
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </Container>
-
-        {/* Barra inferior ultra-minimalista para alternar o planeta em destaque */}
-        <div className="relative z-10 border-t border-white/10 bg-[#050c19]/50 backdrop-blur-md">
-          <Container className="flex flex-wrap items-center justify-between gap-4 py-3.5">
-            <div
-              role="tablist"
-              aria-label="Selecionar planeta em destaque"
-              className="flex items-center gap-5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:gap-7 [&::-webkit-scrollbar]:hidden"
-            >
-              {PLANETS.map((planet, index) => {
-                const active = planet.id === selectedPlanetId;
-                return (
-                  <button
-                    key={planet.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSelectedPlanetId(planet.id)}
-                    className={cn(
-                      "relative shrink-0 pb-1 font-sans text-xs tracking-[0.06em] transition-colors",
-                      active
-                        ? "font-medium text-white"
-                        : "text-cosmos-text-subtle hover:text-cosmos-text-muted"
-                    )}
-                  >
-                    <span className="mr-1.5 font-mono text-[10px] opacity-65">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    {planet.name}
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 -bottom-0.5 h-[2px] bg-cosmos-cyan"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="hidden items-center gap-4 font-mono text-[11px] text-cosmos-text-subtle lg:flex">
-              <span>{activePlanet.facts.diameter}</span>
-              <span aria-hidden="true">·</span>
-              <span>{activePlanet.facts.distanceFromSun}</span>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                aria-pressed={liteMode}
-                onClick={toggleLiteMode}
-                className="transition-colors hover:text-cosmos-cyan"
-              >
-                Modo leve: {liteMode ? "ON" : "OFF"}
-              </button>
-            </div>
-          </Container>
-        </div>
       </section>
 
-      {/* ==================================================================
-          2. DESCUBRA O COSMOS (MÓDULOS EDITORIAIS COM FOTOGRAFIA NASA)
-         ================================================================== */}
+      {/* 2. Seção "Descubra o Cosmos" (4 cards visuais idênticos à faixa inferior da Tela 1) */}
       <section
+        id="descubra"
         aria-labelledby="discover-heading"
-        className="relative z-10 border-t border-white/10 bg-[#060e1d]/80 py-16 sm:py-24"
+        className="relative z-10 pb-16 pt-4 sm:pb-24"
       >
-        <Container className="space-y-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="space-y-2.5">
-              <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
-                Observatório interativo
+        <Container className="space-y-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-mono text-[11px] tracking-wider uppercase text-cosmos-text-muted">
+                Experiências Principais
               </p>
               <h2
                 id="discover-heading"
-                className="font-display text-3xl font-normal tracking-[0.01em] text-white sm:text-4xl"
+                className="mt-1 font-display text-2xl font-bold text-cosmos-text sm:text-3xl"
               >
-                Descubra o Cosmos
+                Descubra o <span className="cosmos-text-gradient">Cosmos</span>
               </h2>
-              <div aria-hidden="true" className="h-[2px] w-10 bg-cosmos-cyan" />
             </div>
+
             <Link
               href="/universo"
-              className="font-mono text-xs text-cosmos-text-muted transition-colors hover:text-cosmos-cyan"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-cosmos-text-muted transition-colors hover:text-cosmos-accent"
             >
-              Ver todas as escalas →
+              <span>Ver todas as seções</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {DISCOVER_CARDS.map((card) => (
+            {DISCOVER_SECTIONS.map((card) => (
               <Link
                 key={card.href}
                 href={card.href}
-                className="cosmos-glass group flex flex-col overflow-hidden rounded-card transition-all duration-300 hover:-translate-y-1 hover:border-cosmos-cyan/45"
+                className="cosmos-glass group flex flex-col overflow-hidden rounded-panel transition-all duration-200 hover:-translate-y-1 hover:border-cosmos-accent/50"
               >
-                <div className="relative h-36 w-full overflow-hidden bg-cosmos-bg-alt">
+                <div className="cosmos-image-veil relative aspect-[16/10] w-full overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={card.image}
@@ -343,21 +391,17 @@ export function AtmosphericAscentHero() {
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#091427] via-[#091427]/20 to-transparent"
-                  />
-                  <span className="absolute top-3 right-3 rounded-full border border-white/15 bg-[#071020]/80 px-2.5 py-0.5 font-mono text-[10px] text-cosmos-cyan backdrop-blur-md">
-                    {card.tag}
+                  <span className="absolute right-2.5 bottom-2 z-10 font-mono text-[10px] text-cosmos-text/80">
+                    {card.credit}
                   </span>
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between p-5">
+                <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                   <div>
-                    <h3 className="font-display text-xl font-normal text-white transition-colors group-hover:text-cosmos-cyan">
+                    <h3 className="font-display text-base font-bold text-cosmos-text transition-colors group-hover:text-cosmos-accent">
                       {card.title}
                     </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-cosmos-text-muted">
+                    <p className="mt-1.5 text-xs leading-relaxed text-cosmos-text-muted">
                       {card.description}
                     </p>
                   </div>
@@ -365,162 +409,50 @@ export function AtmosphericAscentHero() {
               </Link>
             ))}
           </div>
-        </Container>
-      </section>
 
-      {/* ==================================================================
-          3. PERFIL VERTICAL DA ATMOSFERA TERRESTRE
-         ================================================================== */}
-      <section
-        aria-labelledby="atmosphere-heading"
-        className="relative z-10 border-t border-white/10 bg-[#050b18]/90 py-16 sm:py-24"
-      >
-        <Container className="space-y-8">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <div className="max-w-2xl space-y-2.5">
-              <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
-                Perfil vertical · Terra ao espaço
-              </p>
-              <h2
-                id="atmosphere-heading"
-                className="font-display text-3xl font-normal text-white sm:text-4xl"
-              >
-                Camadas da atmosfera terrestre
-              </h2>
-              <div aria-hidden="true" className="h-[2px] w-10 bg-cosmos-cyan" />
-              <p className="pt-1 text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
-                Selecione uma faixa de altitude para inspecionar temperatura,
-                fenômenos físicos e limites orbitais verificados pela NASA.
-              </p>
-            </div>
+          {/* Atalhos rápidos adicionais para Camadas da Terra e Quiz Espacial 3D */}
+          <div className="grid grid-cols-1 gap-5 pt-4 md:grid-cols-2">
             <Link
-              href="/explorar"
-              className="font-mono text-xs text-cosmos-cyan transition-colors hover:text-white"
+              href="/explorar?modo=camadas"
+              className="cosmos-glass group flex items-center justify-between gap-4 rounded-panel p-5 transition-all hover:border-cosmos-accent/50"
             >
-              Abrir corte 3D completo →
-            </Link>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Camadas atmosféricas da Terra"
-            className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
-          >
-            {EARTH_ATMOSPHERE_LAYERS.map((layer, idx) => {
-              const active = idx === selectedLayerIdx;
-              return (
-                <button
-                  key={layer.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setSelectedLayerIdx(idx)}
-                  className={cn(
-                    "flex flex-col items-start rounded-control border p-3.5 text-left transition-all duration-200",
-                    active
-                      ? "border-cosmos-cyan/65 bg-cosmos-deep/75 text-white"
-                      : "border-cosmos-border bg-cosmos-surface/60 text-cosmos-text-muted hover:border-cosmos-border-strong hover:text-white"
-                  )}
-                >
-                  <span className="font-mono text-[10px] text-cosmos-cyan">
-                    {layer.altitudeRange.replace("Acima de ", "> ")}
-                  </span>
-                  <span className="mt-1 font-sans text-sm font-medium">
-                    {layer.name.split(" &")[0]}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="cosmos-glass grid grid-cols-1 gap-8 rounded-card p-6 sm:p-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full border border-cosmos-cyan/35 bg-cosmos-cyan/10 px-3 py-0.5 font-mono text-[11px] text-cosmos-cyan">
-                  {activeLayer.altitudeRange}
+              <div>
+                <span className="font-mono text-[11px] text-cosmos-accent">
+                  Estrutura Planetária em 3D
                 </span>
-                <span className="font-mono text-xs text-cosmos-accent">
-                  {activeLayer.temperature}
-                </span>
-              </div>
-              <h3 className="font-display text-2xl font-normal text-white sm:text-3xl">
-                {activeLayer.name}
-              </h3>
-              <p className="text-sm font-medium text-cosmos-sky">
-                {activeLayer.subtitle}
-              </p>
-              <p className="text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
-                {activeLayer.description}
-              </p>
-            </div>
-
-            <div className="flex flex-col justify-between gap-6 border-t border-cosmos-border pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-              <div className="space-y-3">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-cosmos-text-subtle">
-                  Fenômenos observados
+                <h3 className="mt-1 font-display text-lg font-bold text-cosmos-text">
+                  Camadas da Terra
+                </h3>
+                <p className="mt-1 text-xs text-cosmos-text-muted">
+                  Inspecione Crosta, Manto, Núcleo Externo e Núcleo Interno em
+                  corte transversal 3D interativo.
                 </p>
-                <ul className="space-y-2.5 text-sm text-cosmos-text-muted">
-                  {activeLayer.keyPhenomena.map((item) => (
-                    <li
-                      key={item}
-                      className="border-l-2 border-cosmos-cyan/50 pl-3 leading-relaxed"
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
               </div>
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface text-cosmos-accent transition-transform group-hover:translate-x-1">
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </Link>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cosmos-border pt-4 font-mono text-[11px] text-cosmos-text-subtle">
-                <span>Destaque: {activeLayer.highlightBadge}</span>
-                <a
-                  href={activeLayer.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-cosmos-cyan underline decoration-cosmos-border underline-offset-4 hover:text-white"
-                >
-                  Fonte: {activeLayer.sourceName} ↗
-                </a>
+            <Link
+              href="/quiz"
+              className="cosmos-glass group flex items-center justify-between gap-4 rounded-panel p-5 transition-all hover:border-cosmos-accent/50"
+            >
+              <div>
+                <span className="font-mono text-[11px] text-cosmos-accent">
+                  Desafio Interativo · Ranking Global
+                </span>
+                <h3 className="mt-1 font-display text-lg font-bold text-cosmos-text">
+                  Quiz Espacial 3D
+                </h3>
+                <p className="mt-1 text-xs text-cosmos-text-muted">
+                  Responda desafios sobre habitabilidade de exoplanetas, Sistema
+                  Solar e galáxias com pontuação validada.
+                </p>
               </div>
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* ==================================================================
-          4. CHAMADA EDITORIAL PARA O QUIZ 3D & ORRERY
-         ================================================================== */}
-      <section
-        aria-labelledby="quiz-banner-heading"
-        className="relative z-10 border-t border-white/10 bg-[#040914] py-16 sm:py-20"
-      >
-        <Container>
-          <div className="cosmos-glass flex flex-col items-start justify-between gap-8 rounded-card p-7 sm:p-10 lg:flex-row lg:items-center">
-            <div className="max-w-2xl space-y-3">
-              <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
-                Desafio interativo · NASA Exoplanet Archive
-              </p>
-              <h2
-                id="quiz-banner-heading"
-                className="font-display text-2xl font-normal text-white sm:text-4xl"
-              >
-                Pronto para o Quiz Espacial 3D?
-              </h2>
-              <div aria-hidden="true" className="h-[2px] w-10 bg-cosmos-cyan" />
-              <p className="text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
-                Analise exoplanetas em 3D em tempo real, compare temperatura de
-                equilíbrio e raio planetário ou desafie-se nos modos Sistema
-                Solar, Galáxias e Misto.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3.5">
-              <ButtonLink href="/quiz" variant="primary" size="lg">
-                Iniciar Quiz 3D
-              </ButtonLink>
-              <ButtonLink href="/universo/orrery" variant="secondary" size="lg">
-                Orrery em Data Real
-              </ButtonLink>
-            </div>
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cosmos-border bg-cosmos-surface text-cosmos-accent transition-transform group-hover:translate-x-1">
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </Link>
           </div>
         </Container>
       </section>

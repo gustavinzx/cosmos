@@ -20,6 +20,7 @@ export interface AtmosphericAscentSceneProps {
   reducedMotion: boolean;
   liteMode: boolean;
   paused: boolean;
+  showStars?: boolean;
   onReady?: () => void;
   onWebglError?: () => void;
 }
@@ -95,9 +96,16 @@ function HeroEarthGlobe({
     []
   );
 
+  const earthMatRef = useRef<THREE.ShaderMaterial | null>(null);
+  const atmoMatRef = useRef<THREE.ShaderMaterial | null>(null);
+
   useEffect(() => {
+    earthMatRef.current = earthMat;
+    atmoMatRef.current = atmoMat;
     onReady?.();
     return () => {
+      earthMatRef.current = null;
+      atmoMatRef.current = null;
       earthMat.dispose();
       atmoMat.dispose();
     };
@@ -114,7 +122,6 @@ function HeroEarthGlobe({
     smoothMouse.current.y +=
       (pointerRef.current.y - smoothMouse.current.y) * 0.04;
 
-    earthMat.uniforms.uTime.value = t;
     sunVec
       .set(
         -0.76 + (smoothMouse.current.x - 0.5) * 0.38,
@@ -122,15 +129,22 @@ function HeroEarthGlobe({
         0.34
       )
       .normalize();
-    (earthMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
-    (atmoMat.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
+    if (earthMatRef.current) {
+      earthMatRef.current.uniforms.uTime.value = t;
+      (earthMatRef.current.uniforms.uSunDir.value as THREE.Vector3).copy(
+        sunVec
+      );
+    }
+    if (atmoMatRef.current) {
+      (atmoMatRef.current.uniforms.uSunDir.value as THREE.Vector3).copy(sunVec);
+    }
 
     if (earthMeshRef.current && !reducedMotion) {
       earthMeshRef.current.rotation.y += dt * 0.032;
     }
   });
 
-  const segments = liteMode ? 48 : 112;
+  const segments = liteMode ? 40 : 64;
 
   return (
     <group>
@@ -143,7 +157,7 @@ function HeroEarthGlobe({
       </mesh>
 
       {!liteMode && (
-        <mesh material={atmoMat} scale={1.075}>
+        <mesh material={atmoMat} scale={1.105} raycast={() => null}>
           <sphereGeometry args={[1, 72, 72]} />
         </mesh>
       )}
@@ -284,7 +298,7 @@ function HeroOtherPlanetGlobe({
       )}
 
       {!liteMode && (
-        <mesh material={atmoMat} scale={1.065}>
+        <mesh material={atmoMat} scale={1.065} raycast={() => null}>
           <sphereGeometry args={[1, 64, 64]} />
         </mesh>
       )}
@@ -303,21 +317,23 @@ function ResponsivePlanetStage(
   const { viewport } = useThree();
   const isNarrow = viewport.width < 5.2;
 
-  const posX = isNarrow ? 0.45 : viewport.width * 0.21;
-  const posY = isNarrow ? 0.42 : 0.04;
-  const globeScale = isNarrow ? 1.18 : Math.min(1.56, viewport.width * 0.215);
+  const posX = isNarrow ? 0.28 : viewport.width * 0.24;
+  const posY = isNarrow ? 0.42 : 0.02;
+  const globeScale = isNarrow ? 1.15 : Math.min(1.88, viewport.width * 0.248);
 
   return (
     <>
-      <Stars
-        radius={95}
-        depth={45}
-        count={props.liteMode ? 550 : 1400}
-        factor={2.0}
-        saturation={0.08}
-        fade
-        speed={props.reducedMotion ? 0 : 0.08}
-      />
+      {props.showStars && (
+        <Stars
+          radius={95}
+          depth={45}
+          count={props.liteMode ? 300 : 700}
+          factor={2.0}
+          saturation={0.08}
+          fade
+          speed={props.reducedMotion ? 0 : 0.08}
+        />
+      )}
 
       <group position={[posX, posY, 0]} scale={globeScale}>
         {props.planetId === "terra" ? (
@@ -343,7 +359,7 @@ function ResponsivePlanetStage(
 export function AtmosphericAscentScene(props: AtmosphericAscentSceneProps) {
   return (
     <Canvas
-      dpr={props.liteMode ? [0.75, 1] : [1, 1.5]}
+      dpr={props.liteMode ? [0.75, 1] : [1, 1.35]}
       frameloop={props.paused ? "never" : "always"}
       camera={{ position: [0, 0, 5.6], fov: 38, near: 0.1, far: 160 }}
       gl={{
@@ -368,6 +384,7 @@ export function AtmosphericAscentScene(props: AtmosphericAscentSceneProps) {
           pointerRef={props.pointerRef}
           reducedMotion={props.reducedMotion}
           liteMode={props.liteMode}
+          showStars={props.showStars}
           onReady={props.onReady}
         />
       </Suspense>

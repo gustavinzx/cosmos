@@ -18,7 +18,7 @@ export function QuizLeaderboard({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cosmos-sky">
+          <p className="font-mono text-[11px] text-cosmos-text-muted">
             Ranking público
           </p>
           <h2

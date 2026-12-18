@@ -8,16 +8,26 @@ import {
   AsteroidsSectionSkeleton,
   SpaceWeatherSectionSkeleton,
 } from "@/components/dashboard/DashboardSkeletons";
+import { IssLiveSection } from "@/components/dashboard/IssLiveSection";
 import { SpaceWeatherSection } from "@/components/dashboard/SpaceWeatherSection";
-import { Container } from "@/components/ui";
+import { UpcomingLaunchesSection } from "@/components/dashboard/UpcomingLaunchesSection";
+import { Container, Skeleton } from "@/components/ui";
 import { addUtcDays, formatUtcDate, NasaApiError } from "@/lib/nasa/client";
 import { getApod, getAsteroids, getSpaceWeather } from "@/lib/nasa/services";
+import {
+  getJplCloseApproaches,
+  getLiveIssTelemetry,
+  getUpcomingLaunches,
+  type IssTelemetryData,
+  type JplCloseApproachData,
+  type UpcomingLaunchesData,
+} from "@/lib/space/live-apis";
 import type { ApodData, AsteroidsData, SpaceWeatherData } from "@/types/nasa";
 
 export const metadata: Metadata = {
-  title: "Hoje no espaço",
+  title: "Hoje no Espaço — Imagens da NASA, Asteroides e Clima Espacial",
   description:
-    "Painel diário com imagem astronômica do dia (APOD), asteroides próximos nos próximos 7 dias (NeoWs) e clima espacial (DONKI) com dados oficiais da NASA.",
+    "As últimas imagens astronômicas da NASA, aproximações de asteroides próximos (NeoWs) e atividade solar em tempo real (DONKI e NOAA).",
 };
 
 function getFriendlyError(error: unknown, fallback: string): string {
@@ -113,71 +123,136 @@ async function SpaceWeatherServerBlock() {
   );
 }
 
+async function IssServerBlock() {
+  await connection();
+  let initialData: IssTelemetryData | null = null;
+  let initialError: string | null = null;
+  try {
+    initialData = await getLiveIssTelemetry();
+  } catch {
+    initialError =
+      "Não foi possível consultar a posição instantânea da ISS no momento.";
+  }
+  return (
+    <IssLiveSection initialData={initialData} initialError={initialError} />
+  );
+}
+
+async function LaunchesAndCadServerBlock() {
+  await connection();
+  let launches: UpcomingLaunchesData | null = null;
+  let launchesError: string | null = null;
+  let jplCad: JplCloseApproachData | null = null;
+
+  const [launchesRes, cadRes] = await Promise.allSettled([
+    getUpcomingLaunches(),
+    getJplCloseApproaches(),
+  ]);
+
+  if (launchesRes.status === "fulfilled") {
+    launches = launchesRes.value;
+  } else {
+    launchesError =
+      "Agenda de lançamentos da Launch Library 2 temporariamente em manutenção ou limite público.";
+  }
+
+  if (cadRes.status === "fulfilled") {
+    jplCad = cadRes.value;
+  }
+
+  return (
+    <UpcomingLaunchesSection
+      launches={launches}
+      launchesError={launchesError}
+      jplCad={jplCad}
+    />
+  );
+}
+
 export default function HojePage() {
   return (
-    <div className="flex flex-1 flex-col pb-16">
-      {/* Cabeçalho de revista científica digital (fiel ao painel 6 da referência) */}
-      <Container as="section" className="pt-8 pb-8 sm:pt-12 sm:pb-10">
-        <div className="flex flex-col justify-between gap-6 border-b border-cosmos-border pb-8 lg:flex-row lg:items-end">
-          <div className="max-w-3xl space-y-3">
-            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-cosmos-cyan">
-              Boletim diário · NASA APOD · NeoWs · DONKI &amp; NOAA
-            </p>
-            <h1 className="font-display text-4xl font-normal tracking-[0.02em] text-white sm:text-5xl">
+    <div className="flex flex-1 flex-col pb-20">
+      {/* Cabeçalho idêntico à Tela 6 da referência */}
+      <Container as="section" className="pt-8 pb-4 sm:pt-10 sm:pb-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-cosmos-text sm:text-5xl">
               Hoje no Espaço
             </h1>
-            <div aria-hidden="true" className="h-[2px] w-11 bg-cosmos-cyan" />
-            <p className="pt-1 text-base leading-relaxed text-cosmos-text-muted">
-              As últimas imagens astronômicas, aproximações de asteroides e
-              atividade solar capturadas em tempo real pelas missões e
-              observatórios espaciais.
+            <p className="mt-1.5 text-sm text-cosmos-text-muted sm:text-base">
+              As últimas notícias, registros astronômicos e imagens da NASA
             </p>
           </div>
 
           <nav
-            aria-label="Seções do boletim diário"
-            className="flex flex-wrap items-center gap-2 font-mono text-xs"
+            aria-label="Seções de Hoje no Espaço"
+            className="flex flex-wrap items-center gap-2 text-xs"
           >
             <a
               href="#apod-heading"
-              className="rounded-full border border-cosmos-border bg-cosmos-surface/75 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-sky/50 hover:text-cosmos-sky"
+              className="rounded-full border border-cosmos-accent/45 bg-cosmos-cta/20 px-3.5 py-1.5 font-medium text-cosmos-text"
             >
-              Imagem do dia
+              Destaque do dia
+            </a>
+            <a
+              href="#iss-live-heading"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+            >
+              ISS ao vivo
+            </a>
+            <a
+              href="#launches-heading"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
+            >
+              Lançamentos
             </a>
             <a
               href="#asteroids-heading"
-              className="rounded-full border border-cosmos-border bg-cosmos-surface/75 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-sky/50 hover:text-cosmos-sky"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
             >
-              Asteroides próximos
+              Asteroides NeoWs
             </a>
             <a
               href="#space-weather-heading"
-              className="rounded-full border border-cosmos-border bg-cosmos-surface/75 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-sky/50 hover:text-cosmos-sky"
+              className="rounded-full border border-cosmos-border bg-cosmos-surface/80 px-3.5 py-1.5 text-cosmos-text-muted transition-colors hover:border-cosmos-accent/50 hover:text-cosmos-text"
             >
-              Clima espacial
+              Clima Solar
             </a>
           </nav>
         </div>
       </Container>
 
-      {/* Bloco 1 — Imagem do Dia */}
       <Suspense fallback={<ApodSectionSkeleton />}>
         <ApodServerBlock />
       </Suspense>
 
-      {/* Bloco 2 — Asteroides Próximos */}
+      <Suspense
+        fallback={
+          <Container className="py-8">
+            <Skeleton className="h-[340px] w-full rounded-panel" />
+          </Container>
+        }
+      >
+        <IssServerBlock />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <Container className="py-8">
+            <Skeleton className="h-[380px] w-full rounded-panel" />
+          </Container>
+        }
+      >
+        <LaunchesAndCadServerBlock />
+      </Suspense>
+
       <Suspense fallback={<AsteroidsSectionSkeleton />}>
         <AsteroidsServerBlock />
       </Suspense>
 
-      {/* Bloco 3 — Clima Espacial */}
       <Suspense fallback={<SpaceWeatherSectionSkeleton />}>
-        <SpaceWeatherSectionServerWrapper />
+        <SpaceWeatherServerBlock />
       </Suspense>
     </div>
   );
-}
-
-function SpaceWeatherSectionServerWrapper() {
-  return <SpaceWeatherServerBlock />;
 }

@@ -6,6 +6,7 @@ import {
   Html,
   Line,
   OrbitControls,
+  Outlines,
   Stars,
   useTexture,
 } from "@react-three/drei";
@@ -76,6 +77,9 @@ function SunBody({
       <mesh>
         <sphereGeometry args={[radius, 32, 24]} />
         <meshBasicMaterial map={texture} color="#FFF3DF" />
+        {!realSizeScale && (
+          <Outlines thickness={radius * 0.04} color="#09071A" />
+        )}
       </mesh>
       {/* Mira discreta para manter o Sol localizável quando o modo de tamanhos reais reduz o raio a ~0,018 u */}
       {realSizeScale ? (
@@ -94,7 +98,7 @@ function SunBody({
             center
             style={{ pointerEvents: "none" }}
           >
-            <span className="whitespace-nowrap border border-amber-500/40 bg-[#07090D]/90 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-400">
+            <span className="cosmos-toon-chip whitespace-nowrap bg-cosmos-surface px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cosmos-gold">
               Sol
             </span>
           </Html>
@@ -153,10 +157,10 @@ function OrreryPlanetNode({
     <group>
       <Line
         points={orbitPoints}
-        color={isFollowed ? "#E5953A" : "#303A4B"}
-        lineWidth={isFollowed ? 1.4 : 0.9}
+        color={isFollowed ? "#FF7A4D" : "#5D56B8"}
+        lineWidth={isFollowed ? 1.8 : 1.05}
         transparent
-        opacity={isFollowed ? 0.9 : 0.55}
+        opacity={isFollowed ? 0.96 : 0.6}
       />
 
       <group position={position}>
@@ -168,6 +172,12 @@ function OrreryPlanetNode({
               roughness={0.82}
               metalness={0.04}
             />
+            {!realSizeScale && (
+              <Outlines
+                thickness={Math.max(0.02, radius * 0.045)}
+                color="#09071A"
+              />
+            )}
           </mesh>
 
           {planet.ring && !realSizeScale ? (
@@ -433,8 +443,8 @@ export function OrreryScene({
         });
       }}
     >
-      <color attach="background" args={["#07090D"]} />
-      <ambientLight intensity={0.42} color="#DDE6F2" />
+      <color attach="background" args={["#121033"]} />
+      <ambientLight intensity={0.55} color="#DDE6F2" />
       <pointLight
         position={[0, 0, 0]}
         intensity={2.8}

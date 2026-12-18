@@ -1,43 +1,25 @@
+import { Code2, Compass, Database, Globe } from "lucide-react";
 import Link from "next/link";
-import { Container } from "@/components/ui/Container";
-import { CosmosLogo } from "@/components/ui/CosmosLogo";
+import { CosmosLogo, CosmosMark } from "@/components/ui/CosmosLogo";
 
 const NAV_LINKS = [
-  { label: "Início", href: "/" },
-  { label: "Explorar 3D", href: "/explorar" },
-  { label: "Hoje no Espaço", href: "/hoje" },
-  { label: "Universo", href: "/universo" },
-  { label: "Exoplanetas", href: "/exoplanetas" },
-  { label: "Quiz 3D", href: "/quiz" },
+  { name: "Nave 3D", href: "/" },
+  { name: "Explorar 3D", href: "/explorar" },
+  { name: "Hoje no espaço", href: "/hoje" },
+  { name: "Universo", href: "/universo" },
+  { name: "Exoplanetas", href: "/exoplanetas" },
+  { name: "Quiz 3D", href: "/quiz" },
 ] as const;
 
 const RESOURCE_LINKS = [
-  { label: "Orrery em Data Real", href: "/universo/orrery", external: false },
-  { label: "Missões 3D NASA", href: "/universo/missoes", external: false },
+  { name: "Fontes da NASA", href: "/sobre#fontes" },
+  { name: "APIs Públicas", href: "https://api.nasa.gov/", external: true },
+  { name: "Sobre o Projeto", href: "/sobre" },
+  { name: "Orrery em Data Real", href: "/universo/orrery" },
+  { name: "Missões 3D", href: "/universo/missoes" },
   {
-    label: "Vizinhança Estelar",
-    href: "/universo/vizinhanca",
-    external: false,
-  },
-  {
-    label: "Galáxias & Grupo Local",
-    href: "/universo/galaxias",
-    external: false,
-  },
-  { label: "Sobre o Projeto & APIs", href: "/sobre", external: false },
-  {
-    label: "Portal NASA Open APIs",
-    href: "https://api.nasa.gov/",
-    external: true,
-  },
-  {
-    label: "NASA Exoplanet Archive",
-    href: "https://exoplanetarchive.ipac.caltech.edu/",
-    external: true,
-  },
-  {
-    label: "NOAA Space Weather",
-    href: "https://www.swpc.noaa.gov/",
+    name: "Repositório GitHub",
+    href: "https://github.com/gustavinzx/cosmos",
     external: true,
   },
 ] as const;
@@ -48,73 +30,93 @@ export interface FooterProps {
 
 export function Footer({ customLogoSrc }: FooterProps) {
   return (
-    <footer className="relative z-10 mt-auto border-t border-cosmos-border bg-cosmos-bg-alt/95 backdrop-blur-md">
-      <Container className="py-14 sm:py-16">
+    <footer className="relative z-10 mt-auto border-t-[3px] border-cosmos-ink bg-cosmos-surface/95 shadow-[0_-4px_0_var(--cosmos-ink)]">
+      <div className="mx-auto max-w-content px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          {/* Coluna 1: Identidade Cosmos (fiel à referência) */}
-          <div className="space-y-4 md:col-span-5">
+          <div className="space-y-4 md:col-span-6">
             <Link
               href="/"
               className="inline-flex items-center text-cosmos-text"
-              aria-label="Cosmos — Ir para o início"
             >
-              <CosmosLogo size={26} customSrc={customLogoSrc} />
+              <CosmosLogo size={36} customSrc={customLogoSrc} showSubtitle />
             </Link>
-            <p className="font-display text-sm font-medium text-cosmos-sky">
-              Explore. Aprenda. Descubra.
+
+            <p className="font-display text-base font-bold text-cosmos-gold">
+              Explore. Aprenda. Descubra o universo ilustrado.
             </p>
-            <p className="max-w-sm text-sm leading-relaxed text-cosmos-text-muted">
-              Uma plataforma interativa em português para explorar o Sistema
-              Solar, exoplanetas, constelações e missões espaciais com dados
-              abertos da NASA, JPL e NOAA.
+
+            <p className="max-w-md text-sm leading-relaxed text-cosmos-text-muted">
+              Uma plataforma interativa em estilo HQ espacial com 12 modelos 3D
+              oficiais da NASA e telemetria real de astronomia.
             </p>
-            <p className="font-mono text-[11px] text-cosmos-text-subtle">
-              Código aberto · Dados públicos científicos verificados
-            </p>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <a
+                href="https://github.com/gustavinzx/cosmos"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Código-fonte do Cosmos no GitHub"
+                className="cosmos-toon-btn inline-flex h-10 w-10 items-center justify-center bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
+              >
+                <Code2 className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <Link
+                href="/explorar"
+                aria-label="Abrir Explorar 3D"
+                className="cosmos-toon-btn inline-flex h-10 w-10 items-center justify-center bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-cold hover:text-cosmos-ink"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/universo"
+                aria-label="Abrir Enciclopédia do Universo"
+                className="cosmos-toon-btn inline-flex h-10 w-10 items-center justify-center bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-ignition hover:text-cosmos-ink"
+              >
+                <Globe className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
-          {/* Coluna 2: Navegação */}
           <div className="md:col-span-3">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-cosmos-text">
+            <h2 className="font-display text-base font-bold text-cosmos-text">
               Navegação
             </h2>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm">
-              {NAV_LINKS.map((item) => (
-                <li key={item.href}>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
+              {NAV_LINKS.map((link) => (
+                <li key={link.href}>
                   <Link
-                    href={item.href}
-                    className="text-cosmos-text-muted transition-colors hover:text-cosmos-sky"
+                    href={link.href}
+                    className="text-cosmos-text-muted transition-colors hover:text-cosmos-gold"
                   >
-                    {item.label}
+                    {link.name}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Coluna 3: Recursos e Fontes */}
-          <div className="md:col-span-4">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-cosmos-text">
-              Recursos &amp; Fontes
+          <div className="md:col-span-3">
+            <h2 className="font-display text-base font-bold text-cosmos-text">
+              Recursos
             </h2>
-            <ul className="mt-4 grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2 md:grid-cols-1">
-              {RESOURCE_LINKS.map((item) => (
-                <li key={item.href}>
-                  {item.external ? (
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
+              {RESOURCE_LINKS.map((link) => (
+                <li key={link.name}>
+                  {"external" in link && link.external ? (
                     <a
-                      href={item.href}
+                      href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-cyan"
+                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-gold"
                     >
-                      {item.label} ↗
+                      {link.name}
                     </a>
                   ) : (
                     <Link
-                      href={item.href}
-                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-sky"
+                      href={link.href}
+                      className="text-cosmos-text-muted transition-colors hover:text-cosmos-gold"
                     >
-                      {item.label}
+                      {link.name}
                     </Link>
                   )}
                 </li>
@@ -123,27 +125,33 @@ export function Footer({ customLogoSrc }: FooterProps) {
           </div>
         </div>
 
-        {/* Barra inferior de créditos e independência */}
-        <div className="mt-12 flex flex-col gap-3 border-t border-cosmos-border pt-6 text-xs leading-relaxed text-cosmos-text-subtle sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-4 border-t-2 border-cosmos-ink pt-6 text-xs text-cosmos-text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © 2026 Cosmos. Dados e modelos 3D: NASA Open APIs, NASA 3D
-            Resources, NASA/JPL SSD, Caltech/IPAC, ESA/Hubble e NOAA SWPC.
-            Texturas:{" "}
+            © 2026 Cosmos · Projeto educativo independente, sem afiliação
+            institucional com a NASA. Texturas:{" "}
             <a
               href="https://www.solarsystemscope.com/textures/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-cosmos-text-muted underline decoration-cosmos-border underline-offset-4 hover:text-cosmos-sky"
+              className="font-semibold text-cosmos-text underline decoration-cosmos-gold underline-offset-4 hover:text-cosmos-gold"
             >
               Solar System Scope (CC BY 4.0)
             </a>
             .
           </p>
-          <p className="shrink-0 font-mono text-[11px] text-cosmos-text-subtle sm:text-right">
-            Projeto independente · Sem afiliação com a NASA
-          </p>
+
+          <div className="cosmos-toon-chip inline-flex items-center gap-2.5 self-start bg-cosmos-cream px-3.5 py-1.5 text-cosmos-ink sm:self-auto">
+            <CosmosMark size={18} />
+            <Database
+              className="h-3.5 w-3.5 text-cosmos-ink"
+              aria-hidden="true"
+            />
+            <span className="font-mono text-[11px] font-bold">
+              Dados públicos: NASA · JPL · NOAA · Space Devs · ISS
+            </span>
+          </div>
         </div>
-      </Container>
+      </div>
     </footer>
   );
 }
