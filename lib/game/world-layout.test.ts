@@ -5,19 +5,23 @@ import {
   computeWingDoorOpening,
   COSMIC_STARS,
   detectCurrentWing,
+  EARTH_CUTAWAY_LAYERS,
   findNearestInteractable,
   OBSERVATORY_BOUNDS,
   OBSERVATORY_STATIONS,
   OBSERVATORY_TOYS,
+  PLANET_WEIGHT_SAMPLES,
   WING_DOORS,
 } from "./world-layout.ts";
 
 describe("Cosmos Game Engine — Mapa em Cruz da Nave-Observatório", () => {
-  it("contém todas as 10 estações, 4 brinquedos interativos, 4 portas e 10 estrelas colecionáveis", () => {
+  it("contém 10 estações, 12 experimentos interativos científicos, 4 portas e 10 estrelas colecionáveis", () => {
     assert.equal(OBSERVATORY_STATIONS.length, 10);
-    assert.equal(OBSERVATORY_TOYS.length, 4);
+    assert.equal(OBSERVATORY_TOYS.length, 12);
     assert.equal(WING_DOORS.length, 4);
     assert.equal(COSMIC_STARS.length, 10);
+    assert.equal(PLANET_WEIGHT_SAMPLES.length, 6);
+    assert.equal(EARTH_CUTAWAY_LAYERS.length, 4);
   });
 
   it("permite caminhar livremente pela Praça Central e pelas 4 Alas e contém colisão suave", () => {
@@ -44,12 +48,15 @@ describe("Cosmos Game Engine — Mapa em Cruz da Nave-Observatório", () => {
     assert.equal(computeWingDoorOpening(northDoor, 0, 0), 0);
   });
 
-  it("detecta estação, brinquedo interativo ou Portal de Dobra mais próximo", () => {
+  it("detecta estação, experimento interativo ou Portal de Dobra mais próximo", () => {
     const warp = findNearestInteractable(0, -23.0);
     assert.equal(warp?.kind, "warp");
 
-    const zeroG = findNearestInteractable(6.4, -4.4);
-    assert.equal(zeroG?.kind, "toy");
+    const blackHole = findNearestInteractable(-4.4, 23.2);
+    assert.equal(blackHole?.kind, "toy");
+    if (blackHole?.kind === "toy") {
+      assert.equal(blackHole.toy.id, "toy-blackhole");
+    }
 
     const hangar = findNearestInteractable(-24.0, 0);
     assert.equal(hangar?.kind, "station");

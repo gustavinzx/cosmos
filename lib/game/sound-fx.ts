@@ -114,6 +114,28 @@ class CosmosCartoonSoundEngine {
     this.tone(540, 390, 0.18, "square", 0.05, 0);
     this.tone(540, 390, 0.18, "square", 0.05, 0.22);
   }
+
+  playBlackHolePulse() {
+    this.tone(180, 58, 0.48, "sine", 0.11, 0);
+    this.tone(92, 340, 0.34, "triangle", 0.07, 0.16);
+  }
+
+  playScannerBeep() {
+    this.tone(720, 960, 0.1, "sine", 0.07, 0);
+    this.tone(960, 1280, 0.14, "sine", 0.07, 0.11);
+  }
+
+  playGoldenRecordChime() {
+    const chord = [440, 554.37, 659.25, 880];
+    chord.forEach((f, idx) => {
+      this.tone(f, f * 1.005, 0.38, "sine", 0.06, idx * 0.07);
+    });
+  }
+
+  playSpeedRingBoost() {
+    this.tone(320, 880, 0.22, "triangle", 0.09, 0);
+    this.tone(520, 1320, 0.24, "sine", 0.08, 0.06);
+  }
 }
 
 export const cosmosSound = new CosmosCartoonSoundEngine();

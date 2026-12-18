@@ -20,6 +20,12 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { PlayerKinematicState } from "@/components/game/PlayableAstronautScene";
+import {
+  DeepSpaceExteriorVista,
+  InteriorSpaceFurniture,
+  TwelveSpaceExhibits3D,
+  type TwelveSpaceExhibitsProps,
+} from "@/components/game/SpaceExteriorAndExhibitsScene";
 import { StylizedAstronautScene } from "@/components/nave/StylizedAstronautScene";
 import {
   computeWingDoorOpening,
@@ -198,271 +204,6 @@ function CollectibleStarMesh({
         <torusGeometry args={[0.56, 0.032, 8, 28]} />
         <meshBasicMaterial color="#FFFDF5" />
       </mesh>
-    </group>
-  );
-}
-
-/**
- * Brinquedos interativos divertidos dentro da nave:
- * - Alavanca de Gravidade Zero (muda inclinação + faz caixas/canecas flutuarem!)
- * - Mini-Foguete de Bancada (decola até o teto da cúpula quando acionado!)
- * - Sirene Solar (pulsa forte quando acionada)
- * - Sintetizador Cósmico (teclado colorido com notas flutuantes)
- */
-function InteractiveShipToys({
-  zeroG,
-  rocketLaunchNonce,
-  beaconPulseUntil,
-  jukeboxPulseUntil,
-  toonGradient,
-  effectsReduced,
-}: {
-  zeroG: boolean;
-  rocketLaunchNonce: number;
-  beaconPulseUntil: number;
-  jukeboxPulseUntil: number;
-  toonGradient: THREE.DataTexture;
-  effectsReduced: boolean;
-}) {
-  const rocketRef = useRef<THREE.Group>(null);
-  const rocketFlameRef = useRef<THREE.Mesh>(null);
-  const launchStartRef = useRef<number>(-999);
-  const leverRef = useRef<THREE.Group>(null);
-  const floatPropsRef = useRef<THREE.Group>(null);
-  const beaconOrbRef = useRef<THREE.Mesh>(null);
-  const jukeboxOrbsRef = useRef<THREE.Group>(null);
-
-  useEffect(() => {
-    if (rocketLaunchNonce > 0) {
-      launchStartRef.current = performance.now();
-    }
-  }, [rocketLaunchNonce]);
-
-  useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
-
-    // Alavanca Gravidade Zero inclina suavemente
-    if (leverRef.current) {
-      const targetRot = zeroG ? 0.55 : -0.45;
-      leverRef.current.rotation.x = THREE.MathUtils.lerp(
-        leverRef.current.rotation.x,
-        targetRot,
-        dt * 10
-      );
-    }
-
-    // Mini-Foguete decola ao acionar!
-    if (rocketRef.current && rocketFlameRef.current) {
-      const elapsedSec = (performance.now() - launchStartRef.current) / 1000;
-      if (elapsedSec >= 0 && elapsedSec < 3.6 && !effectsReduced) {
-        const arc = Math.sin((elapsedSec / 3.6) * Math.PI);
-        rocketRef.current.position.y = 1.05 + arc * 5.2;
-        rocketRef.current.rotation.y += dt * 4.5;
-        rocketFlameRef.current.visible = true;
-        rocketFlameRef.current.scale.set(1, 0.8 + Math.sin(t * 36) * 0.4, 1);
-      } else {
-        rocketRef.current.position.y = 1.05;
-        rocketRef.current.rotation.y = 0;
-        rocketFlameRef.current.visible = false;
-      }
-    }
-
-    // Caixas & xícara flutuam de verdade quando Gravidade Zero está LIGADA!
-    if (floatPropsRef.current && !effectsReduced) {
-      floatPropsRef.current.children.forEach((child, i) => {
-        const baseY = i === 0 ? 0.32 : i === 1 ? 0.32 : 1.35;
-        const targetY = zeroG
-          ? baseY + 1.45 + Math.sin(t * 1.8 + i * 2.1) * 0.35
-          : baseY;
-        child.position.y = THREE.MathUtils.lerp(
-          child.position.y,
-          targetY,
-          dt * 4
-        );
-        if (zeroG) {
-          child.rotation.x += dt * (0.4 + i * 0.15);
-          child.rotation.z += dt * (0.35 - i * 0.1);
-        } else {
-          child.rotation.x = THREE.MathUtils.lerp(child.rotation.x, 0, dt * 6);
-          child.rotation.z = THREE.MathUtils.lerp(child.rotation.z, 0, dt * 6);
-        }
-      });
-    }
-
-    if (beaconOrbRef.current) {
-      const pulsing = performance.now() < beaconPulseUntil;
-      const s = pulsing ? 1.15 + Math.sin(t * 22) * 0.25 : 1;
-      beaconOrbRef.current.scale.setScalar(s);
-    }
-
-    if (jukeboxOrbsRef.current && !effectsReduced) {
-      const jamming = performance.now() < jukeboxPulseUntil;
-      jukeboxOrbsRef.current.rotation.y += dt * (jamming ? 3.5 : 0.7);
-      jukeboxOrbsRef.current.position.y =
-        1.55 + Math.sin(t * (jamming ? 8 : 2)) * (jamming ? 0.22 : 0.06);
-    }
-  });
-
-  return (
-    <group>
-      {/* 1. ALAVANCA DE GRAVIDADE ZERO (Praça Central Leste) */}
-      <group position={[6.4, 0, -4.4]}>
-        <mesh position={[0, 0.55, 0]}>
-          <cylinderGeometry args={[0.42, 0.54, 1.1, 16]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-          <Outlines thickness={0.022} color={INK} />
-        </mesh>
-        <mesh position={[0, 1.12, 0]}>
-          <cylinderGeometry args={[0.46, 0.46, 0.08, 16]} />
-          <meshToonMaterial
-            color={zeroG ? "#38BDF8" : "#2C4D8C"}
-            gradientMap={toonGradient}
-          />
-          <Outlines thickness={0.018} color={INK} />
-        </mesh>
-        <group ref={leverRef} position={[0, 1.18, 0]}>
-          <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.04, 0.04, 0.48, 10]} />
-            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
-            <Outlines thickness={0.012} color={INK} />
-          </mesh>
-          <mesh position={[0, 0.48, 0]}>
-            <sphereGeometry args={[0.13, 14, 14]} />
-            <meshToonMaterial
-              color={zeroG ? "#38BDF8" : "#FFB830"}
-              emissive={zeroG ? "#38BDF8" : "#000000"}
-              emissiveIntensity={zeroG ? 0.6 : 0}
-              gradientMap={toonGradient}
-            />
-            <Outlines thickness={0.016} color={INK} />
-          </mesh>
-        </group>
-      </group>
-
-      {/* 2. MINI-FOGUETE DE BANCADA LANÇÁVEL (Praça Central Oeste) */}
-      <group position={[-6.4, 0, -4.4]}>
-        <mesh position={[0, 0.48, 0]}>
-          <cylinderGeometry args={[0.58, 0.68, 0.96, 18]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-          <Outlines thickness={0.022} color={INK} />
-        </mesh>
-        <mesh position={[0, 0.98, 0]}>
-          <cylinderGeometry args={[0.6, 0.6, 0.08, 18]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={INK} />
-        </mesh>
-        <group ref={rocketRef} position={[0, 1.05, 0]}>
-          <mesh position={[0, 0.42, 0]}>
-            <capsuleGeometry args={[0.16, 0.46, 8, 14]} />
-            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
-            <Outlines thickness={0.016} color={INK} />
-          </mesh>
-          <mesh position={[0, 0.8, 0]}>
-            <coneGeometry args={[0.16, 0.26, 14]} />
-            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-            <Outlines thickness={0.015} color={INK} />
-          </mesh>
-          <mesh position={[0, 0.48, 0.14]}>
-            <sphereGeometry args={[0.07, 12, 12]} />
-            <meshBasicMaterial color="#38BDF8" />
-            <Outlines thickness={0.012} color={INK} />
-          </mesh>
-          {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a) => (
-            <mesh
-              key={a}
-              position={[Math.cos(a) * 0.18, 0.18, Math.sin(a) * 0.18]}
-              rotation={[0, -a, 0]}
-            >
-              <boxGeometry args={[0.16, 0.24, 0.04]} />
-              <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-              <Outlines thickness={0.012} color={INK} />
-            </mesh>
-          ))}
-          <mesh
-            ref={rocketFlameRef}
-            position={[0, -0.18, 0]}
-            rotation={[Math.PI, 0, 0]}
-            visible={false}
-          >
-            <coneGeometry args={[0.14, 0.55, 12]} />
-            <meshBasicMaterial color="#FFB830" />
-          </mesh>
-        </group>
-      </group>
-
-      {/* Props que flutuam de verdade quando Gravidade Zero está ativada! */}
-      <group ref={floatPropsRef}>
-        <mesh position={[5.6, 0.32, 4.4]}>
-          <boxGeometry args={[0.64, 0.64, 0.64]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
-        </mesh>
-        <mesh position={[-5.8, 0.32, 4.2]}>
-          <boxGeometry args={[0.58, 0.58, 0.58]} />
-          <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
-        </mesh>
-        <mesh position={[3.2, 1.35, -3.2]}>
-          <cylinderGeometry args={[0.11, 0.1, 0.2, 14]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-          <Outlines thickness={0.014} color={INK} />
-        </mesh>
-      </group>
-
-      {/* 3. BOTÃO DE ALERTA SOLAR (Ala Leste) */}
-      <group position={[14.2, 0, -4.6]}>
-        <mesh position={[0, 0.5, 0]}>
-          <cylinderGeometry args={[0.35, 0.44, 1.0, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
-        </mesh>
-        <mesh ref={beaconOrbRef} position={[0, 1.12, 0]}>
-          <sphereGeometry args={[0.24, 16, 16]} />
-          <meshToonMaterial
-            color="#F87171"
-            emissive="#FF7A4D"
-            emissiveIntensity={0.6}
-            gradientMap={toonGradient}
-          />
-          <Outlines thickness={0.018} color={INK} />
-        </mesh>
-      </group>
-
-      {/* 4. SINTETIZADOR CÓSMICO / JUKEBOX (Ala Sul) */}
-      <group position={[0, 0, 14.4]}>
-        <mesh position={[0, 0.55, 0]}>
-          <boxGeometry args={[1.35, 1.1, 0.65]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
-        </mesh>
-        {([-0.42, -0.14, 0.14, 0.42] as const).map((kx, idx) => (
-          <mesh key={kx} position={[kx, 1.14, 0.08]}>
-            <boxGeometry args={[0.2, 0.08, 0.34]} />
-            <meshToonMaterial
-              color={["#FF7A4D", "#FFB830", "#4ADE80", "#38BDF8"][idx]}
-              gradientMap={toonGradient}
-            />
-            <Edges threshold={25} color={INK} />
-          </mesh>
-        ))}
-        <group ref={jukeboxOrbsRef} position={[0, 1.55, 0]}>
-          {[0, 1, 2].map((i) => {
-            const a = (i * Math.PI * 2) / 3;
-            return (
-              <mesh
-                key={i}
-                position={[Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45]}
-              >
-                <octahedronGeometry args={[0.12, 0]} />
-                <meshBasicMaterial
-                  color={["#4ADE80", "#FFB830", "#38BDF8"][i]}
-                />
-              </mesh>
-            );
-          })}
-        </group>
-      </group>
     </group>
   );
 }
@@ -869,15 +610,17 @@ function StationShowcase({
   );
 }
 
+export type SpaceExhibitRuntimeState = Omit<
+  TwelveSpaceExhibitsProps,
+  "nearby" | "toonGradient" | "effectsReduced"
+>;
+
 export interface SpaceObservatoryWorldSceneProps {
   visible: boolean;
   playerRef: MutableRefObject<PlayerKinematicState>;
   nearby: NearbyInteractable;
   collectedStars: ReadonlySet<string>;
-  zeroG: boolean;
-  rocketLaunchNonce: number;
-  beaconPulseUntil: number;
-  jukeboxPulseUntil: number;
+  exhibitState: SpaceExhibitRuntimeState;
   quizCelebrationNonce: number;
   solarAlert: SolarAlertState;
   asteroidCount: number;
@@ -892,10 +635,7 @@ export function SpaceObservatoryWorldScene({
   playerRef,
   nearby,
   collectedStars,
-  zeroG,
-  rocketLaunchNonce,
-  beaconPulseUntil,
-  jukeboxPulseUntil,
+  exhibitState,
   quizCelebrationNonce,
   solarAlert,
   asteroidCount,
@@ -1453,25 +1193,15 @@ export function SpaceObservatoryWorldScene({
         </mesh>
       ))}
 
-      {/* PLANETAS GIGANTES CEL-SHADED DO LADO DE FORA DAS JANELAS PANORÂMICAS */}
-      {(
-        [
-          { tex: "/textures/earth.jpg", pos: [44, 5, -10], r: 7.5 },
-          { tex: "/textures/mars.jpg", pos: [-44, 5, 0], r: 8.2 },
-          { tex: "/textures/jupiter.jpg", pos: [-24, 9, -36], r: 9.2 },
-          { tex: "/textures/saturn.jpg", pos: [24, 9, -36], r: 7.2 },
-          { tex: "/textures/neptune.jpg", pos: [0, 7, 46], r: 7.5 },
-        ] as const
-      ).map((p) => (
-        <mesh key={p.tex} position={p.pos}>
-          <sphereGeometry args={[p.r, 28, 28]} />
-          <meshToonMaterial
-            map={planetTextures[p.tex]}
-            gradientMap={atlas.toonGradient}
-          />
-          <Outlines thickness={p.r * 0.03} color={INK} />
-        </mesh>
-      ))}
+      {/* EXTERIOR ESPACIAL PROFUNDO: VIA LÁCTEA, SATURNO ANELADO, TERRA + LUA, BURACO NEGRO, COMETA E SATÉLITE */}
+      <DeepSpaceExteriorVista
+        planetTextures={planetTextures}
+        toonGradient={atlas.toonGradient}
+        effectsReduced={effectsReduced}
+      />
+
+      {/* MOBILIÁRIO ESPACIAL ACOLHEDOR + ANÉIS LUMINOSOS DA CÚPULA */}
+      <InteriorSpaceFurniture toonGradient={atlas.toonGradient} />
 
       {/* TODAS AS 10 ESTAÇÕES INTERATIVAS COM OS 12 MODELOS OFICIAIS DA NASA */}
       {OBSERVATORY_STATIONS.map((station) => (
@@ -1490,12 +1220,10 @@ export function SpaceObservatoryWorldScene({
         />
       ))}
 
-      {/* BRINQUEDOS INTERATIVOS DA NAVE */}
-      <InteractiveShipToys
-        zeroG={zeroG}
-        rocketLaunchNonce={rocketLaunchNonce}
-        beaconPulseUntil={beaconPulseUntil}
-        jukeboxPulseUntil={jukeboxPulseUntil}
+      {/* TODOS OS 12 EXPERIMENTOS & BRINQUEDOS INTERATIVOS SOBRE O ESPAÇO */}
+      <TwelveSpaceExhibits3D
+        {...exhibitState}
+        nearby={nearby}
         toonGradient={atlas.toonGradient}
         effectsReduced={effectsReduced}
       />

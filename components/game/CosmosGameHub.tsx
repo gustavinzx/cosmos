@@ -3,6 +3,7 @@
 import {
   Camera,
   Compass,
+  FlaskConical,
   Gamepad2,
   Map as MapIcon,
   Rocket,
@@ -11,6 +12,7 @@ import {
   Volume2,
   VolumeX,
   Wind,
+  X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -34,7 +36,10 @@ import { COSMOS_COLORS } from "@/lib/design/tokens";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import {
   COSMIC_STARS,
+  EARTH_CUTAWAY_LAYERS,
   OBSERVATORY_STATIONS,
+  OBSERVATORY_TOYS,
+  PLANET_WEIGHT_SAMPLES,
   WING_META,
   type GameCameraMode,
   type GameToyId,
@@ -297,10 +302,29 @@ export function CosmosGameHub({
   const [simpleModeOpen, setSimpleModeOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [zeroG, setZeroG] = useState(false);
+  const [hydroponicsLit, setHydroponicsLit] = useState(false);
+  const [gravityScaleIdx, setGravityScaleIdx] = useState(0);
+  const [earthExploded, setEarthExploded] = useState(false);
+  const [earthLayerIdx, setEarthLayerIdx] = useState(0);
   const [rocketLaunchNonce, setRocketLaunchNonce] = useState(0);
+  const [telescopeScanUntil, setTelescopeScanUntil] = useState(0);
   const [beaconPulseUntil, setBeaconPulseUntil] = useState(0);
+  const [meteorShowerUntil, setMeteorShowerUntil] = useState(0);
+  const [moonScanUntil, setMoonScanUntil] = useState(0);
+  const [goldenRecordUntil, setGoldenRecordUntil] = useState(0);
+  const [blackHolePulseUntil, setBlackHolePulseUntil] = useState(0);
   const [jukeboxPulseUntil, setJukeboxPulseUntil] = useState(0);
   const [quizCelebrationNonce, setQuizCelebrationNonce] = useState(0);
+  const [discoveredToys, setDiscoveredToys] = useState<Set<GameToyId>>(
+    () => new Set()
+  );
+  const [activeDiscovery, setActiveDiscovery] = useState<{
+    title: string;
+    category: string;
+    reading?: string;
+    fact: string;
+    source: string;
+  } | null>(null);
   const [teleportCommand, setTeleportCommand] =
     useState<TeleportCommand | null>(null);
   const [warpProgress, setWarpProgress] = useState(0);
@@ -486,25 +510,147 @@ export function CosmosGameHub({
     });
   }, [showToast]);
 
+  const exhibitState = useMemo(
+    () => ({
+      zeroG,
+      hydroponicsLit,
+      gravityScaleIdx,
+      earthExploded,
+      rocketLaunchNonce,
+      telescopeScanUntil,
+      beaconPulseUntil,
+      meteorShowerUntil,
+      moonScanUntil,
+      goldenRecordUntil,
+      blackHolePulseUntil,
+      jukeboxPulseUntil,
+    }),
+    [
+      zeroG,
+      hydroponicsLit,
+      gravityScaleIdx,
+      earthExploded,
+      rocketLaunchNonce,
+      telescopeScanUntil,
+      beaconPulseUntil,
+      meteorShowerUntil,
+      moonScanUntil,
+      goldenRecordUntil,
+      blackHolePulseUntil,
+      jukeboxPulseUntil,
+    ]
+  );
+
   const handleActivateToy = useCallback(
     (toyId: GameToyId) => {
+      const toyMeta = OBSERVATORY_TOYS.find((t) => t.id === toyId);
+      setDiscoveredToys((prev) => {
+        if (prev.has(toyId)) return prev;
+        const next = new Set(prev);
+        next.add(toyId);
+        return next;
+      });
+
+      let dynamicReading: string | undefined;
+
       if (toyId === "toy-zerog") {
         handleToggleZeroG();
+        dynamicReading = !zeroG
+          ? "Status: MICROGRAVIDADE ATIVA (0,16 g)"
+          : "Status: GRAVIDADE NORMAL (1,00 g)";
       } else if (toyId === "toy-rocket") {
         setRocketLaunchNonce((n) => n + 1);
         cosmosSound.playRocketLaunch();
+        dynamicReading = "Ignição: Velocidade de escape terrestre = 11,2 km/s";
         showToast("Decolagem do Mini-Foguete na Praça Central!");
+      } else if (toyId === "toy-gravity-scale") {
+        const nextIdx = (gravityScaleIdx + 1) % PLANET_WEIGHT_SAMPLES.length;
+        setGravityScaleIdx(nextIdx);
+        const sample = PLANET_WEIGHT_SAMPLES[nextIdx];
+        cosmosSound.playScannerBeep();
+        dynamicReading = `Em ${sample.name}: 70 kg viram ${sample.kg70} (${sample.gravityRatio.toFixed(2)}× g)`;
+        showToast(`Balança Planetária: ${sample.name} (${sample.kg70})`);
+      } else if (toyId === "toy-hydroponics") {
+        setHydroponicsLit((prev) => !prev);
+        cosmosSound.playScannerBeep();
+        dynamicReading = !hydroponicsLit
+          ? "LEDs Veggie ISS LIGADOS (espectro vermelho + azul)"
+          : "LEDs Veggie ISS em repouso";
+        showToast("Estufa Hidropônica Veggie (ISS) alternada!");
+      } else if (toyId === "toy-telescope") {
+        setTelescopeScanUntil(performance.now() + 4500);
+        cosmosSound.playScannerBeep();
+        dynamicReading =
+          "Varredura infravermelha ativa · Distância > 13 bi anos-luz";
+        showToast("Telescópio de Cúpula mirando o espaço profundo!");
       } else if (toyId === "toy-beacon") {
         setBeaconPulseUntil(performance.now() + 3500);
         cosmosSound.playSolarAlert();
+        dynamicReading = `Clima Solar ao vivo: ${solarAlert.label}`;
         showToast(`Sirene Solar testada · ${solarAlert.label}`);
+      } else if (toyId === "toy-earth-layers") {
+        const nextLayer = (earthLayerIdx + 1) % EARTH_CUTAWAY_LAYERS.length;
+        setEarthLayerIdx(nextLayer);
+        setEarthExploded((prev) => !prev);
+        cosmosSound.playScannerBeep();
+        const layer = EARTH_CUTAWAY_LAYERS[nextLayer];
+        dynamicReading = `${layer.name} · ${layer.depth} · ${layer.temp}`;
+        showToast(`Globo 3D: ${layer.name} (${layer.temp})`);
+      } else if (toyId === "toy-meteor") {
+        setMeteorShowerUntil(performance.now() + 4200);
+        cosmosSound.playRocketLaunch();
+        dynamicReading =
+          "Simulação DART · Velocidade típica de impacto: 17–70 km/s";
+        showToast("Chuva de Meteoros holográfica ativada!");
+      } else if (toyId === "toy-moon-rock") {
+        setMoonScanUntil(performance.now() + 4200);
+        cosmosSound.playScannerBeep();
+        dynamicReading =
+          "Amostra Basalto Lunar · Missões Apollo (382 kg coletados)";
+        showToast("Scanner espectroscópico analisando Rocha Lunar Apollo!");
+      } else if (toyId === "toy-golden-record") {
+        setGoldenRecordUntil(performance.now() + 4500);
+        cosmosSound.playGoldenRecordChime();
+        dynamicReading =
+          "Voyager 1 (1977) · > 24 bilhões de km da Terra · 55 idiomas";
+        showToast(
+          "Disco de Ouro da Voyager transmitindo mensagem interestelar!"
+        );
+      } else if (toyId === "toy-blackhole") {
+        setBlackHolePulseUntil(performance.now() + 4200);
+        cosmosSound.playBlackHolePulse();
+        dynamicReading =
+          "Sagitário A* · 4,3 milhões de massas solares · Jatos ativos!";
+        showToast(
+          "Pulso gravitacional disparado no Simulador de Buraco Negro!"
+        );
       } else if (toyId === "toy-jukebox") {
-        setJukeboxPulseUntil(performance.now() + 4000);
+        setJukeboxPulseUntil(performance.now() + 4200);
         cosmosSound.playSpaceArpeggio();
-        showToast("Sintetizador Cósmico tocando na Arena Quiz!");
+        dynamicReading =
+          "Sonificação espacial · Ondas de plasma convertidas em áudio";
+        showToast("Sintetizador de Sons Cósmicos tocando!");
+      }
+
+      if (toyMeta) {
+        setActiveDiscovery({
+          title: toyMeta.label,
+          category: toyMeta.categoryTag,
+          reading: dynamicReading,
+          fact: toyMeta.scienceFact,
+          source: toyMeta.sourceLabel,
+        });
       }
     },
-    [handleToggleZeroG, showToast, solarAlert.label]
+    [
+      handleToggleZeroG,
+      zeroG,
+      gravityScaleIdx,
+      hydroponicsLit,
+      earthLayerIdx,
+      showToast,
+      solarAlert.label,
+    ]
   );
 
   const handleCollectStar = useCallback(
@@ -536,6 +682,7 @@ export function CosmosGameHub({
     if (viewMode !== "hall") return;
     setTerminalOpen(false);
     setMapOpen(false);
+    setActiveDiscovery(null);
     cosmosSound.playWarpLaunch();
     setViewMode("warp");
   }, [viewMode]);
@@ -854,10 +1001,7 @@ export function CosmosGameHub({
           selectedBody={selectedBody}
           nearby={nearby}
           collectedStars={collectedStars}
-          zeroG={zeroG}
-          rocketLaunchNonce={rocketLaunchNonce}
-          beaconPulseUntil={beaconPulseUntil}
-          jukeboxPulseUntil={jukeboxPulseUntil}
+          exhibitState={exhibitState}
           quizCelebrationNonce={quizCelebrationNonce}
           liteMode={liteMode}
           effectsReduced={reducedMotion}
@@ -882,6 +1026,10 @@ export function CosmosGameHub({
           onProjectMarker={handleProjectMarker}
           onFpsSample={setFps}
           onJumpTriggered={() => cosmosSound.playJump()}
+          onSpeedRingBoost={() => {
+            cosmosSound.playSpeedRingBoost();
+            showToast("TURBO ESPACIAL! Anel de velocidade atravessado!");
+          }}
           onWebglError={() => setWebglFailed(true)}
         />
       </div>
@@ -975,6 +1123,22 @@ export function CosmosGameHub({
             <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             <span>
               {collectedStars.size}/{COSMIC_STARS.length}
+            </span>
+          </button>
+
+          {/* Contador de Experimentos Espaciais Descobertos (0/12) */}
+          <button
+            type="button"
+            onClick={() => {
+              cosmosSound.playUiClick();
+              setMapOpen(true);
+            }}
+            className="cosmos-toon-btn hidden items-center gap-1.5 bg-cosmos-cold px-3 py-1.5 font-display text-xs font-bold text-cosmos-ink sm:inline-flex"
+            title="Experimentos interativos descobertos na Nave"
+          >
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {discoveredToys.size}/{OBSERVATORY_TOYS.length}
             </span>
           </button>
         </div>
@@ -1105,6 +1269,42 @@ export function CosmosGameHub({
             <span>{toastMsg}</span>
           </div>
         </div>
+      )}
+
+      {/* CARD HQ DE DESCOBERTA CIENTÍFICA (aparece ao ativar qualquer um dos 12 experimentos!) */}
+      {activeDiscovery && !terminalOpen && !mapOpen && !simpleModeOpen && (
+        <aside
+          aria-label="Descoberta científica"
+          className="cosmos-toon-panel fixed bottom-36 right-3 z-30 w-[calc(100%-1.5rem)] max-w-[380px] p-4 sm:bottom-20 sm:right-5"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <span className="cosmos-toon-chip bg-cosmos-gold px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink">
+              {activeDiscovery.category}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveDiscovery(null)}
+              aria-label="Fechar card de descoberta"
+              className="cosmos-toon-btn inline-flex h-6 w-6 items-center justify-center bg-cosmos-elevated text-cosmos-text"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <h3 className="mt-2 font-display text-lg font-bold text-cosmos-text">
+            {activeDiscovery.title}
+          </h3>
+          {activeDiscovery.reading && (
+            <p className="cosmos-toon-chip mt-2 bg-cosmos-elevated px-2.5 py-1.5 font-mono text-[11px] font-bold text-cosmos-cold">
+              {activeDiscovery.reading}
+            </p>
+          )}
+          <p className="mt-2.5 text-xs leading-relaxed text-cosmos-text-muted">
+            {activeDiscovery.fact}
+          </p>
+          <p className="mt-2 font-mono text-[10px] font-bold text-cosmos-gold">
+            Fonte: {activeDiscovery.source}
+          </p>
+        </aside>
       )}
 
       {/* PROMPT FLUTUANTE DE INTERAÇÃO [E] (Estilo Videogame!) */}
@@ -1490,6 +1690,59 @@ export function CosmosGameHub({
                     </div>
                   );
                 })}
+              </div>
+              {/* Checklist dos 12 Experimentos Espaciais Interativos (com teleporte!) */}
+              <div className="mt-6 border-t-2 border-cosmos-ink pt-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="inline-flex items-center gap-2 font-display text-lg font-bold text-cosmos-cold">
+                    <FlaskConical className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      12 Experimentos Espaciais ({discoveredToys.size}/
+                      {OBSERVATORY_TOYS.length})
+                    </span>
+                  </h3>
+                  <span className="font-mono text-xs text-cosmos-text-muted">
+                    Clique para ir direto!
+                  </span>
+                </div>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {OBSERVATORY_TOYS.map((toy) => {
+                    const done = discoveredToys.has(toy.id);
+                    return (
+                      <button
+                        key={toy.id}
+                        type="button"
+                        onClick={() => {
+                          cosmosSound.playUiClick();
+                          setMapOpen(false);
+                          setViewMode("hall");
+                          setTeleportCommand({
+                            x: toy.pos[0],
+                            z:
+                              toy.pos[1] > 0
+                                ? toy.pos[1] - 1.8
+                                : toy.pos[1] + 1.8,
+                            yaw: toy.pos[1] > 0 ? Math.PI : 0,
+                            nonce: Date.now(),
+                          });
+                          showToast(`Teleportado para ${toy.label}`);
+                        }}
+                        className={`cosmos-toon-chip flex items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-transform hover:-translate-y-0.5 ${
+                          done
+                            ? "bg-cosmos-cold text-cosmos-ink font-bold"
+                            : "bg-cosmos-bg/85 text-cosmos-text"
+                        }`}
+                      >
+                        <span className="truncate">
+                          {toy.label} · {WING_META[toy.wing].badge}
+                        </span>
+                        <span className="shrink-0 font-mono text-[10px]">
+                          {done ? "✓" : "Ir →"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>

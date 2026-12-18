@@ -8,7 +8,10 @@ import {
   PlayableAstronautScene,
   type PlayerKinematicState,
 } from "@/components/game/PlayableAstronautScene";
-import { SpaceObservatoryWorldScene } from "@/components/game/SpaceObservatoryWorldScene";
+import {
+  SpaceObservatoryWorldScene,
+  type SpaceExhibitRuntimeState,
+} from "@/components/game/SpaceObservatoryWorldScene";
 import {
   clampObservatoryPosition,
   COSMIC_STARS,
@@ -82,10 +85,7 @@ export interface CosmosGameSceneProps {
   selectedBody: CupolaBodyId | null;
   nearby: NearbyInteractable;
   collectedStars: ReadonlySet<string>;
-  zeroG: boolean;
-  rocketLaunchNonce: number;
-  beaconPulseUntil: number;
-  jukeboxPulseUntil: number;
+  exhibitState: SpaceExhibitRuntimeState;
   quizCelebrationNonce: number;
   liteMode: boolean;
   effectsReduced: boolean;
@@ -116,8 +116,21 @@ export interface CosmosGameSceneProps {
   ) => void;
   onFpsSample: (fps: number) => void;
   onJumpTriggered: () => void;
+  onSpeedRingBoost: () => void;
   onWebglError: () => void;
 }
+
+const SPACE_BOOST_RINGS: ReadonlyArray<{
+  id: string;
+  pos: [number, number, number];
+  rotY: number;
+}> = [
+  { id: "ring-1", pos: [0, 5.5, 22], rotY: 0 },
+  { id: "ring-2", pos: [20, 4.5, 8], rotY: Math.PI / 3 },
+  { id: "ring-3", pos: [16, 5.5, -24], rotY: -Math.PI / 4 },
+  { id: "ring-4", pos: [-22, 4.5, -12], rotY: Math.PI / 2.2 },
+  { id: "ring-5", pos: [-18, 5.0, 20], rotY: -Math.PI / 3 },
+];
 
 function applyFov(camera: THREE.Camera, fov: number) {
   if (camera instanceof THREE.PerspectiveCamera) {
@@ -346,6 +359,8 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
   const rocketSpeedRef = useRef(0);
   const rocketGroupRef = useRef<THREE.Group | null>(null);
   const rocketFlameRef = useRef<THREE.Mesh | null>(null);
+  const rocketBoostUntilRef = useRef(0);
+  const lastBoostRingAtRef = useRef(0);
 
   // Referências da Cúpula / Sistema Solar
   const bodyGroupsRef = useRef<Record<CupolaBodyId, THREE.Group | null>>({
@@ -728,8 +743,11 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           dt * 7
         );
 
-        const maxSpd = input.sprint ? 34 : 19;
-        const targetSpd = thrustInput * maxSpd;
+        const ringBoostActive = performance.now() < rocketBoostUntilRef.current;
+        const maxSpd = ringBoostActive ? 48 : input.sprint ? 34 : 19;
+        const targetSpd = ringBoostActive
+          ? Math.max(38, thrustInput * maxSpd)
+          : thrustInput * maxSpd;
         rocketSpeedRef.current = THREE.MathUtils.lerp(
           rocketSpeedRef.current,
           targetSpd,
@@ -824,6 +842,23 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           );
           if (sd < 3.4) {
             props.onCollectStar(star.id);
+          }
+        }
+
+        // Anéis de Turbo Dourados no Sistema Solar!
+        if (performance.now() - lastBoostRingAtRef.current > 1200) {
+          for (const ring of SPACE_BOOST_RINGS) {
+            const rd = Math.hypot(
+              rocketPosRef.current.x - ring.pos[0],
+              rocketPosRef.current.y - ring.pos[1],
+              rocketPosRef.current.z - ring.pos[2]
+            );
+            if (rd < 3.6) {
+              lastBoostRingAtRef.current = performance.now();
+              rocketBoostUntilRef.current = performance.now() + 1800;
+              props.onSpeedRingBoost();
+              break;
+            }
           }
         }
 
@@ -935,12 +970,12 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     const justPressedJump = input.jump && !prevJumpPressedRef.current;
     prevJumpPressedRef.current = input.jump;
 
-    const grav = props.zeroG
+    const grav = props.exhibitState.zeroG
       ? OBSERVATORY_BOUNDS.zeroGGravity
       : OBSERVATORY_BOUNDS.gravity;
 
     if (justPressedJump && p.isGrounded) {
-      p.vy = props.zeroG
+      p.vy = props.exhibitState.zeroG
         ? OBSERVATORY_BOUNDS.zeroGJumpVelocity
         : OBSERVATORY_BOUNDS.jumpVelocity;
       p.isGrounded = false;
@@ -1069,7 +1104,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     <>
       <color
         attach="background"
-        args={[props.viewMode === "solar" ? "#120F33" : "#15193B"]}
+        args={[props.viewMode === "solar" ? "#0E0B29" : "#0F1233"]}
       />
 
       {/* MUNDO 1: OBSERVATÓRIO EM CRUZ + ASTRONAUTA JOGÁVEL 3D */}
@@ -1078,10 +1113,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         playerRef={playerRef}
         nearby={props.nearby}
         collectedStars={props.collectedStars}
-        zeroG={props.zeroG}
-        rocketLaunchNonce={props.rocketLaunchNonce}
-        beaconPulseUntil={props.beaconPulseUntil}
-        jukeboxPulseUntil={props.jukeboxPulseUntil}
+        exhibitState={props.exhibitState}
         quizCelebrationNonce={props.quizCelebrationNonce}
         solarAlert={props.solarAlert}
         asteroidCount={props.asteroidCount}
@@ -1097,7 +1129,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         visible={
           props.viewMode === "hall" && props.cameraMode !== "first-person"
         }
-        zeroG={props.zeroG}
+        zeroG={props.exhibitState.zeroG}
         effectsReduced={props.effectsReduced}
       />
 
@@ -1358,6 +1390,36 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             </group>
           );
         })}
+
+        {/* 5 Anéis Dourados de Velocidade (Turbo do Foguete!) + Faixa da Via Láctea */}
+        <mesh position={[0, 14, -30]} rotation={[0.45, 0.2, -0.3]}>
+          <torusGeometry args={[140, 18, 10, 48]} />
+          <meshBasicMaterial
+            color="#818CF8"
+            transparent
+            opacity={0.08}
+            depthWrite={false}
+          />
+        </mesh>
+
+        {SPACE_BOOST_RINGS.map((ring) => (
+          <group key={ring.id} position={ring.pos} rotation={[0, ring.rotY, 0]}>
+            <mesh>
+              <torusGeometry args={[2.75, 0.22, 12, 32]} />
+              <meshToonMaterial
+                color="#FFB830"
+                emissive="#FF7A4D"
+                emissiveIntensity={0.35}
+                gradientMap={atlas.toonGradient}
+              />
+              <Outlines thickness={0.04} color={INK} />
+            </mesh>
+            <mesh>
+              <torusGeometry args={[2.18, 0.08, 10, 28]} />
+              <meshBasicMaterial color="#38BDF8" />
+            </mesh>
+          </group>
+        ))}
 
         {/* Foguete Pilotável 3D no Sistema Solar! */}
         <PilotableRocketMesh

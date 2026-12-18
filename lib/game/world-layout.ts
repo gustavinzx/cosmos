@@ -5,7 +5,18 @@ export type GameWingId = "central" | "norte" | "leste" | "oeste" | "sul";
 export type GameCameraMode = "third-person" | "first-person" | "top-down";
 
 export type GameToyId =
-  "toy-zerog" | "toy-rocket" | "toy-beacon" | "toy-jukebox";
+  | "toy-zerog"
+  | "toy-rocket"
+  | "toy-gravity-scale"
+  | "toy-hydroponics"
+  | "toy-telescope"
+  | "toy-beacon"
+  | "toy-earth-layers"
+  | "toy-meteor"
+  | "toy-moon-rock"
+  | "toy-golden-record"
+  | "toy-blackhole"
+  | "toy-jukebox";
 
 export interface ObservatoryStationNode {
   id: NaveStationId;
@@ -31,6 +42,9 @@ export interface ObservatoryToyNode {
   wing: GameWingId;
   label: string;
   actionHint: string;
+  categoryTag: string;
+  scienceFact: string;
+  sourceLabel: string;
   pos: [number, number];
   accentHex: string;
   interactRadius: number;
@@ -53,6 +67,46 @@ export interface WingDoorSpec {
   /** "z" = atravessa ao longo do eixo Z (Norte/Sul); "x" = eixo X (Leste/Oeste) */
   axis: "x" | "z";
 }
+
+export const PLANET_WEIGHT_SAMPLES = [
+  { name: "Lua", gravityRatio: 0.165, kg70: "11,6 kg", color: "#CBD5E1" },
+  { name: "Mercúrio", gravityRatio: 0.378, kg70: "26,5 kg", color: "#A8A29E" },
+  { name: "Marte", gravityRatio: 0.379, kg70: "26,5 kg", color: "#FF7A4D" },
+  { name: "Terra", gravityRatio: 1.0, kg70: "70,0 kg", color: "#38BDF8" },
+  { name: "Saturno", gravityRatio: 1.065, kg70: "74,6 kg", color: "#FDE68A" },
+  { name: "Júpiter", gravityRatio: 2.528, kg70: "177,0 kg", color: "#FFB830" },
+] as const;
+
+export const EARTH_CUTAWAY_LAYERS = [
+  {
+    name: "Crosta Terrestre",
+    depth: "0 a 70 km",
+    temp: "~20 °C a 400 °C",
+    detail:
+      "Camada rochosa fina onde vivem os oceanos, continentes e toda a biosfera.",
+  },
+  {
+    name: "Manto Rochoso",
+    depth: "70 a 2.900 km",
+    temp: "~1.000 °C a 3.700 °C",
+    detail:
+      "Rocha quente em convecção lenta que move as placas tectônicas da Terra.",
+  },
+  {
+    name: "Núcleo Externo Líquido",
+    depth: "2.900 a 5.150 km",
+    temp: "~4.500 °C",
+    detail:
+      "Ferro e níquel fundidos em movimento — gera o campo magnético que nos protege!",
+  },
+  {
+    name: "Núcleo Interno Sólido",
+    depth: "5.150 a 6.371 km",
+    temp: "~5.400 °C",
+    detail:
+      "Esfera sólida de ferro-níquel tão quente quanto a superfície do Sol, comprimida pela pressão.",
+  },
+] as const;
 
 /**
  * Planta em Cruz (+) do Observatório Estelar Cosmos:
@@ -286,12 +340,19 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
   },
 ];
 
+/**
+ * 12 Experimentos & Brinquedos Espaciais Interativos espalhados pela Praça Central e 4 Alas!
+ */
 export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
   {
     id: "toy-zerog",
     wing: "central",
     label: "Alavanca Gravidade Zero",
     actionHint: "Alternar Gravidade Zero",
+    categoryTag: "FÍSICA ORBITAL",
+    scienceFact:
+      "Na Estação Espacial Internacional (a 400 km de altitude), a gravidade ainda é ~90% da superfície — astronautas flutuam porque estão em queda livre contínua em órbita!",
+    sourceLabel: "NASA ISS Microgravity",
     pos: [6.4, -4.4],
     accentHex: "#38BDF8",
     interactRadius: 2.8,
@@ -301,24 +362,140 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     wing: "central",
     label: "Mini-Foguete de Bancada",
     actionHint: "Lançar Mini-Foguete!",
+    categoryTag: "PROPULSÃO",
+    scienceFact:
+      "Para escapar da gravidade terrestre, um foguete precisa atingir ~11,2 km/s (mais de 40.000 km/h) — a chamada velocidade de escape, usando a 3ª Lei de Newton!",
+    sourceLabel: "NASA Rocket Principles",
     pos: [-6.4, -4.4],
     accentHex: "#FF7A4D",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-gravity-scale",
+    wing: "central",
+    label: "Balança de Gravidade Planetária",
+    actionHint: "Medir Peso em Outro Mundo",
+    categoryTag: "GRAVIDADE",
+    scienceFact:
+      "Sua massa nunca muda, mas seu peso depende da gravidade local: alguém de 70 kg na Terra pesaria só 11,6 kg na Lua e incríveis 177 kg nas nuvens de Júpiter!",
+    sourceLabel: "NASA Planetary Fact Sheet",
+    pos: [-6.4, 4.4],
+    accentHex: "#FFB830",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-hydroponics",
+    wing: "central",
+    label: "Estufa Hidropônica Espacial",
+    actionHint: "Ativar Luz Veggie (ISS)",
+    categoryTag: "ASTROBIOLOGIA",
+    scienceFact:
+      "A bordo da ISS, o experimento Veggie da NASA cultiva alfaces e flores usando LEDs vermelho-azulados (mais eficientes para a fotossíntese sem luz solar direta).",
+    sourceLabel: "NASA Veggie Plant Growth",
+    pos: [6.4, 4.4],
+    accentHex: "#4ADE80",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-telescope",
+    wing: "norte",
+    label: "Telescópio Infravermelho de Cúpula",
+    actionHint: "Mirar Telescópio no Espaço",
+    categoryTag: "OBSERVAÇÃO",
+    scienceFact:
+      "A luz viaja a 299.792 km/s — olhar galáxias a bilhões de anos-luz com o James Webb é literalmente observar o passado do Universo quando ele ainda era jovem!",
+    sourceLabel: "NASA JWST Science",
+    pos: [4.2, -16.8],
+    accentHex: "#38BDF8",
     interactRadius: 2.8,
   },
   {
     id: "toy-beacon",
     wing: "leste",
     label: "Botão de Alerta Solar",
-    actionHint: "Testar Sirene Solar",
-    pos: [14.2, -4.6],
-    accentHex: "#FFB830",
+    actionHint: "Testar Sirene de Clima Solar",
+    categoryTag: "CLIMA ESPACIAL",
+    scienceFact:
+      "Quando ejeções de massa coronal (CMEs) do Sol atingem a magnetosfera da Terra, partículas carregadas excitam oxigênio e nitrogênio criando as auroras polares!",
+    sourceLabel: "NOAA SWPC / NASA DONKI",
+    pos: [14.0, -4.6],
+    accentHex: "#F87171",
     interactRadius: 2.6,
+  },
+  {
+    id: "toy-earth-layers",
+    wing: "leste",
+    label: "Globo Cortado da Terra 3D",
+    actionHint: "Explodir Camadas da Terra",
+    categoryTag: "GEOFÍSICA",
+    scienceFact:
+      "O núcleo interno sólido da Terra atinge ~5.400 °C — quase a mesma temperatura da fotosfera do Sol — enquanto o núcleo externo líquido cria nosso escudo magnético.",
+    sourceLabel: "USGS / NASA Earth Observatory",
+    pos: [22.8, -4.4],
+    accentHex: "#38BDF8",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-meteor",
+    wing: "leste",
+    label: "Simulador de Impacto de Asteroides",
+    actionHint: "Disparar Chuva de Meteoros",
+    categoryTag: "DEFESA PLANETÁRIA",
+    scienceFact:
+      "Em 2022, a missão DART da NASA colidiu de propósito com o asteroide Dimorphos e provou pela primeira vez que podemos desviar a órbita de um corpo celeste!",
+    sourceLabel: "NASA Planetary Defense (DART)",
+    pos: [22.8, 4.4],
+    accentHex: "#FF7A4D",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-moon-rock",
+    wing: "oeste",
+    label: "Scanner de Rocha Lunar Apollo",
+    actionHint: "Escanear Amostra Lunar",
+    categoryTag: "EXPLORAÇÃO LUNAR",
+    scienceFact:
+      "Entre 1969 e 1972, os astronautas das missões Apollo trouxeram 382 kg de rochas e solo lunar — provas decisivas de que a Lua nasceu de um impacto gigante na Terra jovem.",
+    sourceLabel: "NASA Lunar Sample Laboratory",
+    pos: [-14.2, -4.4],
+    accentHex: "#7DD3FC",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-golden-record",
+    wing: "oeste",
+    label: "Disco de Ouro da Voyager (1977)",
+    actionHint: "Tocar Mensagem Interestelar",
+    categoryTag: "ESPAÇO INTERESTELAR",
+    scienceFact:
+      "As sondas Voyager 1 e 2 carregam discos de cobre banhados a ouro com saudações em 55 idiomas (incluindo português!), músicas de Bach a Chuck Berry e um mapa de pulsares.",
+    sourceLabel: "NASA JPL Voyager Golden Record",
+    pos: [-14.2, 4.4],
+    accentHex: "#FFB830",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-blackhole",
+    wing: "sul",
+    label: "Simulador de Buraco Negro",
+    actionHint: "Disparar Pulso Gravitacional",
+    categoryTag: "RELATIVIDADE",
+    scienceFact:
+      "Além do horizonte de eventos de um buraco negro, nem a luz escapa! Em 2019 e 2022, o telescópio EHT fotografou a sombra de M87* e de Sagitário A*, no centro da Via Láctea.",
+    sourceLabel: "NASA / Event Horizon Telescope",
+    pos: [-4.4, 23.2],
+    accentHex: "#A78BFA",
+    interactRadius: 2.9,
   },
   {
     id: "toy-jukebox",
     wing: "sul",
-    label: "Sintetizador Cósmico",
-    actionHint: "Tocar Melodia Espacial",
+    label: "Sintetizador de Sons Cósmicos",
+    actionHint: "Tocar Sonificação Espacial",
+    categoryTag: "SONIFICAÇÃO NASA",
+    scienceFact:
+      "O espaço é quase vácuo, mas a NASA converte ondas de plasma, campos magnéticos e luz de telescópios (Chandra, Hubble e JWST) em música científica chamada sonificação!",
+    sourceLabel: "NASA Chandra Sonification",
     pos: [0, 14.4],
     accentHex: "#4ADE80",
     interactRadius: 2.6,
@@ -338,7 +515,7 @@ export const COSMIC_STARS: readonly CosmicStarCollectible[] = [
     location: "ship",
     wingLabel: "Praça Central",
     title: "Estrela do Capitão",
-    pos: [7.6, 1.35, 4.2],
+    pos: [7.6, 1.35, 0],
   },
   {
     id: "star-north-gate",
@@ -352,14 +529,14 @@ export const COSMIC_STARS: readonly CosmicStarCollectible[] = [
     location: "ship",
     wingLabel: "Ala Leste",
     title: "Estrela do Asteroide Bennu",
-    pos: [22.5, 1.5, -4.2],
+    pos: [22.5, 1.5, 0],
   },
   {
     id: "star-east-orrery",
     location: "ship",
     wingLabel: "Ala Leste",
     title: "Estrela de Cassini (use o Jetpack!)",
-    pos: [25.6, 2.85, 3.6],
+    pos: [26.0, 2.9, 3.6],
   },
   {
     id: "star-west-hangar",
@@ -373,7 +550,7 @@ export const COSMIC_STARS: readonly CosmicStarCollectible[] = [
     location: "ship",
     wingLabel: "Ala Oeste",
     title: "Estrela do Telescópio Hubble",
-    pos: [-15.2, 1.4, 4.2],
+    pos: [-18.0, 2.5, 0],
   },
   {
     id: "star-south-quiz",
@@ -416,24 +593,19 @@ export function clampObservatoryPosition(
 ): { x: number; z: number } {
   const { plazaRadius, north, south, east, west } = OBSERVATORY_BOUNDS;
 
-  // 1. Verifica se já está em uma das 5 regiões caminháveis
   if (x * x + z * z <= plazaRadius * plazaRadius) return { x, z };
   if (isInsideRect(x, z, north)) return { x, z };
   if (isInsideRect(x, z, south)) return { x, z };
   if (isInsideRect(x, z, east)) return { x, z };
   if (isInsideRect(x, z, west)) return { x, z };
 
-  // 2. Projeta para o ponto mais próximo dentre as 5 regiões válidas
   const candidates: Array<{ x: number; z: number }> = [];
-
-  // Projeção no círculo central
   const dist = Math.hypot(x, z) || 1;
   candidates.push({
     x: (x / dist) * plazaRadius,
     z: (z / dist) * plazaRadius,
   });
 
-  // Projeção em cada uma das 4 alas
   for (const rect of [north, south, east, west]) {
     candidates.push({
       x: Math.max(rect.minX, Math.min(rect.maxX, x)),
