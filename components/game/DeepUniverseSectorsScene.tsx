@@ -1,6 +1,5 @@
 "use client";
 
-import { Outlines } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
@@ -9,8 +8,10 @@ import {
   GALAXY_DESTINATIONS,
   type CosmicDestinationSpec,
 } from "@/lib/game/universe-destinations";
-
-const INK = "#09071A";
+import {
+  PLANET_ATMO_FRAGMENT_SHADER,
+  PLANET_ATMO_VERTEX_SHADER,
+} from "@/lib/shaders/earthShader";
 
 interface DeepUniverseSectorsSceneProps {
   visible: boolean;
@@ -28,6 +29,164 @@ interface DeepUniverseSectorsSceneProps {
 function deterministicRand(seed: number): number {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
+}
+
+/**
+ * Gera textura equiretangular 512x256 procedural exclusiva para cada exoplaneta
+ * (bandas atmosféricas, continentes/oceanos, calotas polares, nuvens ou rios de magma).
+ */
+function createExoplanetTexturePair(
+  dest: CosmicDestinationSpec,
+  seedIdx: number
+): {
+  map: THREE.CanvasTexture | null;
+  emissiveMap: THREE.CanvasTexture | null;
+} {
+  if (typeof document === "undefined") return { map: null, emissiveMap: null };
+
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return { map: null, emissiveMap: null };
+
+  const isGas = Boolean(dest.surfaceTheme.isGasDeck);
+  const hasLava = Boolean(dest.surfaceTheme.hasLava);
+  const hasWater = Boolean(dest.surfaceTheme.hasWater);
+  const seed = (seedIdx + 1) * 73.1;
+
+  // Base cromática do planeta
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
+  baseGrad.addColorStop(0, dest.surfaceTheme.rockHex);
+  baseGrad.addColorStop(0.25, dest.bodyColorHex);
+  baseGrad.addColorStop(0.5, dest.surfaceTheme.groundHex);
+  baseGrad.addColorStop(0.75, dest.bodyColorHex);
+  baseGrad.addColorStop(1, dest.surfaceTheme.rockHex);
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  if (isGas) {
+    // Bandas turbulentas de ventos supersônicos (HD 189733 b)
+    for (let y = 0; y < h; y += 3) {
+      const wave =
+        Math.sin((y / h) * Math.PI * 9 + seed) * 0.5 +
+        Math.cos((y / h) * Math.PI * 19 - seed) * 0.5;
+      ctx.fillStyle =
+        wave > 0 ? dest.bodySecondaryHex : dest.surfaceTheme.craterHex;
+      ctx.globalAlpha = 0.18 + Math.abs(wave) * 0.24;
+      ctx.fillRect(0, y, w, 4);
+    }
+    // Redemoinhos / tempestades ovais
+    for (let i = 0; i < 18; i++) {
+      const cx = deterministicRand(i + seed) * w;
+      const cy = 32 + deterministicRand(i * 3 + seed) * (h - 64);
+      const rx = 18 + deterministicRand(i * 5 + seed) * 42;
+      const ry = 6 + deterministicRand(i * 7 + seed) * 14;
+      ctx.globalAlpha = 0.32;
+      ctx.fillStyle = i % 2 === 0 ? "#E0F2FE" : dest.bodySecondaryHex;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Continentes / mares / crateras rochosas orgânicas
+    for (let i = 0; i < 48; i++) {
+      const cx = deterministicRand(i * 2 + seed) * w;
+      const cy = 20 + deterministicRand(i * 4 + seed) * (h - 40);
+      const r = 14 + deterministicRand(i * 6 + seed) * 44;
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+      const col =
+        hasWater && i % 3 === 0
+          ? "#0284C7"
+          : i % 2 === 0
+            ? dest.bodySecondaryHex
+            : dest.surfaceTheme.craterHex;
+      g.addColorStop(0, col);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = hasWater && i % 3 === 0 ? 0.55 : 0.36;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Calotas polares geladas em planetas temperados
+    if (hasWater || dest.surfaceTheme.hasIceCrystals) {
+      ctx.globalAlpha = 0.72;
+      ctx.fillStyle = "#E0F2FE";
+      ctx.fillRect(0, 0, w, 18);
+      ctx.fillRect(0, h - 18, w, 18);
+    }
+
+    // Faixas sutis de nuvens
+    if (hasWater) {
+      for (let i = 0; i < 24; i++) {
+        const cx = deterministicRand(i * 9 + seed) * w;
+        const cy = 28 + deterministicRand(i * 11 + seed) * (h - 56);
+        const rx = 24 + deterministicRand(i * 13 + seed) * 58;
+        const ry = 4 + deterministicRand(i * 15 + seed) * 10;
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = "#FFFDF5";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  let emissiveMap: THREE.CanvasTexture | null = null;
+  if (hasLava) {
+    // Rios brilhantes de magma em 55 Cancri e
+    const emCanvas = document.createElement("canvas");
+    emCanvas.width = w;
+    emCanvas.height = h;
+    const ectx = emCanvas.getContext("2d");
+    if (ectx) {
+      ectx.fillStyle = "#000000";
+      ectx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) {
+        const sx = deterministicRand(i + seed) * w;
+        const sy = 24 + deterministicRand(i * 3 + seed) * (h - 48);
+        ectx.strokeStyle = i % 2 === 0 ? "#FF5E2B" : "#FFD43B";
+        ectx.lineWidth = 2 + deterministicRand(i * 7 + seed) * 4;
+        ectx.beginPath();
+        ectx.moveTo(sx, sy);
+        ectx.quadraticCurveTo(
+          sx + (deterministicRand(i * 5) - 0.5) * 90,
+          sy + (deterministicRand(i * 8) - 0.5) * 55,
+          sx + (deterministicRand(i * 11) - 0.5) * 120,
+          sy + (deterministicRand(i * 13) - 0.5) * 65
+        );
+        ectx.stroke();
+
+        // Também desenha no albedo
+        ctx.globalAlpha = 0.85;
+        ctx.strokeStyle = "#FF6B3D";
+        ctx.lineWidth = ectx.lineWidth;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(
+          sx + (deterministicRand(i * 5) - 0.5) * 90,
+          sy + (deterministicRand(i * 8) - 0.5) * 55,
+          sx + (deterministicRand(i * 11) - 0.5) * 120,
+          sy + (deterministicRand(i * 13) - 0.5) * 65
+        );
+        ctx.stroke();
+      }
+      emissiveMap = new THREE.CanvasTexture(emCanvas);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      emissiveMap.needsUpdate = true;
+    }
+  }
+
+  ctx.globalAlpha = 1;
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return { map, emissiveMap };
 }
 
 function createSpiralGalaxyGeometry(
@@ -99,6 +258,128 @@ function createStarSpriteTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+function DetailedExoplanetNode({
+  exo,
+  index,
+  selected,
+  liteMode,
+  effectsReduced,
+  onSelect,
+}: {
+  exo: CosmicDestinationSpec;
+  index: number;
+  selected: boolean;
+  liteMode: boolean;
+  effectsReduced: boolean;
+  onSelect: () => void;
+}) {
+  const spinRef = useRef<THREE.Group>(null);
+  const starColor = exo.hostStarColorHex ?? "#FF7A4D";
+
+  const textures = useMemo(
+    () => createExoplanetTexturePair(exo, index),
+    [exo, index]
+  );
+
+  useEffect(() => {
+    return () => {
+      textures.map?.dispose();
+      textures.emissiveMap?.dispose();
+    };
+  }, [textures]);
+
+  const atmoUniforms = useMemo(
+    () => ({
+      uSunDir: {
+        value: new THREE.Vector3(-0.78, 0.28, -0.56).normalize(),
+      },
+      uAtmoColor: { value: new THREE.Color(exo.surfaceTheme.accentHex) },
+      uIntensity: { value: exo.surfaceTheme.isGasDeck ? 0.72 : 0.56 },
+    }),
+    [exo.surfaceTheme.accentHex, exo.surfaceTheme.isGasDeck]
+  );
+
+  useFrame((_, delta) => {
+    if (!spinRef.current || effectsReduced) return;
+    spinRef.current.rotation.y +=
+      Math.min(delta, 0.05) * (0.28 + (index % 3) * 0.1);
+  });
+
+  return (
+    <group position={exo.spacePos}>
+      {/* Estrela hospedeira local iluminando o exoplaneta */}
+      <group position={[-exo.visualRadius * 3.1, 1.2, -exo.visualRadius * 2.2]}>
+        <mesh>
+          <sphereGeometry args={[1.65, 24, 24]} />
+          <meshBasicMaterial color={starColor} />
+        </mesh>
+        <mesh scale={1.65}>
+          <sphereGeometry args={[1.65, 18, 18]} />
+          <meshBasicMaterial
+            color={starColor}
+            transparent
+            opacity={0.24}
+            depthWrite={false}
+          />
+        </mesh>
+        <pointLight
+          intensity={3.6}
+          distance={38}
+          decay={0.7}
+          color={starColor}
+        />
+      </group>
+
+      {/* Exoplaneta PBR detalhado com relevo e atmosfera Fresnel */}
+      <group ref={spinRef} rotation={[0.16, 0, 0.12]}>
+        <mesh
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect();
+          }}
+        >
+          <sphereGeometry
+            args={[exo.visualRadius, liteMode ? 28 : 48, liteMode ? 28 : 48]}
+          />
+          <meshStandardMaterial
+            map={textures.map}
+            bumpMap={textures.map}
+            bumpScale={exo.surfaceTheme.isGasDeck ? 0.04 : 0.12}
+            emissive={exo.surfaceTheme.hasLava ? "#FF5E2B" : "#000000"}
+            emissiveMap={textures.emissiveMap}
+            emissiveIntensity={exo.surfaceTheme.hasLava ? 1.35 : 0}
+            roughness={exo.surfaceTheme.hasWater ? 0.45 : 0.78}
+            metalness={0.08}
+          />
+        </mesh>
+
+        {/* Halo atmosférico com shader Fresnel realista */}
+        {!liteMode && (
+          <mesh scale={1.12}>
+            <sphereGeometry args={[exo.visualRadius, 28, 28]} />
+            <shaderMaterial
+              vertexShader={PLANET_ATMO_VERTEX_SHADER}
+              fragmentShader={PLANET_ATMO_FRAGMENT_SHADER}
+              uniforms={atmoUniforms}
+              transparent
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              side={THREE.BackSide}
+            />
+          </mesh>
+        )}
+      </group>
+
+      {selected && (
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[exo.visualRadius * 1.55, 0.08, 10, 48]} />
+          <meshBasicMaterial color="#FFB830" />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 function SpiralGalaxyCluster({
   dest,
   index,
@@ -120,7 +401,7 @@ function SpiralGalaxyCluster({
   const isSombrero = dest.id === "sombreiro-m104";
   const isLmc = dest.id === "nuvem-magalhaes";
 
-  const pointCount = liteMode ? 320 : 720;
+  const pointCount = liteMode ? 360 : 880;
   const geom = useMemo(
     () =>
       createSpiralGalaxyGeometry(
@@ -172,13 +453,12 @@ function SpiralGalaxyCluster({
           />
         </points>
 
-        {/* Bulbo luminoso central */}
         <mesh>
-          <sphereGeometry args={[dest.visualRadius * 0.19, 18, 18]} />
+          <sphereGeometry args={[dest.visualRadius * 0.19, 20, 20]} />
           <meshBasicMaterial color="#FFFDF5" />
         </mesh>
         <mesh scale={1.75}>
-          <sphereGeometry args={[dest.visualRadius * 0.19, 16, 16]} />
+          <sphereGeometry args={[dest.visualRadius * 0.19, 18, 18]} />
           <meshBasicMaterial
             color={dest.bodySecondaryHex}
             transparent
@@ -187,10 +467,9 @@ function SpiralGalaxyCluster({
           />
         </mesh>
 
-        {/* Faixa de poeira característica da Galáxia do Sombreiro */}
         {isSombrero && (
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[dest.visualRadius * 0.85, 0.55, 10, 40]} />
+            <torusGeometry args={[dest.visualRadius * 0.85, 0.55, 10, 44]} />
             <meshBasicMaterial
               color="#FFB830"
               transparent
@@ -201,7 +480,6 @@ function SpiralGalaxyCluster({
         )}
       </group>
 
-      {/* Anel discreto de destaque quando selecionada */}
       {selected && (
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[dest.visualRadius * 1.05, 0.22, 10, 48]} />
@@ -209,7 +487,6 @@ function SpiralGalaxyCluster({
         </mesh>
       )}
 
-      {/* Esfera clicável invisível */}
       <mesh
         onClick={(e) => {
           e.stopPropagation();
@@ -242,37 +519,44 @@ function SagittariusABlackHole({
 
   return (
     <group position={dest.spacePos}>
-      {/* Horizonte de Eventos negro com contorno brilhante */}
       <mesh
         onClick={(e) => {
           e.stopPropagation();
           onSelect();
         }}
       >
-        <sphereGeometry args={[4.1, 28, 28]} />
+        <sphereGeometry args={[4.1, 32, 32]} />
         <meshBasicMaterial color="#05030D" />
-        <Outlines thickness={0.18} color="#FFB830" />
+      </mesh>
+      {/* Anel de fótons fino ao redor do horizonte de eventos */}
+      <mesh scale={1.06}>
+        <sphereGeometry args={[4.1, 28, 28]} />
+        <meshBasicMaterial
+          color="#FFB830"
+          transparent
+          opacity={0.28}
+          side={THREE.BackSide}
+          depthWrite={false}
+        />
       </mesh>
 
-      {/* Disco de acreção incandescente giratório */}
       <group ref={diskRef} rotation={[0.38, 0, 0.2]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[7.4, 1.05, 14, 48]} />
+          <torusGeometry args={[7.4, 1.05, 16, 56]} />
           <meshBasicMaterial color="#FF7A4D" transparent opacity={0.88} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[5.5, 0.52, 12, 42]} />
+          <torusGeometry args={[5.5, 0.52, 14, 48]} />
           <meshBasicMaterial color="#FFF3B0" />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[10.2, 0.35, 10, 48]} />
+          <torusGeometry args={[10.2, 0.35, 12, 56]} />
           <meshBasicMaterial color="#A78BFA" transparent opacity={0.55} />
         </mesh>
       </group>
 
-      {/* Jatos relativísticos polares */}
       <mesh position={[0, 12, 0]}>
-        <coneGeometry args={[1.6, 16, 12, 1, true]} />
+        <coneGeometry args={[1.6, 16, 16, 1, true]} />
         <meshBasicMaterial
           color="#A78BFA"
           transparent
@@ -282,7 +566,7 @@ function SagittariusABlackHole({
         />
       </mesh>
       <mesh position={[0, -12, 0]} rotation={[Math.PI, 0, 0]}>
-        <coneGeometry args={[1.6, 16, 12, 1, true]} />
+        <coneGeometry args={[1.6, 16, 16, 1, true]} />
         <meshBasicMaterial
           color="#A78BFA"
           transparent
@@ -303,7 +587,7 @@ function SagittariusABlackHole({
 }
 
 /**
- * Rastro estilizado de propulsão do foguete cartoon voando pelo espaço!
+ * Rastro luminoso atrás da nave espacial em voo!
  */
 function RocketExhaustTrail({
   visible,
@@ -340,9 +624,9 @@ function RocketExhaustTrail({
         const fwdX = -Math.sin(rocketYawRef.current);
         const fwdZ = -Math.cos(rocketYawRef.current);
         hist[0].set(
-          rocketPosRef.current.x - fwdX * 1.45,
-          rocketPosRef.current.y,
-          rocketPosRef.current.z - fwdZ * 1.45
+          rocketPosRef.current.x - fwdX * 2.1,
+          rocketPosRef.current.y - 0.1,
+          rocketPosRef.current.z - fwdZ * 2.1
         );
       } else {
         hist[0].set(0, -999, 0);
@@ -359,7 +643,7 @@ function RocketExhaustTrail({
         m.visible = true;
         m.position.copy(p);
         const frac = 1 - i / puffCount;
-        m.scale.setScalar(0.18 + frac * 0.42);
+        m.scale.setScalar(0.18 + frac * 0.48);
       }
     }
   });
@@ -388,13 +672,12 @@ function RocketExhaustTrail({
 }
 
 /**
- * Setores 2 (Exoplanetas reais NASA) e 3 (Outras Galáxias + Sagitário A*)
- * + Anéis de Fronteira Cósmica + Rastro do Foguete!
+ * Setores 2 (Exoplanetas PBR com texturas procedurais e atmosfera Fresnel)
+ * e 3 (Outras Galáxias + Buraco Negro Sagitário A*) + Rastro da Nave!
  */
 export function DeepUniverseSectorsScene({
   visible,
   selectedDestinationId,
-  toonGradient,
   liteMode,
   effectsReduced,
   rocketFlightMode,
@@ -403,17 +686,8 @@ export function DeepUniverseSectorsScene({
   rocketSpeedRef,
   onSelectDestination,
 }: DeepUniverseSectorsSceneProps) {
-  const exoSpinRefs = useRef<Array<THREE.Group | null>>([]);
   const starMap = useMemo(() => createStarSpriteTexture(), []);
   useEffect(() => () => starMap?.dispose(), [starMap]);
-
-  useFrame((_, delta) => {
-    if (!visible || effectsReduced) return;
-    const dt = Math.min(delta, 0.05);
-    exoSpinRefs.current.forEach((grp, idx) => {
-      if (grp) grp.rotation.y += dt * (0.35 + (idx % 3) * 0.14);
-    });
-  });
 
   return (
     <group visible={visible}>
@@ -437,107 +711,18 @@ export function DeepUniverseSectorsScene({
         />
       </mesh>
 
-      {/* SETOR 2: 5 EXOPLANETAS REAIS NASA COM ESTRELAS HOSPEDEIRAS */}
-      {EXOPLANET_DESTINATIONS.map((exo, idx) => {
-        const starColor = exo.hostStarColorHex ?? "#FF7A4D";
-        const isSelected = selectedDestinationId === exo.id;
-        return (
-          <group key={exo.id} position={exo.spacePos}>
-            {/* Estrela hospedeira local iluminando o exoplaneta */}
-            <group
-              position={[-exo.visualRadius * 3.1, 1.2, -exo.visualRadius * 2.2]}
-            >
-              <mesh>
-                <sphereGeometry args={[1.65, 20, 20]} />
-                <meshBasicMaterial color={starColor} />
-              </mesh>
-              <mesh scale={1.5}>
-                <sphereGeometry args={[1.65, 16, 16]} />
-                <meshBasicMaterial
-                  color={starColor}
-                  transparent
-                  opacity={0.26}
-                  depthWrite={false}
-                />
-              </mesh>
-              <pointLight
-                intensity={2.8}
-                distance={32}
-                decay={0.8}
-                color={starColor}
-              />
-            </group>
-
-            {/* Planeta principal clicável */}
-            <group
-              ref={(el) => {
-                exoSpinRefs.current[idx] = el;
-              }}
-            >
-              <mesh
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectDestination(exo.id);
-                }}
-              >
-                <sphereGeometry
-                  args={[
-                    exo.visualRadius,
-                    liteMode ? 22 : 34,
-                    liteMode ? 22 : 34,
-                  ]}
-                />
-                <meshToonMaterial
-                  color={exo.bodyColorHex}
-                  emissive={
-                    exo.surfaceTheme.hasLava ? "#FF5E2B" : exo.bodySecondaryHex
-                  }
-                  emissiveIntensity={exo.surfaceTheme.hasLava ? 0.42 : 0.14}
-                  gradientMap={toonGradient}
-                />
-                <Outlines thickness={exo.visualRadius * 0.04} color={INK} />
-              </mesh>
-
-              {/* Faixa / banda atmosférica estilizada para diferenciar cada exoplaneta */}
-              <mesh rotation={[0.35 + idx * 0.25, 0, 0.22]}>
-                <torusGeometry
-                  args={[
-                    exo.visualRadius * 1.03,
-                    exo.visualRadius * 0.1,
-                    8,
-                    32,
-                  ]}
-                />
-                <meshToonMaterial
-                  color={exo.bodySecondaryHex}
-                  gradientMap={toonGradient}
-                />
-              </mesh>
-
-              {/* Halo atmosférico suave */}
-              {!liteMode && (
-                <mesh scale={1.15}>
-                  <sphereGeometry args={[exo.visualRadius, 20, 20]} />
-                  <meshBasicMaterial
-                    color={exo.surfaceTheme.accentHex}
-                    transparent
-                    opacity={0.14}
-                    depthWrite={false}
-                  />
-                </mesh>
-              )}
-            </group>
-
-            {/* Anel de alvo quando selecionado */}
-            {isSelected && (
-              <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[exo.visualRadius * 1.6, 0.1, 10, 36]} />
-                <meshBasicMaterial color="#FFB830" />
-              </mesh>
-            )}
-          </group>
-        );
-      })}
+      {/* SETOR 2: 5 EXOPLANETAS REAIS NASA COM TEXTURAS PBR & ATMOSFERA FRESNEL */}
+      {EXOPLANET_DESTINATIONS.map((exo, idx) => (
+        <DetailedExoplanetNode
+          key={exo.id}
+          exo={exo}
+          index={idx}
+          selected={selectedDestinationId === exo.id}
+          liteMode={liteMode}
+          effectsReduced={effectsReduced}
+          onSelect={() => onSelectDestination(exo.id)}
+        />
+      ))}
 
       {/* SETOR 3: 4 GALÁXIAS ESPIRAIS/SATÉLITE + BURACO NEGRO SAGITÁRIO A* */}
       {GALAXY_DESTINATIONS.map((gal, idx) =>
@@ -563,7 +748,7 @@ export function DeepUniverseSectorsScene({
         )
       )}
 
-      {/* Rastro animado atrás do foguete em voo */}
+      {/* Rastro animado atrás da nave em voo */}
       <RocketExhaustTrail
         visible={rocketFlightMode && !selectedDestinationId}
         rocketPosRef={rocketPosRef}

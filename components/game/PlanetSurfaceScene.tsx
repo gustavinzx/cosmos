@@ -1,12 +1,11 @@
 "use client";
 
-import { Outlines, Stars } from "@react-three/drei";
+import { Environment, Lightformer, Stars } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RealNasaModel } from "@/components/game/RealNasaModelScene";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
-
-const INK = "#09071A";
 
 interface PlanetSurfaceSceneProps {
   visible: boolean;
@@ -18,56 +17,220 @@ interface PlanetSurfaceSceneProps {
   onTakeOff: () => void;
 }
 
-const CRATER_LAYOUT: ReadonlyArray<{
-  pos: [number, number, number];
-  r: number;
-}> = [
-  { pos: [-5.8, 0.03, -4.4], r: 2.1 },
-  { pos: [-9.2, 0.03, 2.8], r: 2.5 },
-  { pos: [8.4, 0.03, 4.6], r: 2.2 },
-  { pos: [9.8, 0.03, -5.8], r: 1.9 },
-  { pos: [-3.4, 0.03, 8.8], r: 2.4 },
-  { pos: [3.2, 0.03, 9.6], r: 1.6 },
-  { pos: [-8.6, 0.03, -8.4], r: 1.8 },
-];
+function hash2d(x: number, y: number): number {
+  const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
 
-const ROCK_LAYOUT: ReadonlyArray<{
+/**
+ * Cria textura PBR procedural de alta resolução (512x512) para o solo planetário
+ * com estratos rochosos, micro-crateras, poeira e detalhes de bioma.
+ */
+function createPlanetaryGroundTexture(
+  groundHex: string,
+  craterHex: string,
+  rockHex: string,
+  seedNum: number
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.fillStyle = groundHex;
+  ctx.fillRect(0, 0, size, size);
+
+  // Helper que desenha de forma 100% contínua (seamless wrapping em 9 quadrantes, ZERO costura!)
+  const drawWrapped = (fn: (ox: number, oy: number) => void) => {
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        fn(ox, oy);
+      }
+    }
+  };
+
+  // Manchas suaves de relevo / poeira mineral (seamless)
+  for (let i = 0; i < 48; i++) {
+    const x = hash2d(i + seedNum, 1.3) * size;
+    const y = hash2d(i + seedNum, 4.7) * size;
+    const r = 28 + hash2d(i + seedNum, 9.1) * 72;
+    ctx.globalAlpha = 0.2;
+    drawWrapped((ox, oy) => {
+      const cx = x + ox;
+      const cy = y + oy;
+      if (cx + r < 0 || cx - r > size || cy + r < 0 || cy - r > size) return;
+      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+      grad.addColorStop(0, i % 2 === 0 ? rockHex : craterHex);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // Micro-crateras de impacto com borda iluminada (seamless)
+  for (let i = 0; i < 36; i++) {
+    const x = hash2d(i * 2 + seedNum, 2.1) * size;
+    const y = hash2d(i * 2 + seedNum, 6.4) * size;
+    const r = 6 + hash2d(i * 2 + seedNum, 8.9) * 24;
+    drawWrapped((ox, oy) => {
+      const cx = x + ox;
+      const cy = y + oy;
+      if (
+        cx + r + 4 < 0 ||
+        cx - r - 4 > size ||
+        cy + r + 4 < 0 ||
+        cy - r - 4 > size
+      )
+        return;
+      ctx.globalAlpha = 0.34;
+      ctx.fillStyle = craterHex;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.26;
+      ctx.strokeStyle = rockHex;
+      ctx.lineWidth = Math.max(1.5, r * 0.14);
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.08, cy - r * 0.08, r * 1.02, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+  }
+
+  // Granulação rochosa fina
+  for (let i = 0; i < 600; i++) {
+    const x = hash2d(i * 3 + seedNum, 3.3) * size;
+    const y = hash2d(i * 3 + seedNum, 7.7) * size;
+    const s = 1 + hash2d(i, 5.2) * 3.5;
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = i % 3 === 0 ? "#FFFDF5" : craterHex;
+    ctx.fillRect(x, y, s, s);
+  }
+
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Cria geometria 3D de terreno planetário esculpido (colinas periféricas, crateras
+ * suaves e platô central nivelado em y = 0 para caminhada e pouso precisos).
+ */
+function createSculptedTerrainGeometry(radius: number, seed: number) {
+  const geom = new THREE.CircleGeometry(radius, 64);
+  // Subdivide via Ring-style radial displacement using PlaneGeometry mapped to disc
+  geom.dispose();
+
+  const segs = 56;
+  const plane = new THREE.PlaneGeometry(radius * 2, radius * 2, segs, segs);
+  plane.rotateX(-Math.PI / 2);
+
+  const pos = plane.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let z = pos.getZ(i);
+    const dist = Math.hypot(x, z);
+    if (dist > radius) {
+      x *= radius / dist;
+      z *= radius / dist;
+      pos.setX(i, x);
+      pos.setZ(i, z);
+    }
+
+    // Platô central plano (r < 9.5) para o astronauta, foguete e rover ficarem perfeitamente apoiados
+    const edgeFactor = THREE.MathUtils.smoothstep(dist, 8.8, radius * 0.96);
+    const ridge =
+      (Math.sin(x * 0.34 + seed) * Math.cos(z * 0.31 - seed) * 0.95 +
+        Math.sin((x + z) * 0.22 + seed * 2) * 0.65 +
+        0.55) *
+      edgeFactor;
+    // Borda cai levemente na extremidade extrema formando um horizonte curvo natural
+    const rimFalloff =
+      THREE.MathUtils.smoothstep(dist, radius * 0.88, radius) * 1.4;
+    pos.setY(i, ridge - rimFalloff);
+  }
+
+  plane.computeVertexNormals();
+  return plane;
+}
+
+const BENNU_BOULDERS: ReadonlyArray<{
   pos: [number, number, number];
+  size: number;
   scale: [number, number, number];
-  rotY: number;
+  rot: [number, number, number];
 }> = [
-  { pos: [-11.5, 0.75, -5.2], scale: [1.3, 1.4, 1.1], rotY: 0.4 },
-  { pos: [-12.2, 0.9, 1.6], scale: [1.5, 1.8, 1.2], rotY: 1.1 },
-  { pos: [-7.5, 0.65, -10.8], scale: [1.2, 1.2, 1.0], rotY: 2.2 },
-  { pos: [11.2, 0.85, -7.8], scale: [1.4, 1.6, 1.3], rotY: 0.8 },
-  { pos: [12.4, 0.7, 2.2], scale: [1.3, 1.3, 1.2], rotY: 1.9 },
-  { pos: [7.8, 0.65, 10.6], scale: [1.2, 1.1, 1.4], rotY: 2.7 },
-  { pos: [-8.4, 0.8, 9.8], scale: [1.4, 1.5, 1.1], rotY: 0.2 },
-  { pos: [2.2, 0.95, -12.6], scale: [1.7, 2.0, 1.4], rotY: 1.5 },
-  { pos: [-2.8, 0.75, -12.2], scale: [1.1, 1.4, 1.0], rotY: 0.6 },
+  {
+    pos: [-11.8, -0.35, -6.2],
+    size: 2.2,
+    scale: [1.35, 0.65, 1.1],
+    rot: [0.2, 0.8, 0.15],
+  },
+  {
+    pos: [-12.6, -0.4, 3.4],
+    size: 2.5,
+    scale: [1.25, 0.58, 1.3],
+    rot: [0.3, 1.4, 0.2],
+  },
+  {
+    pos: [12.0, -0.35, -7.4],
+    size: 2.3,
+    scale: [1.4, 0.62, 1.05],
+    rot: [0.15, 2.2, 0.25],
+  },
+  {
+    pos: [12.4, -0.3, 4.6],
+    size: 2.0,
+    scale: [1.3, 0.6, 1.2],
+    rot: [0.25, 0.4, 0.2],
+  },
+  {
+    pos: [-4.8, -0.45, -13.0],
+    size: 2.8,
+    scale: [1.5, 0.64, 1.15],
+    rot: [0.1, 1.9, 0.12],
+  },
+  {
+    pos: [5.4, -0.4, -12.6],
+    size: 2.2,
+    scale: [1.35, 0.6, 1.2],
+    rot: [0.2, 2.8, 0.18],
+  },
 ];
 
 const CLOUD_PUFFS: ReadonlyArray<{
   pos: [number, number, number];
   r: number;
 }> = [
-  { pos: [-13, -1.8, -11], r: 4.5 },
-  { pos: [14, -2.1, -9], r: 5.0 },
-  { pos: [-14, -1.6, 10], r: 4.8 },
-  { pos: [13, -2.0, 12], r: 5.2 },
-  { pos: [0, -2.3, -16], r: 5.8 },
-  { pos: [0, -2.2, 16], r: 5.4 },
+  { pos: [-14, -2.0, -11], r: 5.2 },
+  { pos: [15, -2.2, -9], r: 5.6 },
+  { pos: [-14, -1.8, 11], r: 5.0 },
+  { pos: [14, -2.1, 12], r: 5.4 },
+  { pos: [0, -2.5, -17], r: 6.2 },
+  { pos: [0, -2.4, 17], r: 5.8 },
 ];
 
 /**
- * Diorama 3D jogável da superfície de qualquer planeta ou exoplaneta pousável!
- * O astronauta caminha com a gravidade real do planeta ao lado do Foguete Cosmos
- * pousado e da Estação de Pesquisa holográfica (clicáveis para abrir detalhes NASA).
+ * Superfície 3D jogável com modelos oficiais NASA (.glb):
+ * - Terreno 3D esculpido e texturizado com PBR + bumpMap
+ * - Módulo Lunar Apollo / Saturn V pousado (clicável para decolar!)
+ * - Rover Opportunity, Helicóptero Ingenuity, Viking Lander e Base Station NASA reais
+ * - Rochas espaciais 3D reais baseadas no asteroide Bennu da NASA
  */
 export function PlanetSurfaceScene({
   visible,
   destination,
-  toonGradient,
   liteMode,
   effectsReduced,
   onInspectPlanet,
@@ -75,25 +238,54 @@ export function PlanetSurfaceScene({
 }: PlanetSurfaceSceneProps) {
   const holoOrbRef = useRef<THREE.Mesh>(null);
   const beaconRingRef = useRef<THREE.Mesh>(null);
-  const flagClothRef = useRef<THREE.Mesh>(null);
+  const ingenuityRef = useRef<THREE.Group>(null);
   const rocketSteamRef = useRef<THREE.Mesh>(null);
+
+  const seed = useMemo(() => {
+    if (!destination) return 1;
+    let acc = 0;
+    for (let i = 0; i < destination.id.length; i++) {
+      acc += destination.id.charCodeAt(i) * (i + 1);
+    }
+    return (acc % 97) * 0.13 + 1;
+  }, [destination]);
+
+  const groundTex = useMemo(() => {
+    if (!destination) return null;
+    const t = destination.surfaceTheme;
+    return createPlanetaryGroundTexture(
+      t.groundHex,
+      t.craterHex,
+      t.rockHex,
+      seed
+    );
+  }, [destination, seed]);
+
+  useEffect(() => () => groundTex?.dispose(), [groundTex]);
+
+  const terrainGeom = useMemo(
+    () => createSculptedTerrainGeometry(18.5, seed),
+    [seed]
+  );
+  useEffect(() => () => terrainGeom.dispose(), [terrainGeom]);
 
   useFrame((state, delta) => {
     if (!visible || effectsReduced) return;
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     if (holoOrbRef.current) {
-      holoOrbRef.current.rotation.y += dt * 1.3;
-      holoOrbRef.current.position.y = 2.1 + Math.sin(t * 2.5) * 0.14;
+      holoOrbRef.current.rotation.y += dt * 1.1;
+      holoOrbRef.current.position.y = 2.6 + Math.sin(t * 2.3) * 0.14;
     }
     if (beaconRingRef.current) {
-      beaconRingRef.current.rotation.z += dt * 0.9;
+      beaconRingRef.current.rotation.z += dt * 0.85;
     }
-    if (flagClothRef.current) {
-      flagClothRef.current.rotation.y = Math.sin(t * 3.1) * 0.14;
+    if (ingenuityRef.current) {
+      ingenuityRef.current.position.y = 2.0 + Math.sin(t * 3.0) * 0.35;
+      ingenuityRef.current.rotation.y += dt * 0.45;
     }
     if (rocketSteamRef.current) {
-      const s = 1 + Math.sin(t * 4.5) * 0.12;
+      const s = 1 + Math.sin(t * 4.2) * 0.12;
       rocketSteamRef.current.scale.set(s, 1, s);
     }
   });
@@ -102,45 +294,76 @@ export function PlanetSurfaceScene({
 
   const theme = destination.surfaceTheme;
   const starColor = destination.hostStarColorHex ?? "#FFB830";
+  const useSaturnV = destination.id === "terra" || Boolean(theme.isGasDeck);
+  const useViking =
+    destination.id === "venus" ||
+    destination.id === "mercurio" ||
+    destination.id === "kepler-186-f";
 
   return (
     <group visible={visible}>
-      {/* Iluminação estilizada do céu planetário */}
-      <ambientLight intensity={0.62} color="#DDE7FF" />
+      {/* Iluminação de estúdio PBR para dar brilho metálico real às naves e trajes NASA */}
+      <Environment resolution={128} frames={1}>
+        <Lightformer
+          form="ring"
+          intensity={3.0}
+          color="#FFF8E7"
+          scale={18}
+          position={[14, 18, -12]}
+          rotation={[Math.PI / 3, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.9}
+          color={theme.horizonHex}
+          scale={[24, 8, 1]}
+          position={[0, 5, -18]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.5}
+          color="#82CFFF"
+          scale={[18, 8, 1]}
+          position={[-16, 8, 10]}
+          rotation={[0, Math.PI / 2, 0]}
+        />
+      </Environment>
+
+      <ambientLight intensity={0.48} color="#DCE6FF" />
       <hemisphereLight
-        args={[theme.horizonHex, theme.craterHex, 0.68]}
-        position={[0, 24, 0]}
+        args={[theme.horizonHex, theme.craterHex, 0.72]}
+        position={[0, 26, 0]}
       />
       <directionalLight
-        position={[18, 26, -14]}
-        intensity={1.55}
+        position={[20, 28, -16]}
+        intensity={1.95}
         color="#FFF5DF"
       />
       <pointLight
-        position={[0, 5.5, -4.6]}
-        intensity={2.2}
+        position={[0, 4.8, -5.2]}
+        intensity={2.4}
         distance={16}
         color={theme.accentHex}
       />
 
-      {/* Céu estrelado + abóbada atmosférica */}
+      {/* Céu estrelado */}
       <Stars
-        radius={130}
-        depth={45}
-        count={liteMode ? 700 : 1600}
+        radius={140}
+        depth={50}
+        count={liteMode ? 800 : 1800}
         factor={3.6}
         saturation={0.25}
         fade
         speed={0}
       />
 
-      {/* Estrela / Sol local brilhando no céu */}
-      <group position={[26, 22, -46]}>
+      {/* Estrela / Sol local no céu */}
+      <group position={[28, 22, -48]}>
         <mesh>
           <sphereGeometry args={[4.4, 24, 24]} />
           <meshBasicMaterial color={starColor} />
         </mesh>
-        <mesh scale={1.55}>
+        <mesh scale={1.65}>
           <sphereGeometry args={[4.4, 20, 20]} />
           <meshBasicMaterial
             color={starColor}
@@ -153,21 +376,21 @@ export function PlanetSurfaceScene({
 
       {/* Anéis gigantes cruzando o céu em Saturno / Urano */}
       {theme.hasRingsInSky && (
-        <mesh position={[0, 6, -34]} rotation={[1.22, 0.25, 0.18]}>
-          <ringGeometry args={[28, 42, 64]} />
+        <mesh position={[0, 7, -34]} rotation={[1.22, 0.25, 0.18]}>
+          <ringGeometry args={[28, 44, 64]} />
           <meshBasicMaterial
             color={theme.rockHex}
             transparent
-            opacity={0.34}
+            opacity={0.36}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
         </mesh>
       )}
 
-      {/* Halo de horizonte colorido ao redor da ilha planetária */}
-      <mesh position={[0, -0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[16.2, 34, 48]} />
+      {/* Halo atmosférico no horizonte */}
+      <mesh position={[0, -0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[17.5, 38, 48]} />
         <meshBasicMaterial
           color={theme.horizonHex}
           transparent
@@ -178,7 +401,7 @@ export function PlanetSurfaceScene({
       </mesh>
 
       {/* ============================================================
-          SOLO PLANETÁRIO CLICÁVEL (Clique em qualquer ponto para detalhes!)
+          SOLO PLANETÁRIO ESCULPIDO E TEXTURIZADO (CLIQUE PARA DETALHES!)
          ============================================================ */}
       <group
         onClick={(e) => {
@@ -186,156 +409,128 @@ export function PlanetSurfaceScene({
           onInspectPlanet();
         }}
       >
-        {/* Camada superior transparente de detecção limpa de clique sobre todo o planeta */}
-        <mesh
-          position={[0, 0.03, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          onClick={(e) => {
-            e.stopPropagation();
-            onInspectPlanet();
-          }}
-        >
-          <circleGeometry args={[16.2, 44]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
         {theme.isGasDeck ? (
-          /* Plataforma flutuante científica para gigantes gasosos (honestidade científica!) */
+          /* Plataforma orbital científica suspensa sobre as nuvens dos gigantes gasosos */
           <group>
             <mesh position={[0, -0.35, 0]}>
-              <cylinderGeometry args={[15.8, 13.8, 0.7, 36]} />
-              <meshToonMaterial color="#262554" gradientMap={toonGradient} />
-              <Outlines thickness={0.07} color={INK} />
+              <cylinderGeometry args={[16.2, 14.2, 0.7, 48]} />
+              <meshStandardMaterial
+                color="#252850"
+                metalness={0.55}
+                roughness={0.35}
+              />
             </mesh>
             <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[14.4, 15.6, 48]} />
+              <ringGeometry args={[14.8, 16.0, 56]} />
               <meshBasicMaterial color={theme.accentHex} />
             </mesh>
-            {/* Camadas de nuvens coloridas girando abaixo da plataforma */}
-            <mesh position={[0, -3.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[52, 48]} />
-              <meshToonMaterial
+            <mesh position={[0, -3.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[58, 48]} />
+              <meshStandardMaterial
+                map={groundTex}
                 color={theme.groundHex}
-                gradientMap={toonGradient}
+                roughness={0.9}
               />
             </mesh>
             {CLOUD_PUFFS.map((puff, i) => (
               <mesh key={i} position={puff.pos}>
-                <sphereGeometry args={[puff.r, 16, 14]} />
-                <meshToonMaterial
+                <sphereGeometry args={[puff.r, 20, 16]} />
+                <meshStandardMaterial
                   color={i % 2 === 0 ? theme.rockHex : theme.groundHex}
-                  gradientMap={toonGradient}
+                  roughness={0.92}
                 />
-                <Outlines thickness={0.06} color={INK} />
               </mesh>
             ))}
           </group>
         ) : (
-          /* Superfície sólida com crateras, rochas e bioma do planeta */
+          /* Terreno planetário 3D esculpido com relevo, textura PBR + bumpMap + rochas NASA Bennu */
           <group>
-            <mesh position={[0, -0.45, 0]}>
-              <cylinderGeometry args={[16.5, 14.5, 0.9, 44]} />
-              <meshToonMaterial
-                color={theme.groundHex}
-                gradientMap={toonGradient}
+            <mesh geometry={terrainGeom} receiveShadow>
+              <meshStandardMaterial
+                map={groundTex}
+                bumpMap={groundTex}
+                bumpScale={0.24}
+                roughness={0.86}
+                metalness={0.06}
               />
-              <Outlines thickness={0.08} color={INK} />
             </mesh>
 
-            {/* Crateras estilizadas */}
-            {CRATER_LAYOUT.map((c, idx) => (
-              <group key={idx} position={c.pos}>
-                <mesh rotation={[-Math.PI / 2, 0, 0]}>
-                  <circleGeometry args={[c.r * 0.78, 22]} />
-                  <meshToonMaterial
-                    color={theme.craterHex}
-                    gradientMap={toonGradient}
-                  />
-                </mesh>
-                <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.08, 0]}>
-                  <torusGeometry args={[c.r * 0.86, 0.16, 8, 24]} />
-                  <meshToonMaterial
-                    color={theme.rockHex}
-                    gradientMap={toonGradient}
-                  />
-                  <Outlines thickness={0.03} color={INK} />
-                </mesh>
-              </group>
-            ))}
-
-            {/* Formações rochosas cartoon ao redor */}
-            {ROCK_LAYOUT.map((r, idx) => (
-              <mesh
+            {/* Rochas espaciais 3D reais baseadas na malha escaneada NASA Bennu */}
+            {BENNU_BOULDERS.map((b, idx) => (
+              <group
                 key={idx}
-                position={r.pos}
-                scale={r.scale}
-                rotation={[0, r.rotY, 0]}
+                position={b.pos}
+                rotation={b.rot}
+                scale={b.scale}
               >
-                <dodecahedronGeometry args={[0.9, 0]} />
-                <meshToonMaterial
-                  color={theme.rockHex}
-                  gradientMap={toonGradient}
+                <RealNasaModel
+                  url="/models/nasa-bennu.glb"
+                  targetSize={b.size}
+                  alignBottom
+                  tintHex={theme.craterHex}
+                  envIntensity={0.55}
                 />
-                <Outlines thickness={0.05} color={INK} />
-              </mesh>
+              </group>
             ))}
           </group>
         )}
 
-        {/* Lagoa de água líquida (Terra, Proxima b, TRAPPIST-1 e) */}
+        {/* Lagoa de água líquida com brilho especular (Terra, Proxima b, TRAPPIST-1 e) */}
         {theme.hasWater && !theme.isGasDeck && (
-          <group position={[-6.4, 0.04, 4.2]}>
+          <group position={[-6.8, 0.04, 4.6]}>
             <mesh rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[3.4, 28]} />
-              <meshToonMaterial
-                color="#38BDF8"
+              <circleGeometry args={[3.4, 36]} />
+              <meshStandardMaterial
+                color="#29B6F6"
                 emissive="#0284C7"
-                emissiveIntensity={0.28}
-                gradientMap={toonGradient}
+                emissiveIntensity={0.22}
+                roughness={0.14}
+                metalness={0.45}
               />
             </mesh>
             <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-              <torusGeometry args={[3.45, 0.12, 8, 28]} />
-              <meshBasicMaterial color="#BAE6FD" />
+              <torusGeometry args={[3.45, 0.1, 10, 36]} />
+              <meshStandardMaterial color="#BAE6FD" roughness={0.3} />
             </mesh>
           </group>
         )}
 
-        {/* Fissuras de lava brilhante (Vênus, 55 Cancri e) */}
+        {/* Fissura de lava incandescente (Vênus, 55 Cancri e) */}
         {theme.hasLava && !theme.isGasDeck && (
-          <group position={[-6.2, 0.05, 4.0]}>
+          <group position={[-6.4, 0.05, 4.2]}>
             <mesh rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[2.8, 22]} />
-              <meshBasicMaterial color="#FF6B3D" />
+              <circleGeometry args={[2.9, 28]} />
+              <meshBasicMaterial color="#FF5E2B" />
             </mesh>
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-              <circleGeometry args={[1.6, 18]} />
+              <circleGeometry args={[1.65, 24]} />
               <meshBasicMaterial color="#FFD43B" />
             </mesh>
           </group>
         )}
 
-        {/* Cristais de gelo / silicatos brilhantes */}
+        {/* Formações cristalinas de gelo (Urano, Netuno, TRAPPIST-1 e, HD 189733 b) */}
         {theme.hasIceCrystals && (
           <group>
             {[
-              [-9.5, 1.1, -2.5],
-              [9.4, 1.25, -2.0],
-              [6.2, 0.95, 7.2],
-              [-5.5, 1.0, 8.0],
+              [-9.2, 1.0, -2.5],
+              [9.4, 1.2, -1.8],
+              [6.4, 0.9, 7.2],
             ].map((pos, idx) => (
               <mesh
                 key={idx}
                 position={pos as [number, number, number]}
                 rotation={[0.15, idx * 0.9, -0.1]}
               >
-                <coneGeometry args={[0.55, 2.2, 6]} />
-                <meshToonMaterial
+                <coneGeometry args={[0.52, 2.2, 7]} />
+                <meshPhysicalMaterial
                   color="#7DD3FC"
-                  emissive="#38BDF8"
-                  emissiveIntensity={0.35}
-                  gradientMap={toonGradient}
+                  emissive="#0EA5E9"
+                  emissiveIntensity={0.22}
+                  roughness={0.15}
+                  metalness={0.15}
+                  transmission={0.35}
                 />
-                <Outlines thickness={0.04} color={INK} />
               </mesh>
             ))}
           </group>
@@ -343,142 +538,141 @@ export function PlanetSurfaceScene({
       </group>
 
       {/* ============================================================
-          ESTAÇÃO DE PESQUISA & BANDEIRA DO PLANETA (CLIQUE PARA DETALHES!)
+          ESTAÇÃO CIENTÍFICA NASA REAL + ROVER + INGENUITY (CLIQUE P/ DETALHES!)
          ============================================================ */}
       <group
-        position={[0, 0, -4.6]}
+        position={[0, 0, -5.2]}
         onClick={(e) => {
           e.stopPropagation();
           onInspectPlanet();
         }}
       >
-        {/* Base do scanner */}
-        <mesh position={[0, 0.16, 0]}>
-          <cylinderGeometry args={[1.45, 1.7, 0.32, 20]} />
-          <meshToonMaterial color="#252352" gradientMap={toonGradient} />
-          <Outlines thickness={0.04} color={INK} />
+        {/* Base Station NASA oficial + anel de telemetria + holograma do planeta */}
+        <mesh position={[0, 0.08, 0]}>
+          <cylinderGeometry args={[1.55, 1.85, 0.16, 28]} />
+          <meshStandardMaterial
+            color="#1E2547"
+            metalness={0.6}
+            roughness={0.32}
+          />
         </mesh>
         <mesh
           ref={beaconRingRef}
-          position={[0, 0.34, 0]}
+          position={[0, 0.18, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         >
-          <torusGeometry args={[1.3, 0.08, 10, 28]} />
+          <torusGeometry args={[1.42, 0.06, 10, 36]} />
           <meshBasicMaterial color={theme.accentHex} />
         </mesh>
 
+        {/* Sonda científica NASA Viking Lander ao lado do beacon holográfico */}
+        <group position={[-2.6, 0, 0.2]} rotation={[0, 0.52, 0]}>
+          <RealNasaModel
+            url="/models/nasa-viking-lander.glb"
+            targetSize={2.45}
+            alignBottom
+            envIntensity={1.45}
+          />
+        </group>
+
         {/* Esfera holográfica giratória do planeta */}
-        <mesh ref={holoOrbRef} position={[0, 2.1, 0]}>
-          <sphereGeometry args={[0.68, 22, 22]} />
-          <meshToonMaterial
+        <mesh ref={holoOrbRef} position={[0, 2.6, 0]}>
+          <sphereGeometry args={[0.66, 28, 28]} />
+          <meshStandardMaterial
             color={destination.bodyColorHex}
             emissive={destination.bodySecondaryHex}
-            emissiveIntensity={0.35}
-            gradientMap={toonGradient}
+            emissiveIntensity={0.45}
+            roughness={0.35}
           />
-          <Outlines thickness={0.04} color={INK} />
         </mesh>
-
-        {/* Bandeira Cosmos fincada ao lado */}
-        <group position={[-1.9, 0, 0.4]}>
-          <mesh position={[0, 1.35, 0]}>
-            <cylinderGeometry args={[0.05, 0.05, 2.7, 10]} />
-            <meshToonMaterial color="#E5E9F8" gradientMap={toonGradient} />
-            <Outlines thickness={0.02} color={INK} />
-          </mesh>
-          <mesh ref={flagClothRef} position={[0.62, 2.25, 0]}>
-            <boxGeometry args={[1.18, 0.68, 0.06]} />
-            <meshToonMaterial
-              color="#FF7A4D"
-              emissive="#FF7A4D"
-              emissiveIntensity={0.2}
-              gradientMap={toonGradient}
-            />
-            <Outlines thickness={0.025} color={INK} />
-          </mesh>
-        </group>
       </group>
 
+      {/* Veículo de Exploração NASA Real: Rover Opportunity ou Sonda Viking Lander */}
+      <group
+        position={[-4.6, 0, -1.6]}
+        rotation={[0, 0.65, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspectPlanet();
+        }}
+      >
+        <RealNasaModel
+          url={
+            useViking
+              ? "/models/nasa-viking-lander.glb"
+              : "/models/nasa-mars-rover.glb"
+          }
+          targetSize={useViking ? 2.6 : 2.35}
+          alignBottom
+          envIntensity={1.5}
+        />
+      </group>
+
+      {/* Helicóptero NASA Ingenuity pairando ao lado em planetas rochosos! */}
+      {!theme.isGasDeck && !liteMode && (
+        <group
+          ref={ingenuityRef}
+          position={[2.4, 2.0, -4.6]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspectPlanet();
+          }}
+        >
+          <RealNasaModel
+            url="/models/nasa-ingenuity.glb"
+            targetSize={1.35}
+            alignBottom={false}
+            envIntensity={1.55}
+          />
+        </group>
+      )}
+
       {/* ============================================================
-          FOGUETE COSMOS POUSADO NA SUPERFÍCIE (CLIQUE PARA DECOLAR!)
+          NAVE NASA POUSADA (APOLLO LUNAR MODULE OU SATURN V — CLIQUE P/ DECOLAR!)
          ============================================================ */}
       <group
-        position={[5.0, 0, -2.4]}
+        position={[5.4, 0, -2.5]}
         rotation={[0, -0.55, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onTakeOff();
         }}
       >
-        {/* Base de pouso circular */}
-        <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.65, 2.1, 28]} />
+        {/* Plataforma iluminada de pouso */}
+        <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[2.1, 2.55, 36]} />
           <meshBasicMaterial color="#FFB830" />
         </mesh>
-        {/* Vapor sutil sob o bocal */}
         <mesh
           ref={rocketSteamRef}
-          position={[0, 0.14, 0]}
+          position={[0, 0.08, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
         >
-          <circleGeometry args={[1.3, 20]} />
+          <circleGeometry args={[1.65, 24]} />
           <meshBasicMaterial
             color="#7DD3FC"
             transparent
-            opacity={0.38}
+            opacity={0.3}
             depthWrite={false}
           />
         </mesh>
 
-        {/* 3 Pernas de pouso */}
-        {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a) => (
-          <mesh
-            key={a}
-            position={[Math.cos(a) * 0.92, 0.72, Math.sin(a) * 0.92]}
-            rotation={[0, -a, 0.42]}
-          >
-            <boxGeometry args={[0.18, 1.6, 0.18]} />
-            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-            <Outlines thickness={0.025} color={INK} />
-          </mesh>
-        ))}
-
-        {/* Fuselagem vertical do Foguete */}
-        <mesh position={[0, 2.6, 0]}>
-          <capsuleGeometry args={[0.88, 2.3, 10, 18]} />
-          <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
-          <Outlines thickness={0.05} color={INK} />
-        </mesh>
-        {/* Nariz coral */}
-        <mesh position={[0, 4.55, 0]}>
-          <coneGeometry args={[0.88, 1.35, 18]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-          <Outlines thickness={0.045} color={INK} />
-        </mesh>
-        {/* Escotilha turquesa */}
-        <mesh position={[0, 3.05, 0.76]}>
-          <sphereGeometry args={[0.46, 16, 16]} />
-          <meshBasicMaterial color="#38BDF8" />
-          <Outlines thickness={0.03} color={INK} />
-        </mesh>
-        {/* 3 Aletas coral */}
-        {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a) => (
-          <mesh
-            key={a}
-            position={[Math.cos(a) * 0.98, 1.45, Math.sin(a) * 0.98]}
-            rotation={[0, -a, 0]}
-          >
-            <boxGeometry args={[0.82, 1.15, 0.14]} />
-            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-            <Outlines thickness={0.035} color={INK} />
-          </mesh>
-        ))}
-        {/* Bocal dourado */}
-        <mesh position={[0, 0.85, 0]}>
-          <cylinderGeometry args={[0.52, 0.68, 0.42, 16]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Outlines thickness={0.03} color={INK} />
-        </mesh>
+        <RealNasaModel
+          url={
+            useSaturnV
+              ? "/models/nasa-saturn-v.glb"
+              : "/models/nasa-apollo-lm.glb"
+          }
+          targetSize={useSaturnV ? 7.2 : 4.9}
+          alignBottom
+          envIntensity={1.6}
+          fallback={
+            <mesh position={[0, 2.4, 0]}>
+              <capsuleGeometry args={[0.85, 2.2, 8, 16]} />
+              <meshStandardMaterial color="#FFFDF5" roughness={0.4} />
+            </mesh>
+          }
+        />
       </group>
     </group>
   );

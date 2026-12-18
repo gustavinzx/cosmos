@@ -1,6 +1,6 @@
 "use client";
 
-import { Outlines, Stars } from "@react-three/drei";
+import { Environment, Lightformer, Outlines, Stars } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
@@ -10,6 +10,7 @@ import {
   PlayableAstronautScene,
   type PlayerKinematicState,
 } from "@/components/game/PlayableAstronautScene";
+import { RealNasaModel } from "@/components/game/RealNasaModelScene";
 import {
   SpaceObservatoryWorldScene,
   type SpaceExhibitRuntimeState,
@@ -191,12 +192,12 @@ function wrapAngleDelta(current: number, target: number): number {
 }
 
 /**
- * Foguete Cartoon Pilotável 3D no Sistema Solar!
+ * Ônibus Espacial (Space Shuttle) 3D Oficial da NASA Pilotável pelo Universo!
+ * (176 malhas e 32 materiais PBR — NASA 3D Resources, domínio público)
  */
 function PilotableRocketMesh({
   rocketRef,
   flameRef,
-  toonGradient,
   visible,
 }: {
   rocketRef: MutableRefObject<THREE.Group | null>;
@@ -206,45 +207,49 @@ function PilotableRocketMesh({
 }) {
   return (
     <group ref={rocketRef} visible={visible}>
-      {/* Foguete orientado apontando para -Z */}
-      <group rotation={[Math.PI / 2, 0, 0]}>
-        <mesh>
-          <capsuleGeometry args={[0.42, 1.15, 8, 16]} />
-          <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
-          <Outlines thickness={0.03} color={INK} />
-        </mesh>
-        <mesh position={[0, -0.96, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.42, 0.68, 16]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-          <Outlines thickness={0.028} color={INK} />
-        </mesh>
-        {/* Escotilha turquesa da cabine */}
-        <mesh position={[0, -0.25, -0.36]}>
-          <sphereGeometry args={[0.24, 14, 14]} />
-          <meshBasicMaterial color="#38BDF8" />
-          <Outlines thickness={0.02} color={INK} />
-        </mesh>
-        {/* 3 Aletas coral */}
-        {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a) => (
-          <mesh
-            key={a}
-            position={[Math.cos(a) * 0.48, 0.45, Math.sin(a) * 0.48]}
-            rotation={[0, -a, 0]}
-          >
-            <boxGeometry args={[0.42, 0.56, 0.08]} />
-            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-            <Outlines thickness={0.022} color={INK} />
+      {/* Modelo oficial NASA Space Shuttle orientado com nariz apontando para -Z */}
+      <RealNasaModel
+        url="/models/nasa-space-shuttle.glb"
+        targetSize={3.6}
+        preRotation={[0, Math.PI, 0]}
+        alignBottom={false}
+        envIntensity={1.65}
+        fallback={
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <capsuleGeometry args={[0.42, 1.4, 8, 16]} />
+            <meshStandardMaterial color="#FFFDF5" roughness={0.35} />
           </mesh>
-        ))}
-        {/* Bocal dourado + chama dinâmica */}
-        <mesh position={[0, 0.88, 0]}>
-          <cylinderGeometry args={[0.26, 0.34, 0.24, 14]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
+        }
+      />
+
+      {/* Plumas de propulsão dos 3 motores principais RS-25 na popa (+Z) */}
+      <group position={[0, -0.08, 1.88]}>
+        <mesh ref={flameRef} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.34, 1.55, 16]} />
+          <meshBasicMaterial
+            color="#38BDF8"
+            transparent
+            opacity={0.9}
+            depthWrite={false}
+          />
         </mesh>
-        <mesh ref={flameRef} position={[0, 1.48, 0]}>
-          <coneGeometry args={[0.32, 1.25, 14]} />
-          <meshBasicMaterial color="#38BDF8" />
+        <mesh position={[-0.3, -0.14, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.18, 0.95, 12]} />
+          <meshBasicMaterial
+            color="#FFB830"
+            transparent
+            opacity={0.85}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh position={[0.3, -0.14, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.18, 0.95, 12]} />
+          <meshBasicMaterial
+            color="#FFB830"
+            transparent
+            opacity={0.85}
+            depthWrite={false}
+          />
         </mesh>
       </group>
     </group>
@@ -1416,13 +1421,33 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         effectsReduced={props.effectsReduced}
       />
 
-      {/* MUNDO 2: SISTEMA SOLAR INTERATIVO + FOGUETE PILOTÁVEL! */}
+      {/* MUNDO 2: SISTEMA SOLAR + EXOPLANETAS + GALÁXIAS + SPACE SHUTTLE NASA! */}
       <group visible={props.viewMode === "solar"}>
-        <ambientLight intensity={0.5} color="#9BAEE8" />
+        {props.viewMode === "solar" && (
+          <Environment resolution={128} frames={1}>
+            <Lightformer
+              form="ring"
+              intensity={2.4}
+              color="#FFF5DF"
+              scale={22}
+              position={[0, 18, 12]}
+              rotation={[Math.PI / 2, 0, 0]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.5}
+              color="#7DD3FC"
+              scale={[20, 10, 1]}
+              position={[-20, 8, -16]}
+              rotation={[0, Math.PI / 3, 0]}
+            />
+          </Environment>
+        )}
+        <ambientLight intensity={0.44} color="#9BAEE8" />
         <pointLight
           position={[0, 0, 0]}
-          intensity={4.2}
-          distance={230}
+          intensity={5.4}
+          distance={260}
           decay={0.12}
           color="#FFF5DF"
         />
@@ -1592,15 +1617,25 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
                         uniforms={earthUniforms}
                       />
                     ) : (
-                      <meshToonMaterial
+                      <meshStandardMaterial
                         map={planetTextures[body.textureUrl]}
-                        gradientMap={atlas.toonGradient}
+                        bumpMap={planetTextures[body.textureUrl]}
+                        bumpScale={
+                          body.id === "mercurio" || body.id === "marte"
+                            ? 0.08
+                            : 0.025
+                        }
+                        roughness={
+                          body.id === "jupiter" ||
+                          body.id === "saturno" ||
+                          body.id === "urano" ||
+                          body.id === "netuno"
+                            ? 0.68
+                            : 0.82
+                        }
+                        metalness={0.05}
                       />
                     )}
-                    <Outlines
-                      thickness={body.radiusVisual * 0.032}
-                      color={INK}
-                    />
                   </mesh>
 
                   {body.id === "saturno" && (
@@ -1662,12 +1697,13 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
                   </lineLoop>
                   <group ref={moonPivotRef}>
                     <mesh position={[2.6, 0, 0]}>
-                      <sphereGeometry args={[0.36, 18, 18]} />
-                      <meshToonMaterial
+                      <sphereGeometry args={[0.36, 24, 24]} />
+                      <meshStandardMaterial
                         map={planetTextures["/textures/mercury.jpg"]}
-                        gradientMap={atlas.toonGradient}
+                        bumpMap={planetTextures["/textures/mercury.jpg"]}
+                        bumpScale={0.06}
+                        roughness={0.9}
                       />
-                      <Outlines thickness={0.02} color={INK} />
                     </mesh>
                   </group>
                 </group>
