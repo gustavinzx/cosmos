@@ -27,7 +27,17 @@ type CultureTabId = "enigmas" | "teorias" | "filmes" | "livros" | "noticias";
 
 const ENIGMA_STORAGE_KEY = "cosmos:enigmas-solved-v1";
 
-export function CosmicCultureHub() {
+export interface CosmicCultureHubProps {
+  embedded?: boolean;
+  onCloseEmbedded?: () => void;
+  onJumpToSpace?: () => void;
+}
+
+export function CosmicCultureHub({
+  embedded = false,
+  onCloseEmbedded,
+  onJumpToSpace,
+}: CosmicCultureHubProps = {}) {
   const [activeTab, setActiveTab] = useState<CultureTabId>("enigmas");
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => new Set());
   const [selectedAnswers, setSelectedAnswers] = useState<
@@ -143,39 +153,71 @@ export function CosmicCultureHub() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 pb-20 pt-24 sm:px-6">
+    <div
+      className={
+        embedded
+          ? "w-full space-y-5"
+          : "mx-auto w-full max-w-[1180px] px-4 pb-20 pt-24 sm:px-6"
+      }
+    >
       {/* Cabeçalho Editorial HQ Espacial */}
-      <div className="cosmos-toon-panel p-6 sm:p-8">
+      <div className={embedded ? "space-y-4" : "cosmos-toon-panel p-6 sm:p-8"}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-[70ch]">
             <span className="cosmos-toon-chip inline-flex items-center gap-1.5 bg-cosmos-gold px-3 py-1 font-mono text-[11px] font-bold uppercase text-cosmos-ink">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Biblioteca & Mistérios do Universo</span>
+              <span>Console da Biblioteca Cósmica</span>
             </span>
-            <h1 className="mt-3 font-display text-3xl font-bold text-cosmos-text sm:text-4xl">
+            <h1 className="mt-2.5 font-display text-2xl font-bold text-cosmos-text sm:text-3xl">
               Cultura Cósmica, Teorias & Enigmas Espaciais
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-cosmos-text-muted sm:text-base">
-              Explore o que a ciência realmente sabe sobre vida fora da Terra,
-              buracos negros e matéria escura — compare filmes famosos com a
-              física real, descubra livros essenciais, leia notícias ao vivo e
-              decodifique sinais cósmicos!
+            <p className="mt-2 text-xs leading-relaxed text-cosmos-text-muted sm:text-sm">
+              Compare filmes famosos com a ciência real, explore livros
+              essenciais, entenda teorias sobre aliens e cosmologia, leia
+              notícias ao vivo e decodifique 5 enigmas cósmicos sem sair da
+              nave!
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/sistema-solar"
-              className="cosmos-btn-glow inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm"
-            >
-              <Rocket className="h-4 w-4" aria-hidden="true" />
-              <span>Voar no Universo 3D</span>
-            </Link>
-            <Link
-              href="/"
-              className="cosmos-toon-btn bg-cosmos-elevated px-3.5 py-2.5 font-display text-xs font-bold text-cosmos-text sm:text-sm"
-            >
-              ← Voltar à Nave 3D
-            </Link>
+            {embedded ? (
+              <>
+                {onJumpToSpace && (
+                  <button
+                    type="button"
+                    onClick={onJumpToSpace}
+                    className="cosmos-btn-glow inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+                  >
+                    <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Voar no Universo 3D</span>
+                  </button>
+                )}
+                {onCloseEmbedded && (
+                  <button
+                    type="button"
+                    onClick={onCloseEmbedded}
+                    className="cosmos-toon-btn bg-cosmos-elevated px-3 py-2 font-mono text-xs font-bold text-cosmos-text"
+                  >
+                    Voltar à Nave [Esc]
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/sistema-solar"
+                  className="cosmos-btn-glow inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm"
+                >
+                  <Rocket className="h-4 w-4" aria-hidden="true" />
+                  <span>Voar no Universo 3D</span>
+                </Link>
+                <Link
+                  href="/"
+                  className="cosmos-toon-btn bg-cosmos-elevated px-3.5 py-2.5 font-display text-xs font-bold text-cosmos-text sm:text-sm"
+                >
+                  ← Voltar à Nave 3D
+                </Link>
+              </>
+            )}
           </div>
         </div>
 

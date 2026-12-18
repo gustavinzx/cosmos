@@ -1,9 +1,10 @@
 "use client";
 
-import { Environment, Lightformer, Outlines, Stars } from "@react-three/drei";
+import { Environment, Lightformer, Stars } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { memo, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
+import { GUIDED_TOUR_STOPS } from "@/components/game/CosmosWelcomeIntro";
 import { DeepUniverseSectorsScene } from "@/components/game/DeepUniverseSectorsScene";
 import { PlanetSurfaceScene } from "@/components/game/PlanetSurfaceScene";
 import {
@@ -60,8 +61,6 @@ import {
   SUN_SURFACE_VERTEX_SHADER,
 } from "@/lib/shaders/sunShader";
 
-const INK = "#09071A";
-
 export type GameViewMode = "hall" | "warp" | "solar" | "surface";
 
 export interface GameInputState {
@@ -104,6 +103,9 @@ export interface RocketJumpCommand {
 
 export interface CosmosGameSceneProps {
   viewMode: GameViewMode;
+  activeWing: GameWingId;
+  guidedTourStep: number | null;
+  autopilotTargetId: string | null;
   rocketFlightMode: boolean;
   cameraMode: GameCameraMode;
   selectedDestinationId: string | null;
@@ -128,6 +130,7 @@ export interface CosmosGameSceneProps {
   teleportCommand: TeleportCommand | null;
   rocketJumpCommand: RocketJumpCommand | null;
   onSelectDestination: (id: string | null) => void;
+  onAutopilotArrived: (destId: string) => void;
   onInspectSurfacePlanet: () => void;
   onTakeOffFromSurface: () => void;
   onNearbyChange: (nearby: NearbyInteractable) => void;
@@ -300,7 +303,6 @@ function SpaceCollectibleStars({
                 emissiveIntensity={0.65}
                 gradientMap={toonGradient}
               />
-              <Outlines thickness={0.05} color={INK} />
             </mesh>
             <mesh rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[1.65, 0.09, 8, 28]} />
@@ -966,42 +968,88 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 4.8));
         activeCam.lookAt(targetPos);
       } else if (props.rocketFlightMode) {
-        // MODO JOGO: PILOTAR O FOGUETE CARTOON PELO UNIVERSO TODO!
-        const steer =
-          (input.left ? 1 : 0) - (input.right ? 1 : 0) - input.joyX * 0.9;
-        const thrustInput =
-          (input.forward ? 1 : 0) - (input.backward ? 1 : 0) - input.joyY;
-        const verticalInput = (input.jump ? 1 : 0) - (input.descend ? 1 : 0);
+        // MODO JOGO: PILOTAR O SPACE SHUTTLE NASA PELO UNIVERSO TODO (COM PILOTO AUTOMÁTICO!)
+        const autoDest = props.autopilotTargetId
+          ? getCosmicDestinationById(props.autopilotTargetId)
+          : null;
 
-        rocketYawRef.current += steer * dt * 2.15 - dragYaw * 0.48;
+        let steer =
+          (input.left ? 1 : 0) - (input.right ? 1 : 0) - input.joyX * 0.9;
+        let thrustInput =
+          (input.forward ? 1 : 0) - (input.backward ? 1 : 0) - input.joyY;
+        let verticalInput = (input.jump ? 1 : 0) - (input.descend ? 1 : 0);
+
+        if (
+          autoDest &&
+          !input.forward &&
+          !input.backward &&
+          !input.left &&
+          !input.right
+        ) {
+          const solarPos =
+            autoDest.sector === "sistema-solar"
+              ? bodyWorldPosRef.current[autoDest.id as CupolaBodyId]
+              : null;
+          const tx = solarPos ? solarPos.x : autoDest.spacePos[0];
+          const ty = (solarPos ? solarPos.y : autoDest.spacePos[1]) + 1.2;
+          const tz = solarPos ? solarPos.z : autoDest.spacePos[2];
+          const dx = tx - rocketPosRef.current.x;
+          const dy = ty - rocketPosRef.current.y;
+          const dz = tz - rocketPosRef.current.z;
+          const distToTarget = Math.hypot(dx, dy, dz);
+          const arriveDist =
+            autoDest.sector === "galaxias"
+              ? autoDest.visualRadius + 14
+              : autoDest.visualRadius + 5.8;
+
+          if (distToTarget <= arriveDist) {
+            rocketSpeedRef.current = THREE.MathUtils.lerp(
+              rocketSpeedRef.current,
+              0,
+              dt * 8
+            );
+            props.onAutopilotArrived(autoDest.id);
+          } else {
+            const desiredYaw = Math.atan2(-dx, -dz);
+            const diffYaw = wrapAngleDelta(rocketYawRef.current, desiredYaw);
+            steer = THREE.MathUtils.clamp(diffYaw * 2.2, -1.2, 1.2);
+            thrustInput = distToTarget > arriveDist + 14 ? 1.25 : 0.72;
+            verticalInput = THREE.MathUtils.clamp(dy * 0.16, -1, 1);
+          }
+        }
+
+        rocketYawRef.current += steer * dt * 2.2 - dragYaw * 0.48;
         rocketBankRef.current = THREE.MathUtils.lerp(
           rocketBankRef.current,
-          steer * 0.54,
-          dt * 7.5
+          THREE.MathUtils.clamp(steer * 0.5, -0.58, 0.58),
+          dt * 7.0
         );
         rocketPitchRef.current = THREE.MathUtils.lerp(
           rocketPitchRef.current,
           verticalInput * 0.28,
-          dt * 6.5
+          dt * 6.0
         );
 
         const ringBoostActive = performance.now() < rocketBoostUntilRef.current;
         const nearBodyAssist =
-          lastSpaceDestRef.current !== null && !input.sprint;
+          lastSpaceDestRef.current !== null && !input.sprint && !autoDest;
         const maxSpd = ringBoostActive
           ? 74
-          : input.sprint
-            ? 56
-            : nearBodyAssist
-              ? 16
-              : 28;
+          : autoDest
+            ? 52
+            : input.sprint
+              ? 56
+              : nearBodyAssist
+                ? 17
+                : 30;
         const targetSpd = ringBoostActive
           ? Math.max(54, thrustInput * maxSpd)
           : thrustInput * maxSpd;
+        // Inércia espacial suave: acelera rápido e desliza suavemente sem travar seco!
         rocketSpeedRef.current = THREE.MathUtils.lerp(
           rocketSpeedRef.current,
           targetSpd,
-          dt * 4.4
+          dt * (Math.abs(thrustInput) > 0.05 ? 4.2 : 2.1)
         );
         rocketVyRef.current = THREE.MathUtils.lerp(
           rocketVyRef.current,
@@ -1205,9 +1253,54 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     }
 
     // ============================================================
-    // 3. MODO NAVE-OBSERVATÓRIO (JOGO 3ª PESSOA / 1ª PESSOA / MAPA!)
+    // 3. MODO NAVE-OBSERVATÓRIO (TOUR 3D GUIADO OU JOGO LIVRE!)
     // ============================================================
     const p = playerRef.current;
+
+    // APRESENTAÇÃO 3D VIVA: Comandante Astro caminha, acena, pula com Jetpack e guia a câmera!
+    if (props.guidedTourStep !== null) {
+      const stop =
+        GUIDED_TOUR_STOPS[props.guidedTourStep] ?? GUIDED_TOUR_STOPS[0];
+      const dx = stop.astroPos[0] - p.x;
+      const dz = stop.astroPos[2] - p.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (dist > 0.28) {
+        const moveStep = Math.min(dist, 9.5 * dt);
+        p.x += (dx / dist) * moveStep;
+        p.z += (dz / dist) * moveStep;
+        p.speed = 6.2;
+        p.isSprinting = dist > 5;
+        const walkYaw = Math.atan2(-dx, -dz);
+        p.yaw += wrapAngleDelta(p.yaw, walkYaw) * Math.min(1, dt * 10);
+      } else {
+        p.speed = 0;
+        p.isSprinting = false;
+        p.yaw += wrapAngleDelta(p.yaw, stop.astroYaw) * Math.min(1, dt * 8);
+      }
+
+      if (stop.astroCelebrate && dist <= 0.6) {
+        p.celebrateUntil = performance.now() + 400;
+      }
+
+      if (stop.astroJump && dist <= 0.6) {
+        const jumpWave = Math.max(0, Math.sin(state.clock.elapsedTime * 2.6));
+        p.y = jumpWave * 1.35;
+        p.isGrounded = p.y < 0.08;
+        p.isJetpacking = jumpWave > 0.35;
+      } else {
+        p.y = THREE.MathUtils.lerp(p.y, 0, dt * 8);
+        p.isGrounded = p.y < 0.08;
+        p.isJetpacking = false;
+      }
+
+      applyFov(activeCam, 56);
+      tmpDesiredCam.set(stop.camPos[0], stop.camPos[1], stop.camPos[2]);
+      activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 4.2));
+      tmpCamTarget.set(stop.camLookAt[0], stop.camLookAt[1], stop.camLookAt[2]);
+      activeCam.lookAt(tmpCamTarget);
+      return;
+    }
 
     // Órbita da câmera com mouse drag + zoom com scroll
     camOrbitYawRef.current -= dragYaw * 1.1;
@@ -1427,6 +1520,12 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       {(props.viewMode === "hall" || props.viewMode === "warp") && (
         <SpaceObservatoryWorldScene
           visible
+          activeWing={
+            props.guidedTourStep !== null
+              ? (GUIDED_TOUR_STOPS[props.guidedTourStep]?.wing ?? "central")
+              : props.activeWing
+          }
+          liteMode={effectiveLite}
           playerRef={playerRef}
           nearby={props.nearby}
           collectedStars={props.collectedStars}
@@ -1555,7 +1654,6 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             <mesh>
               <sphereGeometry args={[0.58, 16, 16]} />
               <meshBasicMaterial color="#FFFDF5" />
-              <Outlines thickness={0.04} color={INK} />
             </mesh>
             <mesh position={[0, 0, -4.4]} rotation={[-Math.PI / 2, 0, 0]}>
               <coneGeometry args={[0.82, 8.8, 12, 1, true]} />
@@ -1787,7 +1885,6 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
                   emissiveIntensity={0.35}
                   gradientMap={atlas.toonGradient}
                 />
-                <Outlines thickness={0.04} color={INK} />
               </mesh>
               <mesh>
                 <torusGeometry args={[2.18, 0.08, 10, 28]} />
@@ -1830,7 +1927,9 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
   );
 }
 
-export function CosmosGameScene(props: CosmosGameSceneProps) {
+export const CosmosGameScene = memo(function CosmosGameScene(
+  props: CosmosGameSceneProps
+) {
   const perf =
     props.performanceProfile ??
     computePerformanceProfile({
@@ -1860,4 +1959,4 @@ export function CosmosGameScene(props: CosmosGameSceneProps) {
       <CosmosGameStage {...props} />
     </Canvas>
   );
-}
+});

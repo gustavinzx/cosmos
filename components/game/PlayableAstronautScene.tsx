@@ -26,8 +26,6 @@ interface PlayableAstronautSceneProps {
   effectsReduced: boolean;
 }
 
-const INK = "#09071A";
-
 /**
  * Comandante Astro — Mascote Astronauta Jogável do Cosmos (estilo Astro Bot × Outer Wilds):
  * - Renderização polida com acabamento acetinado PBR, visor brilhante de vidro e olhinhos piscando
@@ -269,7 +267,6 @@ export function PlayableAstronautScene({
                 roughness={0.26}
                 metalness={0.08}
               />
-              <Outlines thickness={0.022} color={INK} />
             </mesh>
             {/* Colarinho dourado do capacete */}
             <mesh position={[0, -0.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -290,7 +287,6 @@ export function PlayableAstronautScene({
                 roughness={0.08}
                 metalness={0.62}
               />
-              <Outlines thickness={0.018} color={INK} />
             </mesh>
             {/* Brilho especular de HQ */}
             <mesh position={[0.12, 0.11, -0.365]} rotation={[0, 0.35, -0.45]}>
@@ -325,7 +321,6 @@ export function PlayableAstronautScene({
                   roughness={0.32}
                   metalness={0.18}
                 />
-                <Outlines thickness={0.016} color={INK} />
               </mesh>
             ))}
             {/* Antena dourada luminosa */}
@@ -345,7 +340,6 @@ export function PlayableAstronautScene({
                 emissiveIntensity={0.45}
                 roughness={0.2}
               />
-              <Outlines thickness={0.014} color={INK} />
             </mesh>
           </group>
 
@@ -358,7 +352,6 @@ export function PlayableAstronautScene({
                 roughness={0.32}
                 metalness={0.06}
               />
-              <Outlines thickness={0.022} color={INK} />
             </mesh>
             <mesh position={[0, 0.06, -0.225]}>
               <boxGeometry args={[0.24, 0.18, 0.06]} />
@@ -367,7 +360,6 @@ export function PlayableAstronautScene({
                 roughness={0.34}
                 metalness={0.35}
               />
-              <Outlines thickness={0.015} color={INK} />
             </mesh>
             <mesh position={[-0.06, 0.07, -0.26]}>
               <sphereGeometry args={[0.024, 10, 10]} />
@@ -388,7 +380,6 @@ export function PlayableAstronautScene({
                 roughness={0.34}
                 metalness={0.14}
               />
-              <Outlines thickness={0.016} color={INK} />
             </mesh>
           </group>
 
@@ -401,7 +392,6 @@ export function PlayableAstronautScene({
                 roughness={0.32}
                 metalness={0.38}
               />
-              <Outlines thickness={0.02} color={INK} />
             </mesh>
             <mesh position={[0, 0.06, 0.12]}>
               <boxGeometry args={[0.24, 0.16, 0.04]} />
@@ -410,7 +400,6 @@ export function PlayableAstronautScene({
                 roughness={0.28}
                 metalness={0.42}
               />
-              <Outlines thickness={0.012} color={INK} />
             </mesh>
             <mesh
               ref={flameLRef}
@@ -447,12 +436,10 @@ export function PlayableAstronautScene({
             <mesh position={[0, -0.16, 0]}>
               <capsuleGeometry args={[0.075, 0.22, 8, 16]} />
               <meshStandardMaterial color="#F8F3E6" roughness={0.32} />
-              <Outlines thickness={0.016} color={INK} />
             </mesh>
             <mesh position={[0, -0.34, 0]}>
               <sphereGeometry args={[0.086, 14, 14]} />
               <meshStandardMaterial color="#FF7A4D" roughness={0.34} />
-              <Outlines thickness={0.015} color={INK} />
             </mesh>
           </group>
 
@@ -460,12 +447,10 @@ export function PlayableAstronautScene({
             <mesh position={[0, -0.16, 0]}>
               <capsuleGeometry args={[0.075, 0.22, 8, 16]} />
               <meshStandardMaterial color="#F8F3E6" roughness={0.32} />
-              <Outlines thickness={0.016} color={INK} />
             </mesh>
             <mesh position={[0, -0.34, 0]}>
               <sphereGeometry args={[0.086, 14, 14]} />
               <meshStandardMaterial color="#FF7A4D" roughness={0.34} />
-              <Outlines thickness={0.015} color={INK} />
             </mesh>
           </group>
 
@@ -474,7 +459,6 @@ export function PlayableAstronautScene({
             <mesh position={[0, -0.16, 0]}>
               <capsuleGeometry args={[0.086, 0.18, 8, 16]} />
               <meshStandardMaterial color="#F8F3E6" roughness={0.32} />
-              <Outlines thickness={0.016} color={INK} />
             </mesh>
             <mesh position={[0, -0.34, -0.04]}>
               <boxGeometry args={[0.16, 0.13, 0.24]} />
@@ -483,7 +467,6 @@ export function PlayableAstronautScene({
                 roughness={0.35}
                 metalness={0.3}
               />
-              <Outlines thickness={0.015} color={INK} />
             </mesh>
           </group>
 
@@ -491,7 +474,6 @@ export function PlayableAstronautScene({
             <mesh position={[0, -0.16, 0]}>
               <capsuleGeometry args={[0.086, 0.18, 8, 16]} />
               <meshStandardMaterial color="#F8F3E6" roughness={0.32} />
-              <Outlines thickness={0.016} color={INK} />
             </mesh>
             <mesh position={[0, -0.34, -0.04]}>
               <boxGeometry args={[0.16, 0.13, 0.24]} />
@@ -500,7 +482,6 @@ export function PlayableAstronautScene({
                 roughness={0.35}
                 metalness={0.3}
               />
-              <Outlines thickness={0.015} color={INK} />
             </mesh>
           </group>
         </group>

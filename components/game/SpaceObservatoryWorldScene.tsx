@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Edges,
-  Environment,
-  Lightformer,
-  Outlines,
-  Stars,
-  useGLTF,
-} from "@react-three/drei";
+import { Stars, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
   Component,
@@ -32,6 +25,7 @@ import {
   COSMIC_STARS,
   OBSERVATORY_STATIONS,
   WING_DOORS,
+  type GameWingId,
   type NearbyInteractable,
 } from "@/lib/game/world-layout";
 import type { SolarAlertState } from "@/lib/nave/ship-graph";
@@ -41,8 +35,6 @@ import {
   createStationPlaqueTexture,
   createTelemetryScreenTexture,
 } from "@/lib/nave/ship-materials";
-
-const INK = "#09071A";
 
 class GlbSafeBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
@@ -116,37 +108,6 @@ function NormalizedNasaGlb({
   );
 }
 
-function StudioToonLights() {
-  return (
-    <Environment resolution={128} frames={1}>
-      <Lightformer
-        form="ring"
-        intensity={3.6}
-        color="#FFF9EB"
-        scale={14}
-        position={[0, 12, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={2.4}
-        color="#66C2FF"
-        scale={[14, 6, 1]}
-        position={[-14, 4, 0]}
-        rotation={[0, Math.PI / 2, 0]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={2.4}
-        color="#FF9A68"
-        scale={[14, 6, 1]}
-        position={[14, 4, 0]}
-        rotation={[0, -Math.PI / 2, 0]}
-      />
-    </Environment>
-  );
-}
-
 /**
  * Estrela Dourada Colecionável 3D estilo videogame cartoon (gira e flutua!).
  */
@@ -188,7 +149,6 @@ function CollectibleStarMesh({
           emissiveIntensity={0.45}
           gradientMap={toonGradient}
         />
-        <Outlines thickness={0.025} color={INK} />
       </mesh>
       <mesh rotation={[0, Math.PI / 4, Math.PI / 4]} scale={0.78}>
         <octahedronGeometry args={[0.38, 0]} />
@@ -198,7 +158,6 @@ function CollectibleStarMesh({
           emissiveIntensity={0.35}
           gradientMap={toonGradient}
         />
-        <Outlines thickness={0.022} color={INK} />
       </mesh>
       <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.56, 0.032, 8, 28]} />
@@ -234,19 +193,16 @@ function NorthWarpGate({
       <mesh position={[0, 0.12, 0]}>
         <cylinderGeometry args={[3.4, 3.8, 0.24, 24]} />
         <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-        <Outlines thickness={0.028} color={INK} />
       </mesh>
       {/* Anel externo dourado */}
       <mesh ref={outerRingRef} position={[0, 2.75, 0]}>
         <torusGeometry args={[2.55, 0.24, 14, 36]} />
         <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-        <Outlines thickness={0.032} color={INK} />
       </mesh>
       {/* Anel interno ciano */}
       <mesh ref={innerRingRef} position={[0, 2.75, 0]}>
         <torusGeometry args={[2.05, 0.13, 12, 32]} />
         <meshBasicMaterial color="#38BDF8" />
-        <Outlines thickness={0.022} color={INK} />
       </mesh>
       {/* Disco vórtice energético */}
       <mesh position={[0, 2.75, 0]}>
@@ -278,6 +234,7 @@ function NorthWarpGate({
 function StationShowcase({
   station,
   isNearby,
+  loadGlb,
   atlas,
   planetTextures,
   plaqueTex,
@@ -287,6 +244,7 @@ function StationShowcase({
 }: {
   station: (typeof OBSERVATORY_STATIONS)[number];
   isNearby: boolean;
+  loadGlb: boolean;
   atlas: ReturnType<typeof createShipToonAtlas>;
   planetTextures: Record<string, THREE.Texture>;
   plaqueTex: THREE.CanvasTexture;
@@ -316,7 +274,6 @@ function StationShowcase({
         color={station.accentHex}
         gradientMap={atlas.toonGradient}
       />
-      <Outlines thickness={0.02} color={INK} />
     </mesh>
   );
 
@@ -375,7 +332,6 @@ function StationShowcase({
           ]}
         />
         <meshToonMaterial color="#EAE3D4" gradientMap={atlas.toonGradient} />
-        <Outlines thickness={0.024} color={INK} />
       </mesh>
       <mesh position={[0, 1.13, 0]}>
         <cylinderGeometry
@@ -390,18 +346,18 @@ function StationShowcase({
           color={station.accentHex}
           gradientMap={atlas.toonGradient}
         />
-        <Outlines thickness={0.018} color={INK} />
       </mesh>
 
       {/* Placa suspensa estilo cartaz HQ */}
       <mesh position={[0, 3.25, 0]} rotation={[0, plaqueRotY, 0]}>
         <planeGeometry args={[2.5, 0.64]} />
         <meshBasicMaterial map={plaqueTex} side={THREE.DoubleSide} />
-        <Edges threshold={25} color={INK} />
       </mesh>
 
-      {/* Exposição 3D oficial da NASA específica de cada estação */}
-      {station.id === "ponte" && (
+      {/* Exposição 3D oficial da NASA (montada sob demanda por ala para 60 FPS estáveis!) */}
+      {!loadGlb && station.id !== "quiz" && fallbackOrb}
+
+      {loadGlb && station.id === "ponte" && (
         <group position={[0, 1.25, 0]}>
           {[1.15, 1.55].map((r, i) => (
             <mesh key={r} position={[0, 0.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -423,7 +379,7 @@ function StationShowcase({
         </group>
       )}
 
-      {station.id === "hoje" && (
+      {loadGlb && station.id === "hoje" && (
         <group>
           <GlbSafeBoundary fallback={fallbackOrb}>
             <Suspense fallback={fallbackOrb}>
@@ -440,17 +396,15 @@ function StationShowcase({
           <mesh position={[-1.4, 2.2, -1.7]}>
             <planeGeometry args={[1.65, 1.02]} />
             <meshBasicMaterial map={diegeticScreens.solar} />
-            <Edges threshold={25} color={INK} />
           </mesh>
           <mesh position={[1.4, 2.2, -1.7]}>
             <planeGeometry args={[1.65, 1.02]} />
             <meshBasicMaterial map={diegeticScreens.radar} />
-            <Edges threshold={25} color={INK} />
           </mesh>
         </group>
       )}
 
-      {station.id === "universo" && (
+      {loadGlb && station.id === "universo" && (
         <GlbSafeBoundary fallback={fallbackOrb}>
           <Suspense fallback={fallbackOrb}>
             <NormalizedNasaGlb
@@ -464,7 +418,7 @@ function StationShowcase({
         </GlbSafeBoundary>
       )}
 
-      {station.id === "orrery" && (
+      {loadGlb && station.id === "orrery" && (
         <group>
           {[0.65, 0.95].map((r, i) => (
             <mesh
@@ -490,7 +444,7 @@ function StationShowcase({
         </group>
       )}
 
-      {station.id === "missoes" && (
+      {loadGlb && station.id === "missoes" && (
         <group>
           {/* Hangar Principal: 4 modelos oficiais NASA 3D lado a lado! */}
           <GlbSafeBoundary fallback={fallbackOrb}>
@@ -529,7 +483,7 @@ function StationShowcase({
         </group>
       )}
 
-      {station.id === "vizinhanca" && (
+      {loadGlb && station.id === "vizinhanca" && (
         <GlbSafeBoundary fallback={fallbackOrb}>
           <Suspense fallback={fallbackOrb}>
             <NormalizedNasaGlb
@@ -543,7 +497,7 @@ function StationShowcase({
         </GlbSafeBoundary>
       )}
 
-      {station.id === "galaxias" && (
+      {loadGlb && station.id === "galaxias" && (
         <GlbSafeBoundary fallback={fallbackOrb}>
           <Suspense fallback={fallbackOrb}>
             <NormalizedNasaGlb
@@ -557,7 +511,7 @@ function StationShowcase({
         </GlbSafeBoundary>
       )}
 
-      {station.id === "exoplanetas" && (
+      {loadGlb && station.id === "exoplanetas" && (
         <group>
           <mesh position={[0, 1.72, 0]}>
             <sphereGeometry args={[0.38, 24, 24]} />
@@ -565,7 +519,6 @@ function StationShowcase({
               map={planetTextures["/textures/neptune.jpg"]}
               gradientMap={atlas.toonGradient}
             />
-            <Outlines thickness={0.022} color={INK} />
           </mesh>
           <GlbSafeBoundary fallback={null}>
             <Suspense fallback={null}>
@@ -592,7 +545,7 @@ function StationShowcase({
         />
       )}
 
-      {station.id === "sobre" && (
+      {loadGlb && station.id === "sobre" && (
         <GlbSafeBoundary fallback={fallbackOrb}>
           <Suspense fallback={fallbackOrb}>
             <NormalizedNasaGlb
@@ -617,6 +570,8 @@ export type SpaceExhibitRuntimeState = Omit<
 
 export interface SpaceObservatoryWorldSceneProps {
   visible: boolean;
+  activeWing: GameWingId;
+  liteMode: boolean;
   playerRef: MutableRefObject<PlayerKinematicState>;
   nearby: NearbyInteractable;
   collectedStars: ReadonlySet<string>;
@@ -632,6 +587,8 @@ export interface SpaceObservatoryWorldSceneProps {
 
 export function SpaceObservatoryWorldScene({
   visible,
+  activeWing,
+  liteMode,
   playerRef,
   nearby,
   collectedStars,
@@ -750,58 +707,22 @@ export function SpaceObservatoryWorldScene({
 
   return (
     <group visible={visible}>
-      <StudioToonLights />
       <Stars
         radius={160}
         depth={70}
-        count={1600}
+        count={liteMode ? 320 : 620}
         factor={3.6}
         saturation={0.25}
         fade
         speed={0}
       />
 
-      {/* Iluminação clara e alegre estilo animação */}
-      <hemisphereLight args={["#FFFDF5", "#384B82", 1.45]} />
+      {/* Iluminação leve de 2 luzes apenas (máximo FPS em PCs e celulares medianos!) */}
+      <hemisphereLight args={["#FFFDF5", "#435898", 1.95]} />
       <directionalLight
-        position={[10, 18, 12]}
-        intensity={1.35}
+        position={[12, 22, 14]}
+        intensity={1.65}
         color="#FFF9EB"
-      />
-      <pointLight
-        position={[0, 7.5, 0]}
-        intensity={4.5}
-        distance={32}
-        decay={1.2}
-        color="#FFF5DC"
-      />
-      <pointLight
-        position={[20, 4.8, 0]}
-        intensity={3.5}
-        distance={26}
-        decay={1.2}
-        color="#FFE4C4"
-      />
-      <pointLight
-        position={[-20, 4.8, 0]}
-        intensity={3.5}
-        distance={26}
-        decay={1.2}
-        color="#D8F3FF"
-      />
-      <pointLight
-        position={[0, 4.8, 19]}
-        intensity={3.5}
-        distance={26}
-        decay={1.2}
-        color="#E9FFD8"
-      />
-      <pointLight
-        position={[0, 4.8, -19]}
-        intensity={3.8}
-        distance={26}
-        decay={1.2}
-        color="#FFE599"
       />
 
       {/* ============================================================
@@ -850,13 +771,11 @@ export function SpaceObservatoryWorldScene({
         <mesh key={rotY} position={[0, 4.4, 0]} rotation={[0, rotY, 0]}>
           <torusGeometry args={[11.4, 0.24, 10, 32, Math.PI]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={atlas.toonGradient} />
-          <Edges threshold={25} color={INK} />
         </mesh>
       ))}
       <mesh position={[0, 4.4, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[11.4, 0.34, 10, 48]} />
         <meshToonMaterial color="#EAE3D4" gradientMap={atlas.toonGradient} />
-        <Edges threshold={25} color={INK} />
       </mesh>
 
       {/* Pilares panorâmicos nas diagonais da Praça Central */}
@@ -877,7 +796,6 @@ export function SpaceObservatoryWorldScene({
               map={atlas.wallMap}
               gradientMap={atlas.toonGradient}
             />
-            <Edges threshold={25} color={INK} />
           </mesh>
           <mesh position={[0, 0.55, 0]}>
             <boxGeometry args={[0.78, 1.1, 2.55]} />
@@ -885,7 +803,6 @@ export function SpaceObservatoryWorldScene({
               color="#2C4D8C"
               gradientMap={atlas.toonGradient}
             />
-            <Edges threshold={25} color={INK} />
           </mesh>
         </group>
       ))}
@@ -916,7 +833,6 @@ export function SpaceObservatoryWorldScene({
             map={atlas.ribMap}
             gradientMap={atlas.toonGradient}
           />
-          <Edges threshold={25} color={INK} />
         </mesh>
         {/* Meia-parede panorâmica esquerda/direita da Ala Norte */}
         {([-7.1, 7.1] as const).map((wx) => (
@@ -927,7 +843,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh position={[0, 4.35, 0]}>
               <boxGeometry args={[0.45, 0.9, 15.4]} />
@@ -935,7 +850,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
           </group>
         ))}
@@ -967,7 +881,6 @@ export function SpaceObservatoryWorldScene({
             map={atlas.ribMap}
             gradientMap={atlas.toonGradient}
           />
-          <Edges threshold={25} color={INK} />
         </mesh>
         {([-7.5, 7.5] as const).map((wx) => (
           <group key={wx} position={[wx, 0, 19.6]}>
@@ -977,7 +890,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh position={[0, 4.35, 0]}>
               <boxGeometry args={[0.45, 0.9, 17.4]} />
@@ -985,7 +897,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
           </group>
         ))}
@@ -1013,7 +924,6 @@ export function SpaceObservatoryWorldScene({
             map={atlas.wallMap}
             gradientMap={atlas.toonGradient}
           />
-          <Edges threshold={25} color={INK} />
         </mesh>
         <mesh position={[30.0, 4.35, 0]}>
           <boxGeometry args={[0.45, 0.9, 15.4]} />
@@ -1021,7 +931,6 @@ export function SpaceObservatoryWorldScene({
             map={atlas.wallMap}
             gradientMap={atlas.toonGradient}
           />
-          <Edges threshold={25} color={INK} />
         </mesh>
         {([-7.5, 7.5] as const).map((wz) => (
           <group key={wz} position={[20.4, 0, wz]}>
@@ -1031,7 +940,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh position={[0, 4.35, 0]}>
               <boxGeometry args={[19.4, 0.9, 0.45]} />
@@ -1039,7 +947,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
           </group>
         ))}
@@ -1067,7 +974,6 @@ export function SpaceObservatoryWorldScene({
             map={atlas.wallMap}
             gradientMap={atlas.toonGradient}
           />
-          <Edges threshold={25} color={INK} />
         </mesh>
         <mesh position={[-30.0, 4.35, 0]}>
           <boxGeometry args={[0.45, 0.9, 15.4]} />
@@ -1075,7 +981,6 @@ export function SpaceObservatoryWorldScene({
             map={atlas.wallMap}
             gradientMap={atlas.toonGradient}
           />
-          <Edges threshold={25} color={INK} />
         </mesh>
         {([-7.5, 7.5] as const).map((wz) => (
           <group key={wz} position={[-20.4, 0, wz]}>
@@ -1085,7 +990,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh position={[0, 4.35, 0]}>
               <boxGeometry args={[19.4, 0.9, 0.45]} />
@@ -1093,7 +997,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.wallMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
           </group>
         ))}
@@ -1115,7 +1018,6 @@ export function SpaceObservatoryWorldScene({
                 color={door.accentHex}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh position={[2.4, 2.0, 0]}>
               <boxGeometry args={[0.36, 4.0, 0.45]} />
@@ -1123,7 +1025,6 @@ export function SpaceObservatoryWorldScene({
                 color={door.accentHex}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh position={[0, 3.85, 0]}>
               <boxGeometry args={[5.16, 0.36, 0.45]} />
@@ -1131,7 +1032,6 @@ export function SpaceObservatoryWorldScene({
                 color={door.accentHex}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
 
             {/* Duas folhas deslizantes cartoon */}
@@ -1146,7 +1046,6 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.doorMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh
               ref={(el) => {
@@ -1159,19 +1058,16 @@ export function SpaceObservatoryWorldScene({
                 map={atlas.doorMap}
                 gradientMap={atlas.toonGradient}
               />
-              <Edges threshold={25} color={INK} />
             </mesh>
 
             {/* Placa HQ em cima da porta (visível dos dois lados) */}
             <mesh position={[0, 4.42, 0.25]}>
               <planeGeometry args={[2.8, 0.68]} />
               <meshBasicMaterial map={plaques[door.id]} />
-              <Edges threshold={25} color={INK} />
             </mesh>
             <mesh position={[0, 4.42, -0.25]} rotation={[0, Math.PI, 0]}>
               <planeGeometry args={[2.8, 0.68]} />
               <meshBasicMaterial map={plaques[door.id]} />
-              <Edges threshold={25} color={INK} />
             </mesh>
           </group>
         );
@@ -1189,7 +1085,6 @@ export function SpaceObservatoryWorldScene({
         <mesh key={p.theme} position={p.pos} rotation={[0, p.rotY, 0]}>
           <planeGeometry args={[1.3, 1.72]} />
           <meshBasicMaterial map={posters[p.theme]} />
-          <Edges threshold={25} color={INK} />
         </mesh>
       ))}
 
@@ -1203,13 +1098,17 @@ export function SpaceObservatoryWorldScene({
       {/* MOBILIÁRIO ESPACIAL ACOLHEDOR + ANÉIS LUMINOSOS DA CÚPULA */}
       <InteriorSpaceFurniture toonGradient={atlas.toonGradient} />
 
-      {/* TODAS AS 10 ESTAÇÕES INTERATIVAS COM OS 12 MODELOS OFICIAIS DA NASA */}
+      {/* TODAS AS 10 ESTAÇÕES INTERATIVAS (GLBs montados apenas na ala atual para 60 FPS!) */}
       {OBSERVATORY_STATIONS.map((station) => (
         <StationShowcase
           key={station.id}
           station={station}
           isNearby={
             nearby?.kind === "station" && nearby.station.id === station.id
+          }
+          loadGlb={
+            !liteMode &&
+            (station.wing === "central" || station.wing === activeWing)
           }
           atlas={atlas}
           planetTextures={planetTextures}

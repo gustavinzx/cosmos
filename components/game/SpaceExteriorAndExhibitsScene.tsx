@@ -1,6 +1,6 @@
 "use client";
 
-import { Edges, Outlines } from "@react-three/drei";
+import { Edges } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -10,8 +10,6 @@ import {
   type GameToyId,
   type NearbyInteractable,
 } from "@/lib/game/world-layout";
-
-const INK = "#09071A";
 
 function createRadialRingGeometry(
   innerR: number,
@@ -204,7 +202,6 @@ export function DeepSpaceExteriorVista({
             map={planetTextures["/textures/earth.jpg"]}
             gradientMap={toonGradient}
           />
-          <Outlines thickness={0.26} color={INK} />
         </mesh>
         <mesh ref={earthCloudsRef} scale={1.02}>
           <sphereGeometry args={[8.5, 24, 24]} />
@@ -234,7 +231,6 @@ export function DeepSpaceExteriorVista({
               map={planetTextures["/textures/mercury.jpg"]}
               gradientMap={toonGradient}
             />
-            <Outlines thickness={0.08} color={INK} />
           </mesh>
         </group>
       </group>
@@ -247,7 +243,6 @@ export function DeepSpaceExteriorVista({
             map={planetTextures["/textures/saturn.jpg"]}
             gradientMap={toonGradient}
           />
-          <Outlines thickness={0.22} color={INK} />
         </mesh>
         <mesh geometry={saturnRingGeo} rotation={[-Math.PI / 2, 0, 0]}>
           <meshBasicMaterial
@@ -266,7 +261,6 @@ export function DeepSpaceExteriorVista({
           map={planetTextures["/textures/jupiter.jpg"]}
           gradientMap={toonGradient}
         />
-        <Outlines thickness={0.28} color={INK} />
       </mesh>
 
       {/* 4. MARTE GIGANTE (visível do Hangar NASA 3D na Ala Oeste) */}
@@ -276,7 +270,6 @@ export function DeepSpaceExteriorVista({
           map={planetTextures["/textures/mars.jpg"]}
           gradientMap={toonGradient}
         />
-        <Outlines thickness={0.26} color={INK} />
       </mesh>
 
       {/* 5. NETUNO AZUL-PROFUNDO (visível da Ala Sul) */}
@@ -286,7 +279,6 @@ export function DeepSpaceExteriorVista({
           map={planetTextures["/textures/neptune.jpg"]}
           gradientMap={toonGradient}
         />
-        <Outlines thickness={0.24} color={INK} />
       </mesh>
 
       {/* 6. BURACO NEGRO / QUASAR DISTANTE COM DISCO DE ACREÇÃO (visível da Ala Sul-Oeste!) */}
@@ -294,7 +286,6 @@ export function DeepSpaceExteriorVista({
         <mesh>
           <sphereGeometry args={[4.4, 24, 24]} />
           <meshBasicMaterial color="#050311" />
-          <Outlines thickness={0.22} color="#FFB830" />
         </mesh>
         <mesh ref={quasarDiskRef} rotation={[Math.PI / 2.3, 0, 0]}>
           <ringGeometry args={[5.2, 12.8, 48]} />
@@ -348,7 +339,6 @@ export function DeepSpaceExteriorVista({
         <mesh>
           <sphereGeometry args={[0.9, 14, 14]} />
           <meshBasicMaterial color="#FFFDF5" />
-          <Outlines thickness={0.08} color={INK} />
         </mesh>
         <mesh position={[0, 0, -6.5]} rotation={[-Math.PI / 2, 0, 0]}>
           <coneGeometry args={[1.2, 13, 12, 1, true]} />
@@ -367,13 +357,11 @@ export function DeepSpaceExteriorVista({
         <mesh>
           <boxGeometry args={[1.1, 0.9, 1.1]} />
           <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
         </mesh>
         {([-2.2, 2.2] as const).map((px) => (
           <mesh key={px} position={[px, 0, 0]}>
             <boxGeometry args={[2.6, 0.08, 1.0]} />
             <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
-            <Edges threshold={25} color={INK} />
           </mesh>
         ))}
       </group>
@@ -408,17 +396,14 @@ export function InteriorSpaceFurniture({
         <mesh position={[0, 0.24, 0]}>
           <cylinderGeometry args={[0.1, 0.28, 0.48, 14]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={INK} />
         </mesh>
         <mesh position={[0, 0.52, 0]}>
           <boxGeometry args={[0.72, 0.14, 0.66]} />
           <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={INK} />
         </mesh>
         <mesh position={[0, 0.96, -0.26]} rotation={[-0.14, 0, 0]}>
           <boxGeometry args={[0.68, 0.86, 0.14]} />
           <meshToonMaterial color="#F7F0DF" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={INK} />
         </mesh>
       </group>
 
@@ -435,18 +420,15 @@ export function InteriorSpaceFurniture({
           <mesh position={[0, 0.28, 0]}>
             <boxGeometry args={[2.1, 0.18, 0.72]} />
             <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-            <Edges threshold={25} color={INK} />
           </mesh>
           <mesh position={[0, 0.4, 0]}>
             <boxGeometry args={[1.9, 0.12, 0.58]} />
             <meshToonMaterial color={b.color} gradientMap={toonGradient} />
-            <Edges threshold={25} color={INK} />
           </mesh>
           {([-0.75, 0.75] as const).map((lx) => (
             <mesh key={lx} position={[lx, 0.12, 0]}>
               <boxGeometry args={[0.16, 0.24, 0.54]} />
               <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-              <Edges threshold={25} color={INK} />
             </mesh>
           ))}
         </group>
@@ -711,7 +693,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.55, 0]}>
           <cylinderGeometry args={[0.42, 0.54, 1.1, 16]} />
           <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-          <Outlines thickness={0.022} color={INK} />
         </mesh>
         <mesh position={[0, 1.12, 0]}>
           <cylinderGeometry args={[0.46, 0.46, 0.08, 16]} />
@@ -719,13 +700,11 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             color={props.zeroG ? "#38BDF8" : "#2C4D8C"}
             gradientMap={toonGradient}
           />
-          <Outlines thickness={0.018} color={INK} />
         </mesh>
         <group ref={leverRef} position={[0, 1.18, 0]}>
           <mesh position={[0, 0.24, 0]}>
             <cylinderGeometry args={[0.04, 0.04, 0.48, 10]} />
             <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
-            <Outlines thickness={0.012} color={INK} />
           </mesh>
           <mesh position={[0, 0.48, 0]}>
             <sphereGeometry args={[0.13, 14, 14]} />
@@ -735,7 +714,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               emissiveIntensity={props.zeroG ? 0.6 : 0}
               gradientMap={toonGradient}
             />
-            <Outlines thickness={0.016} color={INK} />
           </mesh>
         </group>
       </group>
@@ -745,17 +723,14 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[4.2, 0.34, 4.4]}>
           <boxGeometry args={[0.64, 0.64, 0.64]} />
           <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
         </mesh>
         <mesh position={[-4.2, 0.34, 4.2]}>
           <boxGeometry args={[0.58, 0.58, 0.58]} />
           <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
         </mesh>
         <mesh position={[3.2, 1.35, -3.2]}>
           <cylinderGeometry args={[0.11, 0.1, 0.2, 14]} />
           <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-          <Outlines thickness={0.014} color={INK} />
         </mesh>
       </group>
 
@@ -764,28 +739,23 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.58, 0.68, 0.96, 18]} />
           <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-          <Outlines thickness={0.022} color={INK} />
         </mesh>
         <mesh position={[0, 0.98, 0]}>
           <cylinderGeometry args={[0.6, 0.6, 0.08, 18]} />
           <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={INK} />
         </mesh>
         <group ref={rocketRef} position={[0, 1.05, 0]}>
           <mesh position={[0, 0.42, 0]}>
             <capsuleGeometry args={[0.16, 0.46, 8, 14]} />
             <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
-            <Outlines thickness={0.016} color={INK} />
           </mesh>
           <mesh position={[0, 0.8, 0]}>
             <coneGeometry args={[0.16, 0.26, 14]} />
             <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-            <Outlines thickness={0.015} color={INK} />
           </mesh>
           <mesh position={[0, 0.48, 0.14]}>
             <sphereGeometry args={[0.07, 12, 12]} />
             <meshBasicMaterial color="#38BDF8" />
-            <Outlines thickness={0.012} color={INK} />
           </mesh>
           {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a) => (
             <mesh
@@ -795,7 +765,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             >
               <boxGeometry args={[0.16, 0.24, 0.04]} />
               <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-              <Outlines thickness={0.012} color={INK} />
             </mesh>
           ))}
           <mesh
@@ -815,12 +784,10 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.14, 0]}>
           <cylinderGeometry args={[0.72, 0.8, 0.28, 20]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
         </mesh>
         <mesh position={[0, 0.3, 0]}>
           <cylinderGeometry args={[0.56, 0.56, 0.06, 20]} />
           <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          <Outlines thickness={0.015} color={INK} />
         </mesh>
         <group ref={weightPlanetRef} position={[0, 1.72, 0]}>
           <mesh>
@@ -835,7 +802,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               color={weightSample.color}
               gradientMap={toonGradient}
             />
-            <Outlines thickness={0.02} color={INK} />
           </mesh>
           {weightSample.name === "Saturno" && (
             <mesh rotation={[Math.PI / 2.4, 0, 0]}>
@@ -856,7 +822,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.45, 0]}>
           <cylinderGeometry args={[0.68, 0.76, 0.9, 20]} />
           <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-          <Outlines thickness={0.022} color={INK} />
         </mesh>
         <group ref={plantsRef} position={[0, 0.92, 0]}>
           {([-0.24, 0, 0.24] as const).map((px, i) => (
@@ -869,7 +834,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
                   emissiveIntensity={props.hydroponicsLit ? 0.35 : 0}
                   gradientMap={toonGradient}
                 />
-                <Outlines thickness={0.015} color={INK} />
               </mesh>
             </group>
           ))}
@@ -894,19 +858,16 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.55, 0]}>
           <cylinderGeometry args={[0.24, 0.52, 1.1, 14]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
         </mesh>
         <group ref={telescopeTubeRef} position={[0, 1.25, 0]}>
           <group rotation={[-0.65, 0, 0]}>
             <mesh>
               <cylinderGeometry args={[0.18, 0.24, 1.45, 16]} />
               <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
-              <Outlines thickness={0.02} color={INK} />
             </mesh>
             <mesh position={[0, 0.74, 0]}>
               <cylinderGeometry args={[0.2, 0.2, 0.1, 16]} />
               <meshBasicMaterial color="#38BDF8" />
-              <Outlines thickness={0.014} color={INK} />
             </mesh>
             <mesh ref={telescopeBeamRef} position={[0, 5.2, 0]} visible={false}>
               <cylinderGeometry args={[0.04, 0.18, 9, 12, 1, true]} />
@@ -926,7 +887,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.5, 0]}>
           <cylinderGeometry args={[0.35, 0.44, 1.0, 14]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
         </mesh>
         <mesh ref={beaconOrbRef} position={[0, 1.12, 0]}>
           <sphereGeometry args={[0.24, 16, 16]} />
@@ -936,7 +896,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             emissiveIntensity={0.6}
             gradientMap={toonGradient}
           />
-          <Outlines thickness={0.018} color={INK} />
         </mesh>
       </group>
 
@@ -945,14 +904,12 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.48, 0.58, 0.96, 18]} />
           <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
         </mesh>
         <group position={[0, 1.56, 0]}>
           {/* Núcleo interno sólido dourado */}
           <mesh>
             <sphereGeometry args={[0.18, 16, 16]} />
             <meshBasicMaterial color="#FFF3B0" />
-            <Outlines thickness={0.014} color={INK} />
           </mesh>
           {/* Núcleo externo laranja */}
           <mesh ref={earthOuterRef}>
@@ -980,7 +937,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               side={THREE.DoubleSide}
               gradientMap={toonGradient}
             />
-            <Outlines thickness={0.02} color={INK} />
           </mesh>
         </group>
       </group>
@@ -990,7 +946,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.48, 0]}>
           <boxGeometry args={[1.3, 0.96, 1.3]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
         </mesh>
         <mesh position={[0, 0.98, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.25, 0.52, 24]} />
@@ -999,7 +954,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 1.28, 0]}>
           <dodecahedronGeometry args={[0.24, 0]} />
           <meshToonMaterial color="#A8A29E" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={INK} />
         </mesh>
         <group ref={meteorsGroupRef} visible={false}>
           {[0, 1, 2, 3, 4].map((i) => (
@@ -1016,12 +970,10 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.5, 0]}>
           <cylinderGeometry args={[0.48, 0.58, 1.0, 18]} />
           <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
         </mesh>
         <mesh ref={moonRockRef} position={[0, 1.65, 0]}>
           <dodecahedronGeometry args={[0.32, 1]} />
           <meshToonMaterial color="#CBD5E1" gradientMap={toonGradient} />
-          <Outlines thickness={0.022} color={INK} />
         </mesh>
         <mesh
           ref={moonLaserRingRef}
@@ -1049,7 +1001,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.45, 0.55, 0.96, 18]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={INK} />
         </mesh>
         <group
           ref={goldenRecordRef}
@@ -1064,7 +1015,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               emissiveIntensity={0.35}
               gradientMap={toonGradient}
             />
-            <Outlines thickness={0.02} color={INK} />
           </mesh>
           <mesh position={[0, 0, 0.04]}>
             <ringGeometry args={[0.16, 0.4, 24]} />
@@ -1082,13 +1032,11 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.52, 0.64, 0.96, 18]} />
           <meshToonMaterial color="#1E1B4B" gradientMap={toonGradient} />
-          <Outlines thickness={0.022} color={INK} />
         </mesh>
         <group position={[0, 1.72, 0]}>
           <mesh>
             <sphereGeometry args={[0.3, 20, 20]} />
             <meshBasicMaterial color="#050311" />
-            <Outlines thickness={0.025} color="#FFB830" />
           </mesh>
           <mesh ref={bhDiskRef} rotation={[Math.PI / 2.4, 0.25, 0]}>
             <ringGeometry args={[0.38, 0.96, 36]} />
@@ -1129,7 +1077,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         <mesh position={[0, 0.55, 0]}>
           <boxGeometry args={[1.35, 1.1, 0.65]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Edges threshold={25} color={INK} />
         </mesh>
         {([-0.42, -0.14, 0.14, 0.42] as const).map((kx, idx) => (
           <mesh key={kx} position={[kx, 1.14, 0.08]}>
@@ -1138,7 +1085,6 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               color={["#FF7A4D", "#FFB830", "#4ADE80", "#38BDF8"][idx]}
               gradientMap={toonGradient}
             />
-            <Edges threshold={25} color={INK} />
           </mesh>
         ))}
         <group ref={jukeboxOrbsRef} position={[0, 1.55, 0]}>

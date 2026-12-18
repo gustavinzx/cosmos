@@ -11,7 +11,7 @@ describe("Adaptive Performance Profile (PC & Mobile)", () => {
     });
     assert.equal(low.tier, "low");
     assert.equal(low.antialias, false);
-    assert.deepEqual(low.dpr, [0.75, 1]);
+    assert.deepEqual(low.dpr, [0.75, 0.85]);
     assert.equal(low.useEnvironment, false);
 
     const forced = computePerformanceProfile({
