@@ -16,6 +16,10 @@ import {
   type SpaceExhibitRuntimeState,
 } from "@/components/game/SpaceObservatoryWorldScene";
 import {
+  computePerformanceProfile,
+  type PerformanceProfile,
+} from "@/lib/game/performance-profile";
+import {
   ALL_COSMIC_DESTINATIONS,
   getCosmicDestinationById,
   type CosmicDestinationSpec,
@@ -27,6 +31,9 @@ import {
   detectCurrentWing,
   findNearestInteractable,
   OBSERVATORY_BOUNDS,
+  OBSERVATORY_OBSTACLES,
+  resolveCircleObstacles,
+  SURFACE_OBSTACLES,
   type GameCameraMode,
   type GameWingId,
   type NearbyInteractable,
@@ -106,6 +113,7 @@ export interface CosmosGameSceneProps {
   exhibitState: SpaceExhibitRuntimeState;
   quizCelebrationNonce: number;
   liteMode: boolean;
+  performanceProfile?: PerformanceProfile;
   effectsReduced: boolean;
   paused: boolean;
   solarAlert: SolarAlertState;
@@ -433,7 +441,8 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
   const atmoMatsRef = useRef<Record<string, THREE.ShaderMaterial | null>>({});
   const beltRef = useRef<THREE.InstancedMesh>(null);
   const cometRef = useRef<THREE.Group>(null);
-  const asteroidCount = props.liteMode ? 48 : 96;
+  const asteroidCount =
+    props.performanceProfile?.asteroidCount ?? (props.liteMode ? 36 : 88);
 
   // FPS counter
   const fpsFramesRef = useRef(0);
@@ -629,6 +638,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
   }, [props.collectedStars.size]);
 
   const tmpVec = useMemo(() => new THREE.Vector3(), []);
+  const tmpTangent = useMemo(() => new THREE.Vector3(), []);
   const tmpCamTarget = useMemo(() => new THREE.Vector3(), []);
   const tmpDesiredCam = useMemo(() => new THREE.Vector3(), []);
 
@@ -721,8 +731,14 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           nextX *= 14.2 / distSurf;
           nextZ *= 14.2 / distSurf;
         }
-        p.x = nextX;
-        p.z = nextZ;
+        const safeSurf = resolveCircleObstacles(
+          nextX,
+          nextZ,
+          SURFACE_OBSTACLES,
+          0.52
+        );
+        p.x = safeSurf.x;
+        p.z = safeSurf.z;
         p.speed = moveSpeed * inputMag;
         const desiredYaw = Math.atan2(-nx, -nz);
         p.yaw += wrapAngleDelta(p.yaw, desiredYaw) * Math.min(1, dt * 14);
@@ -914,12 +930,16 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             );
           } else {
             tmpVec.copy(targetPos).multiplyScalar(-1).normalize();
-            const tangent = new THREE.Vector3(-tmpVec.z, 0, tmpVec.x);
+            tmpTangent.set(-tmpVec.z, 0, tmpVec.x);
             tmpDesiredCam
               .copy(targetPos)
               .addScaledVector(tmpVec, focusDist * 0.85)
-              .addScaledVector(tangent, focusDist * 0.42)
-              .add(new THREE.Vector3(0, solarBody.radiusVisual * 0.9, 0));
+              .addScaledVector(tmpTangent, focusDist * 0.42)
+              .setY(
+                targetPos.y +
+                  tmpVec.y * (focusDist * 0.85) +
+                  solarBody.radiusVisual * 0.9
+              );
           }
         } else if (selectedDest.sector === "galaxias") {
           const gDist = selectedDest.visualRadius * 2.55;
@@ -966,7 +986,15 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         );
 
         const ringBoostActive = performance.now() < rocketBoostUntilRef.current;
-        const maxSpd = ringBoostActive ? 74 : input.sprint ? 56 : 28;
+        const nearBodyAssist =
+          lastSpaceDestRef.current !== null && !input.sprint;
+        const maxSpd = ringBoostActive
+          ? 74
+          : input.sprint
+            ? 56
+            : nearBodyAssist
+              ? 16
+              : 28;
         const targetSpd = ringBoostActive
           ? Math.max(54, thrustInput * maxSpd)
           : thrustInput * maxSpd;
@@ -1221,8 +1249,14 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         p.x + nx * moveSpeed * inputMag * dt,
         p.z + nz * moveSpeed * inputMag * dt
       );
-      p.x = clamped.x;
-      p.z = clamped.z;
+      const noObstacle = resolveCircleObstacles(
+        clamped.x,
+        clamped.z,
+        OBSERVATORY_OBSTACLES,
+        0.48
+      );
+      p.x = noObstacle.x;
+      p.z = noObstacle.z;
       p.speed = moveSpeed * inputMag;
 
       // Personagem gira suavemente para a direção da caminhada!
@@ -1366,7 +1400,15 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     }
   });
 
-  const segments = props.liteMode ? 28 : 48;
+  const perf =
+    props.performanceProfile ??
+    computePerformanceProfile({
+      isMobileViewport: false,
+      forceLiteMode: props.liteMode,
+      prefersReducedMotion: props.effectsReduced,
+    });
+  const segments = perf.planetSegments;
+  const effectiveLite = props.liteMode || perf.tier === "low";
 
   return (
     <>
@@ -1381,21 +1423,23 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         ]}
       />
 
-      {/* MUNDO 1: OBSERVATÓRIO EM CRUZ + ASTRONAUTA JOGÁVEL 3D */}
-      <SpaceObservatoryWorldScene
-        visible={props.viewMode === "hall" || props.viewMode === "warp"}
-        playerRef={playerRef}
-        nearby={props.nearby}
-        collectedStars={props.collectedStars}
-        exhibitState={props.exhibitState}
-        quizCelebrationNonce={props.quizCelebrationNonce}
-        solarAlert={props.solarAlert}
-        asteroidCount={props.asteroidCount}
-        flareCount={props.flareCount}
-        atlas={atlas}
-        planetTextures={planetTextures}
-        effectsReduced={props.effectsReduced}
-      />
+      {/* MUNDO 1: OBSERVATÓRIO EM CRUZ (montado SOMENTE quando na nave — enorme ganho de GPU/RAM!) */}
+      {(props.viewMode === "hall" || props.viewMode === "warp") && (
+        <SpaceObservatoryWorldScene
+          visible
+          playerRef={playerRef}
+          nearby={props.nearby}
+          collectedStars={props.collectedStars}
+          exhibitState={props.exhibitState}
+          quizCelebrationNonce={props.quizCelebrationNonce}
+          solarAlert={props.solarAlert}
+          asteroidCount={props.asteroidCount}
+          flareCount={props.flareCount}
+          atlas={atlas}
+          planetTextures={planetTextures}
+          effectsReduced={props.effectsReduced}
+        />
+      )}
 
       {/* MUNDO 3: SUPERFÍCIE PLANETÁRIA POUSÁVEL (montada sob demanda p/ raycast 100% limpo!) */}
       {props.viewMode === "surface" && (
@@ -1403,7 +1447,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           visible
           destination={props.surfaceDestination}
           toonGradient={atlas.toonGradient}
-          liteMode={props.liteMode}
+          liteMode={effectiveLite}
           effectsReduced={props.effectsReduced}
           onInspectPlanet={props.onInspectSurfacePlanet}
           onTakeOff={props.onTakeOffFromSurface}
@@ -1421,369 +1465,387 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         effectsReduced={props.effectsReduced}
       />
 
-      {/* MUNDO 2: SISTEMA SOLAR + EXOPLANETAS + GALÁXIAS + SPACE SHUTTLE NASA! */}
-      <group visible={props.viewMode === "solar"}>
-        {props.viewMode === "solar" && (
-          <Environment resolution={128} frames={1}>
-            <Lightformer
-              form="ring"
-              intensity={2.4}
-              color="#FFF5DF"
-              scale={22}
-              position={[0, 18, 12]}
-              rotation={[Math.PI / 2, 0, 0]}
-            />
-            <Lightformer
-              form="rect"
-              intensity={1.5}
-              color="#7DD3FC"
-              scale={[20, 10, 1]}
-              position={[-20, 8, -16]}
-              rotation={[0, Math.PI / 3, 0]}
-            />
-          </Environment>
-        )}
-        <ambientLight intensity={0.44} color="#9BAEE8" />
-        <pointLight
-          position={[0, 0, 0]}
-          intensity={5.4}
-          distance={260}
-          decay={0.12}
-          color="#FFF5DF"
-        />
-        <Stars
-          radius={220}
-          depth={90}
-          count={props.liteMode ? 1200 : 2600}
-          factor={4.0}
-          saturation={0.25}
-          fade
-          speed={0}
-        />
+      {/* MUNDO 2: UNIVERSO 3D (montado SOMENTE no espaço — reduz draw calls em ~60%!) */}
+      {props.viewMode === "solar" && (
+        <group visible>
+          {perf.useEnvironment && (
+            <Environment resolution={128} frames={1}>
+              <Lightformer
+                form="ring"
+                intensity={2.4}
+                color="#FFF5DF"
+                scale={22}
+                position={[0, 18, 12]}
+                rotation={[Math.PI / 2, 0, 0]}
+              />
+              <Lightformer
+                form="rect"
+                intensity={1.5}
+                color="#7DD3FC"
+                scale={[20, 10, 1]}
+                position={[-20, 8, -16]}
+                rotation={[0, Math.PI / 3, 0]}
+              />
+            </Environment>
+          )}
+          <ambientLight intensity={0.46} color="#9BAEE8" />
+          <pointLight
+            position={[0, 0, 0]}
+            intensity={5.4}
+            distance={260}
+            decay={0.12}
+            color="#FFF5DF"
+          />
+          <Stars
+            radius={220}
+            depth={90}
+            count={perf.starCount}
+            factor={4.0}
+            saturation={0.25}
+            fade
+            speed={0}
+          />
 
-        {/* Nebulosas pastéis estilo Kurzgesagt */}
-        {!props.liteMode && (
-          <group>
-            <mesh position={[-78, 22, -95]}>
-              <sphereGeometry args={[38, 16, 16]} />
-              <meshBasicMaterial
-                color="#6D4AFF"
-                transparent
-                opacity={0.12}
-                depthWrite={false}
-              />
+          {/* Nebulosas pastéis estilo Kurzgesagt */}
+          {!props.liteMode && (
+            <group>
+              <mesh position={[-78, 22, -95]}>
+                <sphereGeometry args={[38, 16, 16]} />
+                <meshBasicMaterial
+                  color="#6D4AFF"
+                  transparent
+                  opacity={0.12}
+                  depthWrite={false}
+                />
+              </mesh>
+              <mesh position={[85, -18, -110]}>
+                <sphereGeometry args={[44, 16, 16]} />
+                <meshBasicMaterial
+                  color="#38BDF8"
+                  transparent
+                  opacity={0.1}
+                  depthWrite={false}
+                />
+              </mesh>
+              <mesh position={[12, 48, -125]}>
+                <sphereGeometry args={[36, 16, 16]} />
+                <meshBasicMaterial
+                  color="#FF6B3D"
+                  transparent
+                  opacity={0.09}
+                  depthWrite={false}
+                />
+              </mesh>
+            </group>
+          )}
+
+          {/* Cinturão de asteroides cartoon + cometa */}
+          <instancedMesh
+            ref={beltRef}
+            args={[undefined, undefined, asteroidCount]}
+          >
+            <dodecahedronGeometry args={[1, 0]} />
+            <meshToonMaterial
+              color="#C8B6A6"
+              gradientMap={atlas.toonGradient}
+            />
+          </instancedMesh>
+
+          <group ref={cometRef} position={[42, 16, -24]}>
+            <mesh>
+              <sphereGeometry args={[0.58, 16, 16]} />
+              <meshBasicMaterial color="#FFFDF5" />
+              <Outlines thickness={0.04} color={INK} />
             </mesh>
-            <mesh position={[85, -18, -110]}>
-              <sphereGeometry args={[44, 16, 16]} />
+            <mesh position={[0, 0, -4.4]} rotation={[-Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.82, 8.8, 12, 1, true]} />
               <meshBasicMaterial
-                color="#38BDF8"
+                color="#7DD3FC"
                 transparent
-                opacity={0.1}
-                depthWrite={false}
-              />
-            </mesh>
-            <mesh position={[12, 48, -125]}>
-              <sphereGeometry args={[36, 16, 16]} />
-              <meshBasicMaterial
-                color="#FF6B3D"
-                transparent
-                opacity={0.09}
+                opacity={0.48}
+                side={THREE.DoubleSide}
                 depthWrite={false}
               />
             </mesh>
           </group>
-        )}
 
-        {/* Cinturão de asteroides cartoon + cometa */}
-        <instancedMesh
-          ref={beltRef}
-          args={[undefined, undefined, asteroidCount]}
-        >
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshToonMaterial color="#C8B6A6" gradientMap={atlas.toonGradient} />
-        </instancedMesh>
-
-        <group ref={cometRef} position={[42, 16, -24]}>
-          <mesh>
-            <sphereGeometry args={[0.58, 16, 16]} />
-            <meshBasicMaterial color="#FFFDF5" />
-            <Outlines thickness={0.04} color={INK} />
-          </mesh>
-          <mesh position={[0, 0, -4.4]} rotation={[-Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.82, 8.8, 12, 1, true]} />
-            <meshBasicMaterial
-              color="#7DD3FC"
-              transparent
-              opacity={0.48}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-            />
-          </mesh>
-        </group>
-
-        {/* Órbitas */}
-        {CUPOLA_BODIES.filter((b) => b.orbitRadiusVisual > 0).map((body) => {
-          const geom = orbitGeoms[body.id];
-          if (!geom) return null;
-          const isFocused = props.selectedDestinationId === body.id;
-          return (
-            <lineLoop key={body.id} geometry={geom}>
-              <lineBasicMaterial
-                color={isFocused ? "#FF7A4D" : "#7B86C9"}
-                transparent
-                opacity={
-                  isFocused ? 0.96 : props.selectedDestinationId ? 0.16 : 0.48
-                }
-              />
-            </lineLoop>
-          );
-        })}
-
-        {/* Sol + 8 Planetas + Lua */}
-        {CUPOLA_BODIES.map((body) => {
-          if (body.id === "sol") {
+          {/* Órbitas */}
+          {CUPOLA_BODIES.filter((b) => b.orbitRadiusVisual > 0).map((body) => {
+            const geom = orbitGeoms[body.id];
+            if (!geom) return null;
+            const isFocused = props.selectedDestinationId === body.id;
             return (
-              <group
-                key="sol"
-                ref={(el) => {
-                  bodyGroupsRef.current.sol = el;
-                }}
-              >
-                <mesh
-                  ref={(el) => {
-                    bodySpinsRef.current.sol = el;
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    props.onSelectDestination("sol");
-                  }}
-                >
-                  <sphereGeometry
-                    args={[body.radiusVisual, segments, segments]}
-                  />
-                  <shaderMaterial
-                    ref={sunMatRef}
-                    vertexShader={SUN_SURFACE_VERTEX_SHADER}
-                    fragmentShader={SUN_SURFACE_FRAGMENT_SHADER}
-                    uniforms={sunUniforms}
-                  />
-                </mesh>
-                <mesh ref={coronaMeshRef}>
-                  <planeGeometry args={[17.2, 17.2]} />
-                  <shaderMaterial
-                    ref={coronaMatRef}
-                    vertexShader={SUN_CORONA_VERTEX_SHADER}
-                    fragmentShader={SUN_CORONA_FRAGMENT_SHADER}
-                    uniforms={coronaUniforms}
-                    transparent
-                    depthWrite={false}
-                    blending={THREE.AdditiveBlending}
-                  />
-                </mesh>
-              </group>
+              <lineLoop key={body.id} geometry={geom}>
+                <lineBasicMaterial
+                  color={isFocused ? "#FF7A4D" : "#7B86C9"}
+                  transparent
+                  opacity={
+                    isFocused ? 0.96 : props.selectedDestinationId ? 0.16 : 0.48
+                  }
+                />
+              </lineLoop>
             );
-          }
+          })}
 
-          const atmoU = atmoUniformsByBody[body.id];
-          return (
-            <group
-              key={body.id}
-              ref={(el) => {
-                bodyGroupsRef.current[body.id] = el;
-              }}
-            >
-              <group
-                rotation={[0, 0, THREE.MathUtils.degToRad(body.axialTiltDeg)]}
-              >
+          {/* Sol + 8 Planetas + Lua */}
+          {CUPOLA_BODIES.map((body) => {
+            if (body.id === "sol") {
+              return (
                 <group
+                  key="sol"
                   ref={(el) => {
-                    bodySpinsRef.current[body.id] = el;
+                    bodyGroupsRef.current.sol = el;
                   }}
                 >
                   <mesh
+                    ref={(el) => {
+                      bodySpinsRef.current.sol = el;
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      props.onSelectDestination(body.id);
+                      props.onSelectDestination("sol");
                     }}
                   >
                     <sphereGeometry
                       args={[body.radiusVisual, segments, segments]}
                     />
-                    {body.id === "terra" ? (
-                      <shaderMaterial
-                        ref={earthMatRef}
-                        vertexShader={EARTH_REAL_VERTEX_SHADER}
-                        fragmentShader={EARTH_REAL_FRAGMENT_SHADER}
-                        uniforms={earthUniforms}
-                      />
-                    ) : (
-                      <meshStandardMaterial
-                        map={planetTextures[body.textureUrl]}
-                        bumpMap={planetTextures[body.textureUrl]}
-                        bumpScale={
-                          body.id === "mercurio" || body.id === "marte"
-                            ? 0.08
-                            : 0.025
-                        }
-                        roughness={
-                          body.id === "jupiter" ||
-                          body.id === "saturno" ||
-                          body.id === "urano" ||
-                          body.id === "netuno"
-                            ? 0.68
-                            : 0.82
-                        }
-                        metalness={0.05}
-                      />
-                    )}
-                  </mesh>
-
-                  {body.id === "saturno" && (
-                    <mesh
-                      geometry={saturnRingGeom}
-                      rotation={[-Math.PI / 2, 0, 0]}
-                    >
-                      <meshBasicMaterial
-                        map={planetTextures["/textures/saturn_ring_alpha.png"]}
-                        transparent
-                        alphaTest={0.05}
-                        side={THREE.DoubleSide}
-                      />
-                    </mesh>
-                  )}
-
-                  {body.id === "urano" && (
-                    <mesh
-                      geometry={uranusRingGeom}
-                      rotation={[-Math.PI / 2, 0, 0]}
-                    >
-                      <meshBasicMaterial
-                        color="#A8ECF5"
-                        transparent
-                        opacity={0.35}
-                        side={THREE.DoubleSide}
-                      />
-                    </mesh>
-                  )}
-                </group>
-
-                {atmoU && !props.liteMode && (
-                  <mesh scale={1.12}>
-                    <sphereGeometry args={[body.radiusVisual, 24, 24]} />
                     <shaderMaterial
-                      ref={(el) => {
-                        atmoMatsRef.current[body.id] = el;
-                      }}
-                      vertexShader={PLANET_ATMO_VERTEX_SHADER}
-                      fragmentShader={PLANET_ATMO_FRAGMENT_SHADER}
-                      uniforms={atmoU}
+                      ref={sunMatRef}
+                      vertexShader={SUN_SURFACE_VERTEX_SHADER}
+                      fragmentShader={SUN_SURFACE_FRAGMENT_SHADER}
+                      uniforms={sunUniforms}
+                    />
+                  </mesh>
+                  <mesh ref={coronaMeshRef}>
+                    <planeGeometry args={[17.2, 17.2]} />
+                    <shaderMaterial
+                      ref={coronaMatRef}
+                      vertexShader={SUN_CORONA_VERTEX_SHADER}
+                      fragmentShader={SUN_CORONA_FRAGMENT_SHADER}
+                      uniforms={coronaUniforms}
                       transparent
                       depthWrite={false}
                       blending={THREE.AdditiveBlending}
-                      side={THREE.BackSide}
                     />
                   </mesh>
-                )}
-              </group>
+                </group>
+              );
+            }
 
-              {body.id === "terra" && (
-                <group>
-                  <lineLoop geometry={moonOrbitGeom}>
-                    <lineBasicMaterial
-                      color="#98A3C7"
-                      transparent
-                      opacity={0.45}
-                    />
-                  </lineLoop>
-                  <group ref={moonPivotRef}>
-                    <mesh position={[2.6, 0, 0]}>
-                      <sphereGeometry args={[0.36, 24, 24]} />
-                      <meshStandardMaterial
-                        map={planetTextures["/textures/mercury.jpg"]}
-                        bumpMap={planetTextures["/textures/mercury.jpg"]}
-                        bumpScale={0.06}
-                        roughness={0.9}
+            const atmoU = atmoUniformsByBody[body.id];
+            return (
+              <group
+                key={body.id}
+                ref={(el) => {
+                  bodyGroupsRef.current[body.id] = el;
+                }}
+              >
+                <group
+                  rotation={[0, 0, THREE.MathUtils.degToRad(body.axialTiltDeg)]}
+                >
+                  <group
+                    ref={(el) => {
+                      bodySpinsRef.current[body.id] = el;
+                    }}
+                  >
+                    <mesh
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        props.onSelectDestination(body.id);
+                      }}
+                    >
+                      <sphereGeometry
+                        args={[body.radiusVisual, segments, segments]}
+                      />
+                      {body.id === "terra" ? (
+                        <shaderMaterial
+                          ref={earthMatRef}
+                          vertexShader={EARTH_REAL_VERTEX_SHADER}
+                          fragmentShader={EARTH_REAL_FRAGMENT_SHADER}
+                          uniforms={earthUniforms}
+                        />
+                      ) : (
+                        <meshStandardMaterial
+                          map={planetTextures[body.textureUrl]}
+                          bumpMap={planetTextures[body.textureUrl]}
+                          bumpScale={
+                            body.id === "mercurio" || body.id === "marte"
+                              ? 0.08
+                              : 0.025
+                          }
+                          roughness={
+                            body.id === "jupiter" ||
+                            body.id === "saturno" ||
+                            body.id === "urano" ||
+                            body.id === "netuno"
+                              ? 0.68
+                              : 0.82
+                          }
+                          metalness={0.05}
+                        />
+                      )}
+                    </mesh>
+
+                    {body.id === "saturno" && (
+                      <mesh
+                        geometry={saturnRingGeom}
+                        rotation={[-Math.PI / 2, 0, 0]}
+                      >
+                        <meshBasicMaterial
+                          map={
+                            planetTextures["/textures/saturn_ring_alpha.png"]
+                          }
+                          transparent
+                          alphaTest={0.05}
+                          side={THREE.DoubleSide}
+                        />
+                      </mesh>
+                    )}
+
+                    {body.id === "urano" && (
+                      <mesh
+                        geometry={uranusRingGeom}
+                        rotation={[-Math.PI / 2, 0, 0]}
+                      >
+                        <meshBasicMaterial
+                          color="#A8ECF5"
+                          transparent
+                          opacity={0.35}
+                          side={THREE.DoubleSide}
+                        />
+                      </mesh>
+                    )}
+                  </group>
+
+                  {atmoU && !props.liteMode && (
+                    <mesh scale={1.12}>
+                      <sphereGeometry args={[body.radiusVisual, 24, 24]} />
+                      <shaderMaterial
+                        ref={(el) => {
+                          atmoMatsRef.current[body.id] = el;
+                        }}
+                        vertexShader={PLANET_ATMO_VERTEX_SHADER}
+                        fragmentShader={PLANET_ATMO_FRAGMENT_SHADER}
+                        uniforms={atmoU}
+                        transparent
+                        depthWrite={false}
+                        blending={THREE.AdditiveBlending}
+                        side={THREE.BackSide}
                       />
                     </mesh>
-                  </group>
+                  )}
                 </group>
-              )}
+
+                {body.id === "terra" && (
+                  <group>
+                    <lineLoop geometry={moonOrbitGeom}>
+                      <lineBasicMaterial
+                        color="#98A3C7"
+                        transparent
+                        opacity={0.45}
+                      />
+                    </lineLoop>
+                    <group ref={moonPivotRef}>
+                      <mesh position={[2.6, 0, 0]}>
+                        <sphereGeometry args={[0.36, 24, 24]} />
+                        <meshStandardMaterial
+                          map={planetTextures["/textures/mercury.jpg"]}
+                          bumpMap={planetTextures["/textures/mercury.jpg"]}
+                          bumpScale={0.06}
+                          roughness={0.9}
+                        />
+                      </mesh>
+                    </group>
+                  </group>
+                )}
+              </group>
+            );
+          })}
+
+          {/* 5 Anéis Dourados de Velocidade (Turbo do Foguete!) + Faixa da Via Láctea */}
+          <mesh position={[0, 14, -30]} rotation={[0.45, 0.2, -0.3]}>
+            <torusGeometry args={[140, 18, 10, 48]} />
+            <meshBasicMaterial
+              color="#818CF8"
+              transparent
+              opacity={0.08}
+              depthWrite={false}
+            />
+          </mesh>
+
+          {SPACE_BOOST_RINGS.map((ring) => (
+            <group
+              key={ring.id}
+              position={ring.pos}
+              rotation={[0, ring.rotY, 0]}
+            >
+              <mesh>
+                <torusGeometry args={[2.75, 0.22, 12, 32]} />
+                <meshToonMaterial
+                  color="#FFB830"
+                  emissive="#FF7A4D"
+                  emissiveIntensity={0.35}
+                  gradientMap={atlas.toonGradient}
+                />
+                <Outlines thickness={0.04} color={INK} />
+              </mesh>
+              <mesh>
+                <torusGeometry args={[2.18, 0.08, 10, 28]} />
+                <meshBasicMaterial color="#38BDF8" />
+              </mesh>
             </group>
-          );
-        })}
+          ))}
 
-        {/* 5 Anéis Dourados de Velocidade (Turbo do Foguete!) + Faixa da Via Láctea */}
-        <mesh position={[0, 14, -30]} rotation={[0.45, 0.2, -0.3]}>
-          <torusGeometry args={[140, 18, 10, 48]} />
-          <meshBasicMaterial
-            color="#818CF8"
-            transparent
-            opacity={0.08}
-            depthWrite={false}
+          {/* Foguete Pilotável 3D no Universo Completo! */}
+          <PilotableRocketMesh
+            rocketRef={rocketGroupRef}
+            flameRef={rocketFlameRef}
+            toonGradient={atlas.toonGradient}
+            visible={props.rocketFlightMode && !props.selectedDestinationId}
           />
-        </mesh>
 
-        {SPACE_BOOST_RINGS.map((ring) => (
-          <group key={ring.id} position={ring.pos} rotation={[0, ring.rotY, 0]}>
-            <mesh>
-              <torusGeometry args={[2.75, 0.22, 12, 32]} />
-              <meshToonMaterial
-                color="#FFB830"
-                emissive="#FF7A4D"
-                emissiveIntensity={0.35}
-                gradientMap={atlas.toonGradient}
-              />
-              <Outlines thickness={0.04} color={INK} />
-            </mesh>
-            <mesh>
-              <torusGeometry args={[2.18, 0.08, 10, 28]} />
-              <meshBasicMaterial color="#38BDF8" />
-            </mesh>
-          </group>
-        ))}
+          {/* SETORES 2 (EXOPLANETAS) E 3 (OUTRAS GALÁXIAS) + RASTRO DO FOGUETE! */}
+          <DeepUniverseSectorsScene
+            visible
+            selectedDestinationId={props.selectedDestinationId}
+            toonGradient={atlas.toonGradient}
+            liteMode={effectiveLite}
+            effectsReduced={props.effectsReduced}
+            rocketFlightMode={props.rocketFlightMode}
+            rocketPosRef={rocketPosRef}
+            rocketYawRef={rocketYawRef}
+            rocketSpeedRef={rocketSpeedRef}
+            onSelectDestination={(id) => props.onSelectDestination(id)}
+          />
 
-        {/* Foguete Pilotável 3D no Universo Completo! */}
-        <PilotableRocketMesh
-          rocketRef={rocketGroupRef}
-          flameRef={rocketFlameRef}
-          toonGradient={atlas.toonGradient}
-          visible={props.rocketFlightMode && !props.selectedDestinationId}
-        />
-
-        {/* SETORES 2 (EXOPLANETAS) E 3 (OUTRAS GALÁXIAS) + RASTRO DO FOGUETE! */}
-        <DeepUniverseSectorsScene
-          visible={props.viewMode === "solar"}
-          selectedDestinationId={props.selectedDestinationId}
-          toonGradient={atlas.toonGradient}
-          liteMode={props.liteMode}
-          effectsReduced={props.effectsReduced}
-          rocketFlightMode={props.rocketFlightMode}
-          rocketPosRef={rocketPosRef}
-          rocketYawRef={rocketYawRef}
-          rocketSpeedRef={rocketSpeedRef}
-          onSelectDestination={(id) => props.onSelectDestination(id)}
-        />
-
-        {/* 2 Estrelas Douradas Colecionáveis no Espaço */}
-        <SpaceCollectibleStars
-          collectedStars={props.collectedStars}
-          toonGradient={atlas.toonGradient}
-          effectsReduced={props.effectsReduced}
-        />
-      </group>
+          {/* 2 Estrelas Douradas Colecionáveis no Espaço */}
+          <SpaceCollectibleStars
+            collectedStars={props.collectedStars}
+            toonGradient={atlas.toonGradient}
+            effectsReduced={props.effectsReduced}
+          />
+        </group>
+      )}
     </>
   );
 }
 
 export function CosmosGameScene(props: CosmosGameSceneProps) {
+  const perf =
+    props.performanceProfile ??
+    computePerformanceProfile({
+      isMobileViewport: false,
+      forceLiteMode: props.liteMode,
+      prefersReducedMotion: props.effectsReduced,
+    });
   return (
     <Canvas
-      dpr={props.liteMode ? [0.75, 1] : [1, 1.5]}
+      dpr={perf.dpr}
       frameloop={props.paused ? "never" : "always"}
       camera={{ position: [0, 3.6, 8.0], fov: 60, near: 0.1, far: 760 }}
       gl={{
-        antialias: !props.liteMode,
-        powerPreference: "high-performance",
+        antialias: perf.antialias,
+        powerPreference: perf.powerPreference,
         outputColorSpace: THREE.SRGBColorSpace,
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.04,

@@ -239,6 +239,7 @@ export function PlanetSurfaceScene({
   const holoOrbRef = useRef<THREE.Mesh>(null);
   const beaconRingRef = useRef<THREE.Mesh>(null);
   const ingenuityRef = useRef<THREE.Group>(null);
+  const issFlyoverRef = useRef<THREE.Group>(null);
   const rocketSteamRef = useRef<THREE.Mesh>(null);
 
   const seed = useMemo(() => {
@@ -284,6 +285,15 @@ export function PlanetSurfaceScene({
       ingenuityRef.current.position.y = 2.0 + Math.sin(t * 3.0) * 0.35;
       ingenuityRef.current.rotation.y += dt * 0.45;
     }
+    if (issFlyoverRef.current) {
+      const orbitA = t * 0.16;
+      issFlyoverRef.current.position.set(
+        Math.cos(orbitA) * 24,
+        15 + Math.sin(orbitA * 2) * 1.4,
+        -18 + Math.sin(orbitA) * 8
+      );
+      issFlyoverRef.current.rotation.y = -orbitA + Math.PI / 2;
+    }
     if (rocketSteamRef.current) {
       const s = 1 + Math.sin(t * 4.2) * 0.12;
       rocketSteamRef.current.scale.set(s, 1, s);
@@ -302,32 +312,34 @@ export function PlanetSurfaceScene({
 
   return (
     <group visible={visible}>
-      {/* Iluminação de estúdio PBR para dar brilho metálico real às naves e trajes NASA */}
-      <Environment resolution={128} frames={1}>
-        <Lightformer
-          form="ring"
-          intensity={3.0}
-          color="#FFF8E7"
-          scale={18}
-          position={[14, 18, -12]}
-          rotation={[Math.PI / 3, 0, 0]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.9}
-          color={theme.horizonHex}
-          scale={[24, 8, 1]}
-          position={[0, 5, -18]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.5}
-          color="#82CFFF"
-          scale={[18, 8, 1]}
-          position={[-16, 8, 10]}
-          rotation={[0, Math.PI / 2, 0]}
-        />
-      </Environment>
+      {/* Iluminação de estúdio PBR (desligada no modo leve para máximo FPS em celulares modestos) */}
+      {!liteMode && (
+        <Environment resolution={128} frames={1}>
+          <Lightformer
+            form="ring"
+            intensity={3.0}
+            color="#FFF8E7"
+            scale={18}
+            position={[14, 18, -12]}
+            rotation={[Math.PI / 3, 0, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.9}
+            color={theme.horizonHex}
+            scale={[24, 8, 1]}
+            position={[0, 5, -18]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.5}
+            color="#82CFFF"
+            scale={[18, 8, 1]}
+            position={[-16, 8, 10]}
+            rotation={[0, Math.PI / 2, 0]}
+          />
+        </Environment>
+      )}
 
       <ambientLight intensity={0.48} color="#DCE6FF" />
       <hemisphereLight
@@ -386,6 +398,57 @@ export function PlanetSurfaceScene({
             depthWrite={false}
           />
         </mesh>
+      )}
+
+      {/* Planeta Terra: Estação Espacial Internacional (ISS) passando no céu + árvores estilizadas! */}
+      {destination.id === "terra" && (
+        <group>
+          {!liteMode && (
+            <group ref={issFlyoverRef} position={[16, 15, -20]}>
+              <RealNasaModel
+                url="/models/nasa-iss.glb"
+                targetSize={4.2}
+                alignBottom={false}
+                envIntensity={1.6}
+              />
+            </group>
+          )}
+          {[
+            [-9.6, 0, -3.4],
+            [-11.2, 0, 1.2],
+            [10.2, 0, 2.8],
+            [8.4, 0, 7.6],
+          ].map((tp, idx) => (
+            <group key={idx} position={tp as [number, number, number]}>
+              <mesh position={[0, 0.85, 0]}>
+                <cylinderGeometry args={[0.18, 0.26, 1.7, 10]} />
+                <meshStandardMaterial color="#7C4A2D" roughness={0.9} />
+              </mesh>
+              <mesh position={[0, 2.15, 0]}>
+                <coneGeometry args={[1.05, 2.1, 12]} />
+                <meshStandardMaterial color="#16A34A" roughness={0.78} />
+              </mesh>
+              <mesh position={[0, 2.95, 0]}>
+                <coneGeometry args={[0.78, 1.5, 12]} />
+                <meshStandardMaterial color="#22C55E" roughness={0.78} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      )}
+
+      {/* TRAPPIST-1 e: Planetas irmãos gigantes visíveis no céu (fato real NASA!) */}
+      {destination.id === "trappist-1-e" && (
+        <group>
+          <mesh position={[-18, 16, -38]}>
+            <sphereGeometry args={[3.2, 24, 24]} />
+            <meshStandardMaterial color="#F4C26B" roughness={0.75} />
+          </mesh>
+          <mesh position={[-6, 21, -44]}>
+            <sphereGeometry args={[1.9, 20, 20]} />
+            <meshStandardMaterial color="#7DD3FC" roughness={0.7} />
+          </mesh>
+        </group>
       )}
 
       {/* Halo atmosférico no horizonte */}

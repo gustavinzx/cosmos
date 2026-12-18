@@ -2,11 +2,13 @@
 
 import {
   ArrowDownToLine,
+  BookOpen,
   Camera,
   Compass,
   FlaskConical,
   Gamepad2,
   Globe2,
+  HelpCircle,
   Info,
   Map as MapIcon,
   Rocket,
@@ -34,10 +36,15 @@ import type {
   RocketJumpCommand,
   TeleportCommand,
 } from "@/components/game/CosmosGameScene";
+import { CosmosWelcomeIntro } from "@/components/game/CosmosWelcomeIntro";
 import { NaveStationTerminal } from "@/components/nave/NaveStationTerminal";
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import { CosmosLogo } from "@/components/ui/CosmosLogo";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
+import {
+  detectBrowserPerformanceProfile,
+  type PerformanceProfile,
+} from "@/lib/game/performance-profile";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import {
   ALL_COSMIC_DESTINATIONS,
@@ -84,6 +91,7 @@ const CosmosGameScene = dynamic(
 );
 
 const STARS_STORAGE_KEY = "cosmos:stars-v5";
+const WELCOME_STORAGE_KEY = "cosmos:welcome-seen-v1";
 
 interface CosmosGameHubProps {
   initialView?: NaveViewMode;
@@ -320,6 +328,13 @@ export function CosmosGameHub({
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [simpleModeOpen, setSimpleModeOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const [autoLiteTriggered, setAutoLiteTriggered] = useState(false);
+  const lowFpsStreakRef = useRef(0);
+  const [performanceProfile, setPerformanceProfile] =
+    useState<PerformanceProfile>(() =>
+      detectBrowserPerformanceProfile(liteMode, reducedMotion)
+    );
   const [soundOn, setSoundOn] = useState(false);
   const [zeroG, setZeroG] = useState(false);
   const [hydroponicsLit, setHydroponicsLit] = useState(false);
@@ -369,6 +384,12 @@ export function CosmosGameHub({
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
+      setPerformanceProfile(
+        detectBrowserPerformanceProfile(
+          liteMode || autoLiteTriggered,
+          reducedMotion
+        )
+      );
       try {
         const saved = window.localStorage.getItem(STARS_STORAGE_KEY);
         if (saved) {
@@ -379,12 +400,16 @@ export function CosmosGameHub({
             );
           }
         }
+        const seenWelcome = window.localStorage.getItem(WELCOME_STORAGE_KEY);
+        if (initialView === "hall" && !seenWelcome) {
+          setWelcomeOpen(true);
+        }
       } catch {
         // ignora storage bloqueado
       }
     });
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [initialView, liteMode, autoLiteTriggered, reducedMotion]);
 
   // Dados reais NASA/NOAA/ISS/Launches para o terminal Hoje & telas da nave
   const [apod, setApod] = useState<ApodData | null>(null);
@@ -697,6 +722,33 @@ export function CosmosGameHub({
     [showToast]
   );
 
+  const handleDismissWelcome = useCallback(() => {
+    setWelcomeOpen(false);
+    try {
+      window.localStorage.setItem(WELCOME_STORAGE_KEY, "1");
+    } catch {
+      // ignora storage bloqueado
+    }
+  }, []);
+
+  const handleFpsSample = useCallback(
+    (sample: number) => {
+      setFps(sample);
+      if (sample > 0 && sample < 28 && !liteMode && !autoLiteTriggered) {
+        lowFpsStreakRef.current += 1;
+        if (lowFpsStreakRef.current >= 4) {
+          setAutoLiteTriggered(true);
+          showToast(
+            "Otimização automática ativada para manter o jogo fluido neste dispositivo!"
+          );
+        }
+      } else if (sample >= 32) {
+        lowFpsStreakRef.current = 0;
+      }
+    },
+    [liteMode, autoLiteTriggered, showToast]
+  );
+
   const handleRequestWarp = useCallback(() => {
     if (viewMode !== "hall") return;
     setTerminalOpen(false);
@@ -919,7 +971,7 @@ export function CosmosGameHub({
         return;
       }
 
-      if (terminalOpen || mapOpen || simpleModeOpen) return;
+      if (welcomeOpen || terminalOpen || mapOpen || simpleModeOpen) return;
 
       if (code === "KeyW" || code === "ArrowUp")
         inputRef.current.forward = true;
@@ -963,6 +1015,7 @@ export function CosmosGameHub({
     };
   }, [
     viewMode,
+    welcomeOpen,
     terminalOpen,
     mapOpen,
     simpleModeOpen,
@@ -1148,7 +1201,8 @@ export function CosmosGameHub({
           collectedStars={collectedStars}
           exhibitState={exhibitState}
           quizCelebrationNonce={quizCelebrationNonce}
-          liteMode={liteMode}
+          liteMode={liteMode || autoLiteTriggered}
+          performanceProfile={performanceProfile}
           effectsReduced={reducedMotion}
           paused={tabHidden}
           solarAlert={solarAlert}
@@ -1179,7 +1233,7 @@ export function CosmosGameHub({
           onWarpComplete={handleWarpComplete}
           onTelemetrySample={setTelemetry}
           onProjectMarker={handleProjectMarker}
-          onFpsSample={setFps}
+          onFpsSample={handleFpsSample}
           onJumpTriggered={() => cosmosSound.playJump()}
           onSpeedRingBoost={() => {
             cosmosSound.playSpeedRingBoost();
@@ -1441,12 +1495,35 @@ export function CosmosGameHub({
 
             <button
               type="button"
+              onClick={() => {
+                cosmosSound.playUiClick();
+                setWelcomeOpen(true);
+              }}
+              title="Rever apresentação do Comandante Astro"
+              className="cosmos-toon-btn hidden items-center gap-1.5 bg-cosmos-surface/95 px-2.5 py-1.5 font-display text-xs font-bold text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink xl:inline-flex"
+            >
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Guia</span>
+            </button>
+
+            <Link
+              href="/cultura"
+              className="cosmos-toon-btn hidden items-center gap-1.5 bg-cosmos-cold px-2.5 py-1.5 font-display text-xs font-bold text-cosmos-ink hover:bg-cosmos-gold lg:inline-flex"
+              title="Livros, filmes, teorias, aliens e enigmas educativos"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cultura</span>
+            </Link>
+
+            <button
+              type="button"
               onClick={toggleLiteMode}
               className={`cosmos-toon-btn hidden px-2.5 py-1.5 font-display text-xs font-bold sm:inline-flex ${
-                liteMode
+                liteMode || autoLiteTriggered
                   ? "bg-cosmos-gold text-cosmos-ink"
                   : "bg-cosmos-surface/95 text-cosmos-text"
               }`}
+              title={`Perfil atual: ${performanceProfile.label}`}
             >
               Leve
             </button>
@@ -2118,6 +2195,17 @@ export function CosmosGameHub({
             </div>
           </div>
         </div>
+      )}
+
+      {/* APRESENTAÇÃO INTERATIVA DE BOAS-VINDAS COM O COMANDANTE ASTRO */}
+      {welcomeOpen && (
+        <CosmosWelcomeIntro
+          onComplete={handleDismissWelcome}
+          onJumpToSpace={() => {
+            handleDismissWelcome();
+            handleRequestWarp();
+          }}
+        />
       )}
 
       {/* MODAL MODO PÁGINAS CLÁSSICAS */}

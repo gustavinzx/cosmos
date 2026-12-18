@@ -123,13 +123,64 @@ export const OBSERVATORY_BOUNDS = {
   warpGateRadius: 3.1,
   walkSpeed: 7.4,
   sprintSpeed: 12.2,
-  jumpVelocity: 7.8,
-  zeroGJumpVelocity: 9.8,
-  gravity: 21.5,
-  zeroGGravity: 7.2,
-  jetpackThrust: 26.0,
-  maxJumpHeight: 5.2,
+  /** Gravidade espacial leve dentro da nave (~0,55g) para sensação autêntica de estação orbital */
+  jumpVelocity: 7.4,
+  zeroGJumpVelocity: 8.6,
+  gravity: 12.4,
+  zeroGGravity: 4.8,
+  jetpackThrust: 21.0,
+  maxJumpHeight: 5.4,
 } as const;
+
+export interface CircleObstacle {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/**
+ * Obstáculos físicos reais (pedestal central da Voyager e mesas centrais) para
+ * deslizamento suave sem atravessar objetos 3D dentro do Observatório.
+ */
+export const OBSERVATORY_OBSTACLES: readonly CircleObstacle[] = [
+  { x: 0, z: 0, radius: 1.95 },
+  { x: 5.5, z: -4.8, radius: 1.15 },
+  { x: -5.5, z: -4.8, radius: 1.15 },
+  { x: 5.5, z: 4.8, radius: 1.15 },
+  { x: -5.5, z: 4.8, radius: 1.15 },
+];
+
+/**
+ * Obstáculos físicos na superfície planetária pousada (Nave, Rover, Beacon e Viking Lander).
+ */
+export const SURFACE_OBSTACLES: readonly CircleObstacle[] = [
+  { x: 5.4, z: -2.5, radius: 2.35 },
+  { x: -4.6, z: -1.6, radius: 1.4 },
+  { x: 0, z: -5.2, radius: 1.7 },
+  { x: -2.6, z: -5.0, radius: 1.35 },
+];
+
+export function resolveCircleObstacles(
+  x: number,
+  z: number,
+  obstacles: readonly CircleObstacle[],
+  playerRadius = 0.48
+): { x: number; z: number } {
+  let outX = x;
+  let outZ = z;
+  for (const obs of obstacles) {
+    const dx = outX - obs.x;
+    const dz = outZ - obs.z;
+    const minD = obs.radius + playerRadius;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < minD * minD) {
+      const d = Math.sqrt(d2) || 0.001;
+      outX = obs.x + (dx / d) * minD;
+      outZ = obs.z + (dz / d) * minD;
+    }
+  }
+  return { x: outX, z: outZ };
+}
 
 export const WING_META: Record<
   GameWingId,

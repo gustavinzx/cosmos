@@ -31,6 +31,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: "Hoje no espaço", href: "/hoje" },
   { label: "Universo", href: "/universo" },
   { label: "Exoplanetas", href: "/exoplanetas" },
+  { label: "Cultura & Enigmas", href: "/cultura" },
   { label: "Quiz 3D", href: "/quiz" },
 ];
 

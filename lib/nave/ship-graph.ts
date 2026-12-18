@@ -576,6 +576,13 @@ export const SIMPLE_MODE_LINKS: readonly SimpleModeRouteLink[] = [
     stationNumber: "09",
   },
   {
+    href: "/cultura",
+    label: "Cultura, Teorias & Enigmas",
+    description:
+      "Livros, filmes vs. ciência real, teorias sobre aliens, notícias ao vivo e 5 enigmas espaciais.",
+    stationNumber: "10",
+  },
+  {
     href: "/explorar",
     label: "Laboratório 3D clássico",
     description:
