@@ -1,19 +1,24 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowDownToLine,
   BookOpen,
   Camera,
+  CheckCircle2,
   Compass,
+  Flame,
   FlaskConical,
   Gamepad2,
   Globe2,
+  GraduationCap,
   HelpCircle,
   Info,
   Map as MapIcon,
   Rocket,
   Sparkles,
   Star,
+  Trophy,
   Volume2,
   VolumeX,
   Wind,
@@ -31,6 +36,7 @@ import {
   type RefObject,
 } from "react";
 import { CosmicCultureHub } from "@/components/culture/CosmicCultureHub";
+import { CosmosAcademyHub } from "@/components/study/CosmosAcademyHub";
 import type {
   GameInputState,
   GameViewMode,
@@ -76,6 +82,14 @@ import {
   type NaveViewMode,
   type SolarAlertState,
 } from "@/lib/nave/ship-graph";
+import {
+  ACADEMY_STORAGE_KEY,
+  ALIEN_EASTER_EGG_MISSIONS,
+  applyXpAndStreak,
+  getPlanetFieldChallenge,
+  type CosmosAcademyProgress,
+  type StudyTrackId,
+} from "@/lib/study/cosmos-academy";
 import type {
   IssTelemetryData,
   UpcomingLaunchesData,
@@ -95,6 +109,15 @@ const CosmosGameScene = dynamic(
 
 const STARS_STORAGE_KEY = "cosmos:stars-v5";
 const WELCOME_STORAGE_KEY = "cosmos:welcome-seen-v1";
+const DEFAULT_ACADEMY_PROGRESS: CosmosAcademyProgress = {
+  xp: 0,
+  dailyXp: 0,
+  streakDays: 0,
+  lastActiveDate: null,
+  completedTracks: [],
+  conqueredPlanets: [],
+  alienMissionsDone: [],
+};
 
 interface CosmosGameHubProps {
   initialView?: NaveViewMode;
@@ -327,6 +350,32 @@ export function CosmosGameHub({
   const [mapOpen, setMapOpen] = useState(false);
   const [simpleModeOpen, setSimpleModeOpen] = useState(false);
   const [cultureOpen, setCultureOpen] = useState(false);
+  const [academyOpen, setAcademyOpen] = useState(false);
+  const [academyProgress, setAcademyProgress] = useState<CosmosAcademyProgress>(
+    DEFAULT_ACADEMY_PROGRESS
+  );
+  const [softwareWebglRenderer, setSoftwareWebglRenderer] = useState<
+    string | null
+  >(null);
+  const [braveTipDismissed, setBraveTipDismissed] = useState(false);
+
+  // Easter Egg Alienígena (Visitante Zorg na Praça Central)
+  const [alienActive, setAlienActive] = useState(false);
+  const [nearAlien, setNearAlien] = useState(false);
+  const [alienModalOpen, setAlienModalOpen] = useState(false);
+  const [alienMissionIdx, setAlienMissionIdx] = useState(0);
+  const [alienPickedOption, setAlienPickedOption] = useState<number | null>(
+    null
+  );
+
+  // Missão de Campo na Superfície Planetária (3 amostras + desafio local)
+  const [collectedSurfaceSamples, setCollectedSurfaceSamples] = useState<
+    Set<number>
+  >(() => new Set());
+  const [planetChallengeOpen, setPlanetChallengeOpen] = useState(false);
+  const [planetChallengePicked, setPlanetChallengePicked] = useState<
+    number | null
+  >(null);
   const [guidedTourStep, setGuidedTourStep] = useState<number | null>(null);
   const [autopilotTargetId, setAutopilotTargetId] = useState<string | null>(
     null
@@ -403,6 +452,27 @@ export function CosmosGameHub({
         const seenWelcome = window.localStorage.getItem(WELCOME_STORAGE_KEY);
         if (initialView === "hall" && !seenWelcome) {
           setGuidedTourStep(0);
+        }
+        const savedAcademy = window.localStorage.getItem(ACADEMY_STORAGE_KEY);
+        if (savedAcademy) {
+          const parsedAc = JSON.parse(
+            savedAcademy
+          ) as Partial<CosmosAcademyProgress>;
+          if (parsedAc && typeof parsedAc.xp === "number") {
+            setAcademyProgress({
+              ...DEFAULT_ACADEMY_PROGRESS,
+              ...parsedAc,
+              completedTracks: Array.isArray(parsedAc.completedTracks)
+                ? parsedAc.completedTracks
+                : [],
+              conqueredPlanets: Array.isArray(parsedAc.conqueredPlanets)
+                ? parsedAc.conqueredPlanets
+                : [],
+              alienMissionsDone: Array.isArray(parsedAc.alienMissionsDone)
+                ? parsedAc.alienMissionsDone
+                : [],
+            });
+          }
         }
       } catch {
         // ignora storage bloqueado
@@ -735,6 +805,165 @@ export function CosmosGameHub({
     }
   }, []);
 
+  // Persiste XP, sequência (streak), trilhas concluídas, planetas conquistados e missões alienígenas
+  const handleGainAcademyXp = useCallback(
+    (
+      amount: number,
+      completedTrackId?: StudyTrackId,
+      conqueredPlanetId?: string,
+      alienMissionId?: string
+    ) => {
+      setAcademyProgress((prev) => {
+        const updated = applyXpAndStreak(prev, amount);
+        const next: CosmosAcademyProgress = {
+          ...updated,
+          completedTracks:
+            completedTrackId &&
+            !updated.completedTracks.includes(completedTrackId)
+              ? [...updated.completedTracks, completedTrackId]
+              : updated.completedTracks,
+          conqueredPlanets:
+            conqueredPlanetId &&
+            !updated.conqueredPlanets.includes(conqueredPlanetId)
+              ? [...updated.conqueredPlanets, conqueredPlanetId]
+              : updated.conqueredPlanets,
+          alienMissionsDone:
+            alienMissionId &&
+            !updated.alienMissionsDone.includes(alienMissionId)
+              ? [...updated.alienMissionsDone, alienMissionId]
+              : updated.alienMissionsDone,
+        };
+        try {
+          window.localStorage.setItem(
+            ACADEMY_STORAGE_KEY,
+            JSON.stringify(next)
+          );
+        } catch {
+          // ignora storage bloqueado
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  // Easter Egg automático: Visitante Zorg pousa na Praça Central após 16s explorando a Nave!
+  useEffect(() => {
+    if (viewMode !== "hall" || guidedTourStep !== null || alienActive) return;
+    const timer = window.setTimeout(() => {
+      setAlienActive(true);
+      cosmosSound.playSpaceArpeggio();
+      showToast(
+        "Sinal Alienígena na Praça Central! Visite o Visitante Zorg para uma missão secreta!"
+      );
+    }, 16000);
+    return () => window.clearTimeout(timer);
+  }, [viewMode, guidedTourStep, alienActive, showToast]);
+
+  const handleSummonAlien = useCallback(() => {
+    setAlienActive(true);
+    setViewMode("hall");
+    setTeleportCommand({
+      x: -4.6,
+      z: -0.4,
+      yaw: 0,
+      nonce: Date.now(),
+    });
+    cosmosSound.playSpaceArpeggio();
+    showToast(
+      "Visitante Zorg localizado na Praça Central! Clique ou aperte E!"
+    );
+  }, [showToast]);
+
+  const handleOpenAlienMission = useCallback(() => {
+    cosmosSound.playAstroVoiceBlip(1);
+    setAlienPickedOption(null);
+    setAlienModalOpen(true);
+  }, []);
+
+  const handleAnswerAlienMission = useCallback(
+    (optIdx: number) => {
+      if (alienPickedOption !== null) return;
+      const mission =
+        ALIEN_EASTER_EGG_MISSIONS[
+          alienMissionIdx % ALIEN_EASTER_EGG_MISSIONS.length
+        ];
+      setAlienPickedOption(optIdx);
+      if (optIdx === mission.correctIndex) {
+        cosmosSound.playStarCollect();
+        handleGainAcademyXp(mission.xpReward, undefined, undefined, mission.id);
+        showToast(
+          `Missão secreta de ${mission.alienName} concluída! +${mission.xpReward} XP!`
+        );
+      } else {
+        cosmosSound.playSolarAlert();
+      }
+    },
+    [alienPickedOption, alienMissionIdx, handleGainAcademyXp, showToast]
+  );
+
+  const activePlanetChallenge = useMemo(
+    () =>
+      surfaceDestination
+        ? getPlanetFieldChallenge(
+            surfaceDestination.id,
+            surfaceDestination.namePt
+          )
+        : null,
+    [surfaceDestination]
+  );
+
+  const handleCollectSurfaceSample = useCallback(
+    (idx: number) => {
+      setCollectedSurfaceSamples((prev) => {
+        if (prev.has(idx)) return prev;
+        const next = new Set(prev);
+        next.add(idx);
+        cosmosSound.playStarCollect();
+        handleGainAcademyXp(30);
+        const label =
+          activePlanetChallenge?.sampleLabels[idx] ?? `Amostra #${idx + 1}`;
+        if (next.size >= 3) {
+          showToast(
+            `3/3 Amostras coletadas (${label})! Desafio de Conquista desbloqueado!`
+          );
+        } else {
+          showToast(`Amostra ${next.size}/3 coletada: ${label} (+30 XP)`);
+        }
+        return next;
+      });
+    },
+    [activePlanetChallenge, handleGainAcademyXp, showToast]
+  );
+
+  const handleAnswerPlanetChallenge = useCallback(
+    (optIdx: number) => {
+      if (planetChallengePicked !== null || !activePlanetChallenge) return;
+      setPlanetChallengePicked(optIdx);
+      if (optIdx === activePlanetChallenge.correctIndex) {
+        cosmosSound.playStarCollect();
+        handleGainAcademyXp(100, undefined, activePlanetChallenge.planetId);
+        showToast(
+          `${surfaceDestination?.namePt ?? "Planeta"} CONQUISTADO! +100 XP!`
+        );
+      } else {
+        cosmosSound.playSolarAlert();
+      }
+    },
+    [
+      planetChallengePicked,
+      activePlanetChallenge,
+      handleGainAcademyXp,
+      surfaceDestination,
+      showToast,
+    ]
+  );
+
+  const handleSoftwareWebglDetected = useCallback((rendererName: string) => {
+    setSoftwareWebglRenderer(rendererName);
+    setAutoLiteTriggered(true);
+  }, []);
+
   const handleTelemetrySample = useCallback((t: PlayerHudTelemetry) => {
     if (radarArrowRef.current) {
       const px = 60 + (t.x / 32) * 50;
@@ -848,9 +1077,12 @@ export function CosmosGameHub({
       setSelectedDestinationId(null);
       setSurfaceDestination(dest);
       setSurfaceDetailsOpen(false);
+      setCollectedSurfaceSamples(new Set());
+      setPlanetChallengeOpen(false);
+      setPlanetChallengePicked(null);
       setViewMode("surface");
       showToast(
-        `Pouso em ${dest.namePt}! Gravidade ${dest.gravityRatio.toFixed(2).replace(".", ",")}g — clique no planeta para detalhes!`
+        `Pouso em ${dest.namePt}! Colete as 3 amostras brilhantes na superfície para conquistar o planeta!`
       );
     },
     [showToast]
@@ -913,6 +1145,11 @@ export function CosmosGameHub({
       return;
     }
 
+    if (viewMode === "hall" && nearAlien && alienActive) {
+      handleOpenAlienMission();
+      return;
+    }
+
     if (!nearby) {
       setTerminalOpen((prev) => !prev);
       return;
@@ -931,6 +1168,9 @@ export function CosmosGameHub({
     viewMode,
     nearbyDestinationId,
     selectedDestinationId,
+    nearAlien,
+    alienActive,
+    handleOpenAlienMission,
     nearby,
     handleRequestWarp,
     handleActivateToy,
@@ -968,7 +1208,10 @@ export function CosmosGameHub({
       const code = e.code;
 
       if (code === "Escape") {
-        if (cultureOpen) setCultureOpen(false);
+        if (alienModalOpen) setAlienModalOpen(false);
+        else if (planetChallengeOpen) setPlanetChallengeOpen(false);
+        else if (academyOpen) setAcademyOpen(false);
+        else if (cultureOpen) setCultureOpen(false);
         else if (simpleModeOpen) setSimpleModeOpen(false);
         else if (mapOpen) setMapOpen(false);
         else if (terminalOpen) setTerminalOpen(false);
@@ -1017,6 +1260,9 @@ export function CosmosGameHub({
 
       if (
         guidedTourStep !== null ||
+        academyOpen ||
+        alienModalOpen ||
+        planetChallengeOpen ||
         cultureOpen ||
         terminalOpen ||
         mapOpen ||
@@ -1081,6 +1327,9 @@ export function CosmosGameHub({
   }, [
     viewMode,
     guidedTourStep,
+    academyOpen,
+    alienModalOpen,
+    planetChallengeOpen,
     cultureOpen,
     autopilotTargetId,
     terminalOpen,
@@ -1153,6 +1402,16 @@ export function CosmosGameHub({
 
   const activeStationObj = getStationById(activeStation);
   const currentWingMeta = WING_META[currentWing];
+  const activeAlienMission =
+    ALIEN_EASTER_EGG_MISSIONS[
+      alienMissionIdx % ALIEN_EASTER_EGG_MISSIONS.length
+    ];
+  const alienAnswered = alienPickedOption !== null;
+  const alienWon = alienPickedOption === activeAlienMission.correctIndex;
+  const planetChallengeAnswered = planetChallengePicked !== null;
+  const planetChallengeWon =
+    activePlanetChallenge !== null &&
+    planetChallengePicked === activePlanetChallenge.correctIndex;
 
   const promptLabel = useMemo(() => {
     if (viewMode === "surface") return null;
@@ -1162,11 +1421,21 @@ export function CosmosGameHub({
       }
       return null;
     }
+    if (nearAlien && alienActive) {
+      return "Falar com o Visitante Zorg (Missão Secreta!)";
+    }
     if (!nearby) return null;
     if (nearby.kind === "warp") return "Saltar para o Universo 3D!";
     if (nearby.kind === "toy") return nearby.toy.actionHint;
     return `Abrir ${nearby.station.label}`;
-  }, [viewMode, nearbyDestination, selectedDestinationId, nearby]);
+  }, [
+    viewMode,
+    nearbyDestination,
+    selectedDestinationId,
+    nearAlien,
+    alienActive,
+    nearby,
+  ]);
 
   if (webglFailed) {
     return (
@@ -1311,6 +1580,12 @@ export function CosmosGameHub({
             cosmosSound.playSpeedRingBoost();
             showToast("TURBO ESPACIAL! Anel de velocidade atravessado!");
           }}
+          alienActive={alienActive}
+          onInteractAlien={handleOpenAlienMission}
+          onAlienNearbyChange={setNearAlien}
+          collectedSurfaceSamples={collectedSurfaceSamples}
+          onCollectSurfaceSample={handleCollectSurfaceSample}
+          onSoftwareWebglDetected={handleSoftwareWebglDetected}
           onWebglError={() => setWebglFailed(true)}
         />
       </div>
@@ -1591,6 +1866,43 @@ export function CosmosGameHub({
                   cosmosSound.playUiClick();
                   setMapOpen(false);
                   setTerminalOpen(false);
+                  setCultureOpen(false);
+                  setAcademyOpen((prev) => !prev);
+                }}
+                className={`cosmos-toon-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-xs font-bold ${
+                  academyOpen
+                    ? "bg-cosmos-gold text-cosmos-ink"
+                    : "bg-cosmos-success text-cosmos-ink hover:bg-cosmos-gold"
+                }`}
+                title="Abrir Academia Cosmos (Trilhas estilo Duolingo + Sala com Amigos estilo Kahoot!)"
+              >
+                <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Academia & Kahoot</span>
+                <span className="hidden items-center gap-0.5 rounded-full border border-cosmos-ink bg-cosmos-cream px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-cosmos-ink md:inline-flex">
+                  <Flame className="h-2.5 w-2.5 text-cosmos-ignition" />
+                  {academyProgress.streakDays} · {academyProgress.xp} XP
+                </span>
+              </button>
+
+              {alienActive && viewMode === "hall" && (
+                <button
+                  type="button"
+                  onClick={handleSummonAlien}
+                  className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-cream px-2.5 py-1.5 font-mono text-[11px] font-extrabold text-cosmos-ink hover:bg-cosmos-success"
+                  title="Ir até o Visitante Alienígena Zorg na Praça Central"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-cosmos-success" />
+                  <span className="hidden xl:inline">Sinal Zorg!</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  cosmosSound.playUiClick();
+                  setMapOpen(false);
+                  setTerminalOpen(false);
+                  setAcademyOpen(false);
                   setCultureOpen((prev) => !prev);
                 }}
                 className={`cosmos-toon-btn hidden items-center gap-1.5 px-2.5 py-1.5 font-display text-xs font-bold lg:inline-flex ${
@@ -1629,6 +1941,100 @@ export function CosmosGameHub({
               </button>
             </nav>
           </div>
+
+          {/* AVISO BRAVE / SOFTWARE WEBGL (detectado quando a GPU está desativada no Brave!) */}
+          {softwareWebglRenderer && !braveTipDismissed && (
+            <div className="pointer-events-auto mx-auto flex max-w-[780px] items-start gap-2.5 rounded-2xl border-2 border-cosmos-ink bg-cosmos-gold px-3.5 py-2 text-xs font-bold text-cosmos-ink shadow-ink-sm">
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <p className="leading-snug">
+                Renderização por CPU detectada ({softwareWebglRenderer}). No{" "}
+                <strong>Brave</strong>, ative{" "}
+                <code className="rounded bg-cosmos-cream px-1 py-0.5 font-mono text-[10px]">
+                  brave://settings/system
+                </code>{" "}
+                → <strong>Usar aceleração gráfica</strong> (ou desative Shields
+                para localhost) para jogar a 144 FPS como no Chrome! Modo Leve
+                ativado automaticamente.
+              </p>
+              <button
+                type="button"
+                onClick={() => setBraveTipDismissed(true)}
+                aria-label="Dispensar aviso de desempenho"
+                className="rounded-lg border border-cosmos-ink bg-cosmos-cream p-1 hover:bg-cosmos-text"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* MISSÃO DE CAMPO NA SUPERFÍCIE PLANETÁRIA (3 Amostras + Desafio de Conquista!) */}
+          {viewMode === "surface" &&
+            surfaceDestination &&
+            activePlanetChallenge && (
+              <div className="pointer-events-auto flex justify-start">
+                <div className="cosmos-toon-panel flex flex-col gap-2 bg-cosmos-surface/95 p-3 sm:max-w-[340px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-success">
+                      <FlaskConical className="h-3.5 w-3.5" />
+                      Missão em {surfaceDestination.namePt} (
+                      {collectedSurfaceSamples.size}/3)
+                    </span>
+                    {academyProgress.conqueredPlanets.includes(
+                      surfaceDestination.id
+                    ) && (
+                      <span className="rounded-full border border-cosmos-ink bg-cosmos-gold px-2 py-0.5 font-mono text-[9px] font-extrabold text-cosmos-ink">
+                        CONQUISTADO
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    {activePlanetChallenge.sampleLabels.map((lbl, idx) => {
+                      const got = collectedSurfaceSamples.has(idx);
+                      return (
+                        <div
+                          key={lbl}
+                          className={`flex items-center gap-1.5 font-mono text-[10px] ${
+                            got
+                              ? "font-bold text-cosmos-success line-through opacity-80"
+                              : "text-cosmos-text"
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`h-3 w-3 shrink-0 ${
+                              got
+                                ? "text-cosmos-success"
+                                : "text-cosmos-text-muted opacity-40"
+                            }`}
+                          />
+                          <span className="truncate">{lbl}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cosmosSound.playUiClick();
+                      setPlanetChallengePicked(null);
+                      setPlanetChallengeOpen(true);
+                    }}
+                    className={`cosmos-toon-btn mt-0.5 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-extrabold ${
+                      collectedSurfaceSamples.size >= 3
+                        ? "bg-cosmos-success text-cosmos-ink"
+                        : "bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
+                    }`}
+                  >
+                    <Trophy className="h-3.5 w-3.5" />
+                    {collectedSurfaceSamples.size >= 3
+                      ? "Conquistar Planeta (+100 XP)!"
+                      : "Abrir Desafio Científico Local"}
+                  </button>
+                </div>
+              </div>
+            )}
 
           {/* SELETOR DE SETORES DO UNIVERSO (sempre abaixo da barra superior, zero sobreposição!) */}
           {viewMode === "solar" && !mapOpen && !simpleModeOpen && (
@@ -1956,6 +2362,9 @@ export function CosmosGameHub({
             {/* Ações Principais no Espaço: Pousar + Piloto Automático até o destino! */}
             {viewMode === "solar" && (
               <div className="mt-3.5 flex flex-col gap-2">
+                <p className="rounded-xl border border-cosmos-ink bg-cosmos-bg/85 px-2.5 py-1.5 font-mono text-[10px] font-bold text-cosmos-cold">
+                  Arraste para orbitar 360° ao redor · Scroll aproxima/afasta
+                </p>
                 {focusedDestination.canLandOnSurface && (
                   <button
                     type="button"
@@ -2315,6 +2724,222 @@ export function CosmosGameHub({
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* CONSOLE INTEGRADO DA ACADEMIA COSMOS (DUOLINGO + KAHOOT DENTRO DA NAVE 3D!) */}
+      {academyOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Academia Cosmos: Trilhas de Estudo e Sala com Amigos estilo Kahoot"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/82 p-3 backdrop-blur-sm sm:p-5"
+          onClick={() => setAcademyOpen(false)}
+        >
+          <div
+            className="cosmos-toon-panel max-h-[90vh] w-full max-w-[1040px] overflow-y-auto p-5 sm:p-7"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CosmosAcademyHub
+              progress={academyProgress}
+              onGainXp={(amount, trackId) =>
+                handleGainAcademyXp(amount, trackId)
+              }
+              onClose={() => setAcademyOpen(false)}
+              onJumpToSpace={() => {
+                setAcademyOpen(false);
+                if (viewMode === "hall") handleRequestWarp();
+                else setViewMode("solar");
+              }}
+              onSummonAlien={handleSummonAlien}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* EASTER EGG SECRETO: MODAL DA MISSÃO DO VISITANTE ALIENÍGENA ZORG */}
+      {alienModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Missão secreta de ${activeAlienMission.alienName}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/80 p-4 backdrop-blur-sm"
+          onClick={() => setAlienModalOpen(false)}
+        >
+          <div
+            className="cosmos-toon-panel w-full max-w-[560px] p-5 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b-2 border-cosmos-ink pb-3">
+              <div>
+                <span className="cosmos-toon-chip bg-cosmos-success px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-ink">
+                  Easter Egg Alienígena · +{activeAlienMission.xpReward} XP
+                </span>
+                <h2 className="mt-1.5 font-display text-2xl font-bold text-cosmos-text">
+                  {activeAlienMission.alienName}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAlienModalOpen(false)}
+                className="cosmos-toon-btn bg-cosmos-elevated px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text"
+              >
+                Esc
+              </button>
+            </div>
+
+            <p className="mt-3 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3 text-xs italic text-cosmos-cold">
+              &ldquo;{activeAlienMission.greeting}&rdquo;
+            </p>
+
+            <p className="mt-3 font-display text-base font-bold text-cosmos-text">
+              {activeAlienMission.riddle}
+            </p>
+
+            <div className="mt-3 space-y-2">
+              {activeAlienMission.options.map((opt, idx) => {
+                let cls =
+                  "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated";
+                if (alienAnswered) {
+                  if (idx === activeAlienMission.correctIndex) {
+                    cls = "bg-cosmos-success text-cosmos-ink font-extrabold";
+                  } else if (idx === alienPickedOption) {
+                    cls = "bg-cosmos-ignition text-cosmos-ink";
+                  } else {
+                    cls = "bg-cosmos-bg/60 text-cosmos-text-muted";
+                  }
+                }
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={alienAnswered}
+                    onClick={() => handleAnswerAlienMission(idx)}
+                    className={`cosmos-toon-btn w-full px-3.5 py-2.5 text-left text-xs font-bold ${cls}`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+
+            {alienAnswered && (
+              <div className="mt-4 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3.5">
+                <p className="font-mono text-xs font-extrabold uppercase text-cosmos-gold">
+                  {alienWon
+                    ? `Transmissão decodificada! +${activeAlienMission.xpReward} XP!`
+                    : "Ops! Zorg mandou a resposta certa:"}
+                </p>
+                <p className="mt-1 text-xs text-cosmos-text">
+                  {activeAlienMission.rewardText}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAlienMissionIdx((i) => i + 1);
+                      setAlienPickedOption(null);
+                    }}
+                    className="cosmos-toon-btn bg-cosmos-gold px-4 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink"
+                  >
+                    Próximo Enigma do Zorg
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAlienModalOpen(false)}
+                    className="cosmos-toon-btn bg-cosmos-surface px-4 py-1.5 font-mono text-xs font-bold text-cosmos-text"
+                  >
+                    Voltar à Nave
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* DESAFIO DE CONQUISTA NA SUPERFÍCIE PLANETÁRIA */}
+      {planetChallengeOpen && surfaceDestination && activePlanetChallenge && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Desafio de conquista de ${surfaceDestination.namePt}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/80 p-4 backdrop-blur-sm"
+          onClick={() => setPlanetChallengeOpen(false)}
+        >
+          <div
+            className="cosmos-toon-panel w-full max-w-[540px] p-5 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b-2 border-cosmos-ink pb-3">
+              <div>
+                <span className="cosmos-toon-chip bg-cosmos-gold px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-ink">
+                  Conquista de Campo · {surfaceDestination.namePt} (+100 XP)
+                </span>
+                <h2 className="mt-1.5 font-display text-2xl font-bold text-cosmos-text">
+                  Amostras coletadas: {collectedSurfaceSamples.size}/3
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlanetChallengeOpen(false)}
+                className="cosmos-toon-btn bg-cosmos-elevated px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text"
+              >
+                Esc
+              </button>
+            </div>
+
+            <p className="mt-3 font-display text-base font-bold text-cosmos-text">
+              {activePlanetChallenge.question}
+            </p>
+
+            <div className="mt-3 space-y-2">
+              {activePlanetChallenge.options.map((opt, idx) => {
+                let cls =
+                  "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated";
+                if (planetChallengeAnswered) {
+                  if (idx === activePlanetChallenge.correctIndex) {
+                    cls = "bg-cosmos-success text-cosmos-ink font-extrabold";
+                  } else if (idx === planetChallengePicked) {
+                    cls = "bg-cosmos-ignition text-cosmos-ink";
+                  } else {
+                    cls = "bg-cosmos-bg/60 text-cosmos-text-muted";
+                  }
+                }
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={planetChallengeAnswered}
+                    onClick={() => handleAnswerPlanetChallenge(idx)}
+                    className={`cosmos-toon-btn w-full px-3.5 py-2.5 text-left text-xs font-bold ${cls}`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+
+            {planetChallengeAnswered && (
+              <div className="mt-4 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3.5">
+                <p className="font-mono text-xs font-extrabold uppercase text-cosmos-success">
+                  {planetChallengeWon
+                    ? `${surfaceDestination.namePt} conquistado! +100 XP!`
+                    : "Quase lá — tente novamente!"}
+                </p>
+                <p className="mt-1 text-xs text-cosmos-text">
+                  {activePlanetChallenge.factReward}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPlanetChallengeOpen(false)}
+                  className="cosmos-toon-btn mt-3 bg-cosmos-gold px-4 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink"
+                >
+                  Continuar Exploração
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

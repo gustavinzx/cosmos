@@ -7,14 +7,101 @@ import * as THREE from "three";
 import { RealNasaModel } from "@/components/game/RealNasaModelScene";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
 
+export const SURFACE_SAMPLE_POSITIONS: ReadonlyArray<
+  readonly [number, number, number]
+> = [
+  [-5.2, 0.85, 3.2],
+  [4.6, 0.85, 5.4],
+  [-2.0, 0.85, -8.2],
+];
+
 interface PlanetSurfaceSceneProps {
   visible: boolean;
   destination: CosmicDestinationSpec | null;
   toonGradient: THREE.DataTexture;
   liteMode: boolean;
   effectsReduced: boolean;
+  collectedSurfaceSamples: ReadonlySet<number>;
+  onCollectSurfaceSample: (index: number) => void;
   onInspectPlanet: () => void;
   onTakeOff: () => void;
+}
+
+function SurfaceSampleCrystal({
+  position,
+  index,
+  accentHex,
+  effectsReduced,
+  onCollect,
+}: {
+  position: readonly [number, number, number];
+  index: number;
+  accentHex: string;
+  effectsReduced: boolean;
+  onCollect: (idx: number) => void;
+}) {
+  const crystalRef = useRef<THREE.Group>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, delta) => {
+    if (effectsReduced) return;
+    const t = state.clock.elapsedTime;
+    if (crystalRef.current) {
+      crystalRef.current.rotation.y += Math.min(delta, 0.05) * 2.1;
+      crystalRef.current.position.y =
+        position[1] + Math.sin(t * 2.8 + index * 1.7) * 0.16;
+    }
+    if (ringRef.current) {
+      ringRef.current.rotation.z -= Math.min(delta, 0.05) * 1.4;
+    }
+  });
+
+  return (
+    <group
+      position={[position[0], 0, position[2]]}
+      onClick={(e) => {
+        e.stopPropagation();
+        onCollect(index);
+      }}
+    >
+      {/* Anel luminoso no solo */}
+      <mesh
+        ref={ringRef}
+        position={[0, 0.08, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <ringGeometry args={[0.68, 0.94, 24]} />
+        <meshBasicMaterial color="#4ADE80" side={THREE.DoubleSide} />
+      </mesh>
+      {/* Feixe vertical guia para achar a amostra fácil */}
+      <mesh position={[0, 2.2, 0]}>
+        <cylinderGeometry args={[0.04, 0.14, 4.2, 10, 1, true]} />
+        <meshBasicMaterial
+          color="#4ADE80"
+          transparent
+          opacity={0.28}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Cristal científico coletável */}
+      <group ref={crystalRef} position={[0, position[1], 0]}>
+        <mesh>
+          <octahedronGeometry args={[0.42, 0]} />
+          <meshStandardMaterial
+            color="#4ADE80"
+            emissive="#22C55E"
+            emissiveIntensity={0.75}
+            roughness={0.2}
+            metalness={0.25}
+          />
+        </mesh>
+        <mesh rotation={[Math.PI / 4, 0, Math.PI / 4]} scale={0.7}>
+          <octahedronGeometry args={[0.42, 0]} />
+          <meshBasicMaterial color={accentHex} wireframe />
+        </mesh>
+      </group>
+    </group>
+  );
 }
 
 function hash2d(x: number, y: number): number {
@@ -233,6 +320,8 @@ export function PlanetSurfaceScene({
   destination,
   liteMode,
   effectsReduced,
+  collectedSurfaceSamples,
+  onCollectSurfaceSample,
   onInspectPlanet,
   onTakeOff,
 }: PlanetSurfaceSceneProps) {
@@ -688,6 +777,22 @@ export function PlanetSurfaceScene({
             envIntensity={1.55}
           />
         </group>
+      )}
+
+      {/* ============================================================
+          3 AMOSTRAS CIENTÍFICAS COLECIONÁVEIS NA SUPERFÍCIE (MISSÃO DE CAMPO!)
+         ============================================================ */}
+      {SURFACE_SAMPLE_POSITIONS.map((pos, idx) =>
+        collectedSurfaceSamples.has(idx) ? null : (
+          <SurfaceSampleCrystal
+            key={idx}
+            index={idx}
+            position={pos}
+            accentHex={theme.accentHex}
+            effectsReduced={effectsReduced}
+            onCollect={onCollectSurfaceSample}
+          />
+        )
       )}
 
       {/* ============================================================

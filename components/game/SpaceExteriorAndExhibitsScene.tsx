@@ -1,6 +1,5 @@
 "use client";
 
-import { Edges } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -48,9 +47,6 @@ export function DeepSpaceExteriorVista({
   const earthCloudsRef = useRef<THREE.Mesh>(null);
   const earthMoonPivotRef = useRef<THREE.Group>(null);
   const quasarDiskRef = useRef<THREE.Mesh>(null);
-  const cometRef = useRef<THREE.Group>(null);
-  const satelliteRef = useRef<THREE.Group>(null);
-  const asteroidsRef = useRef<THREE.InstancedMesh>(null);
   const coloredStarsRef = useRef<THREE.Points>(null);
 
   const saturnRingGeo = useMemo(
@@ -90,62 +86,16 @@ export function DeepSpaceExteriorVista({
   }, []);
   useEffect(() => () => coloredStarsGeo.dispose(), [coloredStarsGeo]);
 
-  // 42 asteroides cartoon flutuando ao redor da nave
-  useEffect(() => {
-    const mesh = asteroidsRef.current;
-    if (!mesh) return;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 42; i++) {
-      const a = (i / 42) * Math.PI * 2;
-      const r = 48 + (i % 6) * 7.5;
-      const y = -6 + ((i * 29) % 32);
-      const s = 0.55 + (i % 5) * 0.25;
-      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-      dummy.rotation.set(i * 0.6, i * 1.1, i * 0.4);
-      dummy.scale.setScalar(s);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  }, []);
-
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     if (effectsReduced) return;
     const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
 
     if (earthCloudsRef.current) earthCloudsRef.current.rotation.y += dt * 0.07;
     if (earthMoonPivotRef.current)
       earthMoonPivotRef.current.rotation.y += dt * 0.35;
     if (quasarDiskRef.current) quasarDiskRef.current.rotation.z += dt * 0.85;
-    if (asteroidsRef.current) asteroidsRef.current.rotation.y += dt * 0.018;
     if (coloredStarsRef.current)
       coloredStarsRef.current.rotation.y += dt * 0.004;
-
-    // Cometa cruzando o céu sobre a cúpula de vidro
-    if (cometRef.current) {
-      const a = t * 0.16;
-      const cx = Math.cos(a) * 68;
-      const cz = Math.sin(a) * 68;
-      const cy = 28 + Math.sin(a * 2) * 8;
-      cometRef.current.position.set(cx, cy, cz);
-      cometRef.current.lookAt(
-        Math.cos(a + 0.05) * 68,
-        cy,
-        Math.sin(a + 0.05) * 68
-      );
-    }
-
-    // Satélite orbital passando suavemente perto da nave
-    if (satelliteRef.current) {
-      const a = -t * 0.12 + 1.4;
-      satelliteRef.current.position.set(
-        Math.cos(a) * 38,
-        16 + Math.sin(t * 0.4) * 2.5,
-        Math.sin(a) * 38
-      );
-      satelliteRef.current.rotation.y = -a;
-    }
   });
 
   return (
@@ -327,44 +277,6 @@ export function DeepSpaceExteriorVista({
           />
         </mesh>
       </group>
-
-      {/* Asteroides cartoon flutuando ao redor do Observatório */}
-      <instancedMesh ref={asteroidsRef} args={[undefined, undefined, 42]}>
-        <dodecahedronGeometry args={[1, 0]} />
-        <meshToonMaterial color="#9F96B8" gradientMap={toonGradient} />
-      </instancedMesh>
-
-      {/* Cometa brilhante cruzando o céu acima da cúpula */}
-      <group ref={cometRef} position={[45, 28, -45]}>
-        <mesh>
-          <sphereGeometry args={[0.9, 14, 14]} />
-          <meshBasicMaterial color="#FFFDF5" />
-        </mesh>
-        <mesh position={[0, 0, -6.5]} rotation={[-Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[1.2, 13, 12, 1, true]} />
-          <meshBasicMaterial
-            color="#7DD3FC"
-            transparent
-            opacity={0.5}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
-
-      {/* Satélite cartoon orbitando fora da cúpula */}
-      <group ref={satelliteRef} position={[34, 16, 12]}>
-        <mesh>
-          <boxGeometry args={[1.1, 0.9, 1.1]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-        </mesh>
-        {([-2.2, 2.2] as const).map((px) => (
-          <mesh key={px} position={[px, 0, 0]}>
-            <boxGeometry args={[2.6, 0.08, 1.0]} />
-            <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
-          </mesh>
-        ))}
-      </group>
     </group>
   );
 }
@@ -469,7 +381,11 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
   const weightPlanetRef = useRef<THREE.Group>(null);
   const plantsRef = useRef<THREE.Group>(null);
   const telescopeTubeRef = useRef<THREE.Group>(null);
+  const telescopeTiltRef = useRef<THREE.Group>(null);
   const telescopeBeamRef = useRef<THREE.Mesh>(null);
+  const telescopeHatchLRef = useRef<THREE.Mesh>(null);
+  const telescopeHatchRRef = useRef<THREE.Mesh>(null);
+  const telescopeSkyPortalRef = useRef<THREE.Mesh>(null);
   const beaconOrbRef = useRef<THREE.Mesh>(null);
   const earthCrustRef = useRef<THREE.Mesh>(null);
   const earthMantleRef = useRef<THREE.Mesh>(null);
@@ -555,12 +471,37 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       );
     }
 
-    // 5. Telescópio de Cúpula
+    // 5. Telescópio de Cúpula com Escotilha Motorizada no Teto
     const scanningSky = now < props.telescopeScanUntil;
     if (telescopeTubeRef.current && !effectsReduced) {
       telescopeTubeRef.current.rotation.y = scanningSky
-        ? Math.sin(t * 2.4) * 0.9
-        : Math.sin(t * 0.35) * 0.25;
+        ? Math.sin(t * 1.9) * 0.65
+        : Math.sin(t * 0.35) * 0.2;
+    }
+    if (telescopeTiltRef.current) {
+      // Ao abrir a escotilha do teto, mira direto para o céu estrelado!
+      const targetPitch = scanningSky ? -0.14 : -0.62;
+      telescopeTiltRef.current.rotation.x = THREE.MathUtils.lerp(
+        telescopeTiltRef.current.rotation.x,
+        targetPitch,
+        dt * 5.5
+      );
+    }
+    if (telescopeHatchLRef.current && telescopeHatchRRef.current) {
+      const targetSlide = scanningSky ? 1.85 : 0.78;
+      telescopeHatchLRef.current.position.x = THREE.MathUtils.lerp(
+        telescopeHatchLRef.current.position.x,
+        -targetSlide,
+        dt * 5.5
+      );
+      telescopeHatchRRef.current.position.x = THREE.MathUtils.lerp(
+        telescopeHatchRRef.current.position.x,
+        targetSlide,
+        dt * 5.5
+      );
+    }
+    if (telescopeSkyPortalRef.current) {
+      telescopeSkyPortalRef.current.visible = scanningSky;
     }
     if (telescopeBeamRef.current) {
       telescopeBeamRef.current.visible = scanningSky;
@@ -853,14 +794,14 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </mesh>
       </group>
 
-      {/* 5. TELESCÓPIO INFRAVERMELHO DE CÚPULA (Ala Norte: 4.2, -16.8) */}
+      {/* 5. TELESCÓPIO INFRAVERMELHO DE CÚPULA COM ESCOTILHA NO TETO (Ala Norte: 4.2, -16.8) */}
       <group position={[4.2, 0, -16.8]}>
         <mesh position={[0, 0.55, 0]}>
           <cylinderGeometry args={[0.24, 0.52, 1.1, 14]} />
           <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
         </mesh>
         <group ref={telescopeTubeRef} position={[0, 1.25, 0]}>
-          <group rotation={[-0.65, 0, 0]}>
+          <group ref={telescopeTiltRef} rotation={[-0.62, 0, 0]}>
             <mesh>
               <cylinderGeometry args={[0.18, 0.24, 1.45, 16]} />
               <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
@@ -869,16 +810,45 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               <cylinderGeometry args={[0.2, 0.2, 0.1, 16]} />
               <meshBasicMaterial color="#38BDF8" />
             </mesh>
-            <mesh ref={telescopeBeamRef} position={[0, 5.2, 0]} visible={false}>
-              <cylinderGeometry args={[0.04, 0.18, 9, 12, 1, true]} />
+            <mesh ref={telescopeBeamRef} position={[0, 3.6, 0]} visible={false}>
+              <cylinderGeometry args={[0.06, 0.24, 5.8, 12, 1, true]} />
               <meshBasicMaterial
                 color="#4ADE80"
                 transparent
-                opacity={0.55}
+                opacity={0.45}
                 depthWrite={false}
               />
             </mesh>
           </group>
+        </group>
+
+        {/* Moldura + Escotilha Motorizada no Teto que abre para o espaço profundo! */}
+        <group position={[0, 5.35, 0]}>
+          {/* Moldura luminosa da cúpula de observação */}
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.65, 0.14, 10, 28]} />
+            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          </mesh>
+          {/* Portal estrelado que revela o céu profundo quando a escotilha abre */}
+          <mesh
+            ref={telescopeSkyPortalRef}
+            position={[0, 0.12, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            visible={false}
+          >
+            <circleGeometry args={[1.58, 24]} />
+            <meshBasicMaterial color="#05081A" side={THREE.DoubleSide} />
+          </mesh>
+          {/* Folha esquerda da escotilha */}
+          <mesh ref={telescopeHatchLRef} position={[-0.78, -0.02, 0]}>
+            <boxGeometry args={[1.55, 0.14, 2.8]} />
+            <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+          </mesh>
+          {/* Folha direita da escotilha */}
+          <mesh ref={telescopeHatchRRef} position={[0.78, -0.02, 0]}>
+            <boxGeometry args={[1.55, 0.14, 2.8]} />
+            <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+          </mesh>
         </group>
       </group>
 

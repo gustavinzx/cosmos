@@ -568,6 +568,155 @@ export type SpaceExhibitRuntimeState = Omit<
   "nearby" | "toonGradient" | "effectsReduced"
 >;
 
+export const ALIEN_VISITOR_POS: readonly [number, number] = [-4.6, -2.6];
+
+/**
+ * Visitante Alienígena Amigável ("Zorg") + Mini Disco Voador holográfico
+ * Easter Egg secreto dentro da Praça Central da Nave!
+ */
+function FriendlyAlienVisitor3D({
+  toonGradient,
+  effectsReduced,
+  onInteract,
+}: {
+  toonGradient: THREE.DataTexture;
+  effectsReduced: boolean;
+  onInteract: () => void;
+}) {
+  const alienRef = useRef<THREE.Group>(null);
+  const ufoRef = useRef<THREE.Group>(null);
+  const beamRingRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, delta) => {
+    if (effectsReduced) return;
+    const t = state.clock.elapsedTime;
+    const dt = Math.min(delta, 0.05);
+    if (alienRef.current) {
+      alienRef.current.position.y = 0.08 + Math.sin(t * 3.2) * 0.12;
+      alienRef.current.rotation.y = Math.sin(t * 1.4) * 0.45 + 0.55;
+    }
+    if (ufoRef.current) {
+      ufoRef.current.position.y = 2.55 + Math.sin(t * 2.4) * 0.14;
+      ufoRef.current.rotation.y += dt * 1.4;
+    }
+    if (beamRingRef.current) {
+      const pulse = 1 + Math.sin(t * 4.5) * 0.12;
+      beamRingRef.current.scale.set(pulse, pulse, 1);
+    }
+  });
+
+  return (
+    <group
+      position={[ALIEN_VISITOR_POS[0], 0, ALIEN_VISITOR_POS[1]]}
+      onClick={(e) => {
+        e.stopPropagation();
+        onInteract();
+      }}
+    >
+      {/* Feixe trator verde translúcido do mini disco voador */}
+      <mesh position={[0, 1.25, 0]}>
+        <cylinderGeometry args={[0.45, 1.05, 2.5, 16, 1, true]} />
+        <meshBasicMaterial
+          color="#4ADE80"
+          transparent
+          opacity={0.18}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh
+        ref={beamRingRef}
+        position={[0, 0.05, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <ringGeometry args={[0.92, 1.22, 28]} />
+        <meshBasicMaterial color="#4ADE80" side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* Mini Disco Voador pairando sobre o Zorg */}
+      <group ref={ufoRef} position={[0, 2.55, 0]}>
+        <mesh>
+          <cylinderGeometry args={[0.55, 0.92, 0.24, 22]} />
+          <meshToonMaterial color="#CBD5E1" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0, 0.16, 0]}>
+          <sphereGeometry
+            args={[0.42, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2]}
+          />
+          <meshBasicMaterial
+            color="#38BDF8"
+            transparent
+            opacity={0.65}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.78, 0.05, 8, 24]} />
+          <meshBasicMaterial color="#4ADE80" />
+        </mesh>
+      </group>
+
+      {/* Visitante Zorg (alienígena simpático cartoon!) */}
+      <group ref={alienRef} position={[0, 0.08, 0]}>
+        {/* Corpo fofinho */}
+        <mesh position={[0, 0.56, 0]}>
+          <capsuleGeometry args={[0.24, 0.36, 8, 16]} />
+          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+        </mesh>
+        {/* Cinto espacial roxo */}
+        <mesh position={[0, 0.44, 0]}>
+          <cylinderGeometry args={[0.255, 0.255, 0.1, 16]} />
+          <meshToonMaterial color="#6D4AFF" gradientMap={toonGradient} />
+        </mesh>
+        {/* Cabeça oval estilizada */}
+        <mesh position={[0, 1.12, 0]} scale={[1.15, 0.96, 1.0]}>
+          <sphereGeometry args={[0.32, 20, 18]} />
+          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+        </mesh>
+        {/* Olhos grandes expressivos com brilho branco */}
+        {([-0.13, 0.13] as const).map((ex) => (
+          <group key={ex} position={[ex, 1.13, 0.27]}>
+            <mesh scale={[0.9, 1.2, 0.6]}>
+              <sphereGeometry args={[0.095, 14, 14]} />
+              <meshBasicMaterial color="#0A0F24" />
+            </mesh>
+            <mesh position={[0.025, 0.035, 0.05]}>
+              <sphereGeometry args={[0.025, 8, 8]} />
+              <meshBasicMaterial color="#FFFDF5" />
+            </mesh>
+          </group>
+        ))}
+        {/* Duas anteninhas brilhantes */}
+        {([-0.14, 0.14] as const).map((ax) => (
+          <group
+            key={ax}
+            position={[ax, 1.4, 0]}
+            rotation={[0, 0, ax < 0 ? 0.32 : -0.32]}
+          >
+            <mesh position={[0, 0.14, 0]}>
+              <cylinderGeometry args={[0.02, 0.025, 0.28, 8]} />
+              <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+            </mesh>
+            <mesh position={[0, 0.3, 0]}>
+              <sphereGeometry args={[0.065, 12, 12]} />
+              <meshBasicMaterial color="#FFB830" />
+            </mesh>
+          </group>
+        ))}
+        {/* Bracinhos acenando */}
+        <mesh position={[-0.34, 0.72, 0.06]} rotation={[0, 0, 0.75]}>
+          <capsuleGeometry args={[0.065, 0.26, 6, 10]} />
+          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0.34, 0.86, 0.12]} rotation={[-0.35, 0, -2.2]}>
+          <capsuleGeometry args={[0.065, 0.26, 6, 10]} />
+          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 export interface SpaceObservatoryWorldSceneProps {
   visible: boolean;
   activeWing: GameWingId;
@@ -580,6 +729,8 @@ export interface SpaceObservatoryWorldSceneProps {
   solarAlert: SolarAlertState;
   asteroidCount: number;
   flareCount: number;
+  alienActive: boolean;
+  onInteractAlien: () => void;
   atlas: ReturnType<typeof createShipToonAtlas>;
   planetTextures: Record<string, THREE.Texture>;
   effectsReduced: boolean;
@@ -597,6 +748,8 @@ export function SpaceObservatoryWorldScene({
   solarAlert,
   asteroidCount,
   flareCount,
+  alienActive,
+  onInteractAlien,
   atlas,
   planetTextures,
   effectsReduced,
@@ -1126,6 +1279,15 @@ export function SpaceObservatoryWorldScene({
         toonGradient={atlas.toonGradient}
         effectsReduced={effectsReduced}
       />
+
+      {/* EASTER EGG SECRETO: VISITANTE ALIENÍGENA ZORG + MINI DISCO VOADOR! */}
+      {alienActive && (
+        <FriendlyAlienVisitor3D
+          toonGradient={atlas.toonGradient}
+          effectsReduced={effectsReduced}
+          onInteract={onInteractAlien}
+        />
+      )}
 
       {/* 8 ESTRELAS DOURADAS COLECIONÁVEIS DENTRO DA NAVE */}
       {COSMIC_STARS.filter((s) => s.location === "ship").map((star) => (

@@ -1,6 +1,5 @@
 "use client";
 
-import { Outlines } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
