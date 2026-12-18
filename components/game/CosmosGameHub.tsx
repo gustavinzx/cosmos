@@ -2365,7 +2365,7 @@ export function CosmosGameHub({
 
       {/* PROMPT FLUTUANTE DE INTERAÇÃO [E] + [P] POUSAR (Estilo Videogame!) */}
       {promptLabel && !terminalOpen && !mapOpen && !simpleModeOpen && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex flex-wrap items-center justify-center gap-2.5 px-4 sm:bottom-24">
+        <div className="pointer-events-none fixed inset-x-0 bottom-44 z-30 flex flex-wrap items-center justify-center gap-2.5 px-4 sm:bottom-24">
           {viewMode === "solar" && nearbyDestination?.canLandOnSurface && (
             <button
               type="button"

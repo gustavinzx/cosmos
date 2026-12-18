@@ -19,13 +19,14 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import {
   ALIEN_EASTER_EGG_MISSIONS,
   buildKahootDeck,
   generateRoomCode,
   getAcademyRank,
+  getTodayDateKey,
   STUDY_TRACKS,
   type CosmosAcademyProgress,
   type StudyQuestion,
@@ -33,7 +34,8 @@ import {
   type StudyTrackSpec,
 } from "@/lib/study/cosmos-academy";
 
-type AcademyTabId = "trilhas" | "kahoot" | "conquistas";
+type AcademyTabId = "diario" | "trilhas" | "kahoot" | "conquistas";
+const DAILY_STORAGE_KEY = "cosmos:daily-challenge-v1";
 type KahootPhase = "lobby" | "question" | "reveal" | "podium";
 
 interface KahootPlayer {
@@ -67,7 +69,55 @@ export function CosmosAcademyHub({
   onJumpToSpace,
   onSummonAlien,
 }: CosmosAcademyHubProps) {
-  const [activeTab, setActiveTab] = useState<AcademyTabId>("trilhas");
+  const [activeTab, setActiveTab] = useState<AcademyTabId>("diario");
+  const todayKey = getTodayDateKey();
+  const dailyDeck = useMemo(
+    () => buildKahootDeck(`DIA-${todayKey}`, "misto").slice(0, 3),
+    [todayKey]
+  );
+  const [dailyDoneDate, setDailyDoneDate] = useState<string | null>(null);
+  const [dailyIdx, setDailyIdx] = useState(0);
+  const [dailyPicked, setDailyPicked] = useState<number | null>(null);
+  const [dailyHits, setDailyHits] = useState(0);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      try {
+        setDailyDoneDate(window.localStorage.getItem(DAILY_STORAGE_KEY));
+      } catch {
+        // storage bloqueado
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const handleDailyPick = (opt: number) => {
+    if (dailyPicked !== null) return;
+    setDailyPicked(opt);
+    if (opt === dailyDeck[dailyIdx].correctIndex) {
+      setDailyHits((h) => h + 1);
+      cosmosSound.playScannerBeep();
+      onGainXp(20);
+    } else {
+      cosmosSound.playSolarAlert();
+    }
+  };
+
+  const handleDailyNext = () => {
+    if (dailyIdx + 1 < dailyDeck.length) {
+      setDailyIdx((i) => i + 1);
+      setDailyPicked(null);
+      return;
+    }
+    onGainXp(dailyHits >= 2 ? 60 : 30);
+    cosmosSound.playStarCollect();
+    try {
+      window.localStorage.setItem(DAILY_STORAGE_KEY, todayKey);
+    } catch {
+      // storage bloqueado
+    }
+    setDailyDoneDate(todayKey);
+  };
 
   // ---------- ESTADO TRILHA ESTILO DUOLINGO ----------
   const [activeTrack, setActiveTrack] = useState<StudyTrackSpec | null>(null);
@@ -357,6 +407,11 @@ export function CosmosAcademyHub({
         {(
           [
             {
+              id: "diario",
+              label: "Desafio do Dia",
+              icon: Flame,
+            },
+            {
               id: "trilhas",
               label: "Trilhas de Estudo",
               icon: BookOpen,
@@ -399,6 +454,79 @@ export function CosmosAcademyHub({
       {/* ============================================================
           ABA 1: TRILHAS INTERDISCIPLINARES ESTILO DUOLINGO
          ============================================================ */}
+      {activeTab === "diario" && (
+        <div className="rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-5 shadow-ink-sm">
+          {dailyDoneDate === todayKey ? (
+            <div className="text-center">
+              <Trophy className="mx-auto h-9 w-9 text-cosmos-gold" />
+              <h3 className="mt-2 font-display text-xl font-black text-cosmos-text">
+                Desafio de hoje concluído
+              </h3>
+              <p className="mt-1 text-sm text-cosmos-text-muted">
+                Volte amanhã para manter a sequência ({progress.streakDays}{" "}
+                {progress.streakDays === 1 ? "dia" : "dias"}). Um novo trio de
+                perguntas aparece à meia-noite.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="font-mono text-xs font-extrabold uppercase text-cosmos-cold">
+                Pergunta {dailyIdx + 1}/{dailyDeck.length} · mesma para todo
+                mundo hoje
+              </p>
+              <h3 className="mt-2 font-display text-lg font-black text-cosmos-text">
+                {dailyDeck[dailyIdx].prompt}
+              </h3>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {dailyDeck[dailyIdx].options.map((opt, idx) => {
+                  const q = dailyDeck[dailyIdx];
+                  let cls =
+                    "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated";
+                  if (dailyPicked !== null) {
+                    cls =
+                      idx === q.correctIndex
+                        ? "bg-cosmos-success text-cosmos-ink"
+                        : idx === dailyPicked
+                          ? "bg-cosmos-ignition text-cosmos-ink"
+                          : "bg-cosmos-surface/50 text-cosmos-text-muted";
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={dailyPicked !== null}
+                      onClick={() => handleDailyPick(idx)}
+                      className={`rounded-xl border-2 border-cosmos-ink px-3.5 py-3 text-left text-xs font-bold ${cls}`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+              {dailyPicked !== null && (
+                <div className="mt-3 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface p-3">
+                  <p className="text-xs text-cosmos-text">
+                    {dailyDeck[dailyIdx].explanation}
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] text-cosmos-text-muted">
+                    Fonte: {dailyDeck[dailyIdx].source}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleDailyNext}
+                    className="mt-2 rounded-full border-2 border-cosmos-ink bg-cosmos-gold px-4 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink"
+                  >
+                    {dailyIdx + 1 < dailyDeck.length
+                      ? "Próxima"
+                      : "Concluir desafio do dia"}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
       {activeTab === "trilhas" && !activeTrack && (
         <div className="grid gap-3 md:grid-cols-2">
           {STUDY_TRACKS.map((track) => {
