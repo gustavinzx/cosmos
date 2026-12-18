@@ -1080,7 +1080,6 @@ function CorridorArchitecture({
   followLightRef,
   planetTextures,
   atlas,
-  liteMode,
   effectsReduced,
 }: CorridorStageProps) {
   const ringGeomWindow = useMemo(

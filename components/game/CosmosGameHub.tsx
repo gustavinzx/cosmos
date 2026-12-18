@@ -1,0 +1,1546 @@
+"use client";
+
+import {
+  Camera,
+  Compass,
+  Gamepad2,
+  Map as MapIcon,
+  Rocket,
+  Sparkles,
+  Star,
+  Volume2,
+  VolumeX,
+  Wind,
+} from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import type {
+  GameInputState,
+  PlayerHudTelemetry,
+  TeleportCommand,
+} from "@/components/game/CosmosGameScene";
+import { NaveStationTerminal } from "@/components/nave/NaveStationTerminal";
+import { useObservatory } from "@/components/signature/ObservatoryProvider";
+import { CosmosLogo } from "@/components/ui/CosmosLogo";
+import { COSMOS_COLORS } from "@/lib/design/tokens";
+import { cosmosSound } from "@/lib/game/sound-fx";
+import {
+  COSMIC_STARS,
+  OBSERVATORY_STATIONS,
+  WING_META,
+  type GameCameraMode,
+  type GameToyId,
+  type NearbyInteractable,
+} from "@/lib/game/world-layout";
+import {
+  computeSolarAlertLevel,
+  CUPOLA_BODIES,
+  getCupolaBodyById,
+  getCupolaMoonMetadata,
+  getStationById,
+  SIMPLE_MODE_LINKS,
+  type CupolaBodyId,
+  type NaveStationId,
+  type NaveViewMode,
+  type SolarAlertState,
+} from "@/lib/nave/ship-graph";
+import type {
+  IssTelemetryData,
+  UpcomingLaunchesData,
+} from "@/lib/space/live-parsers";
+import type {
+  ApiResponse,
+  ApodData,
+  AsteroidsData,
+  SpaceWeatherData,
+} from "@/types/nasa";
+
+const CosmosGameScene = dynamic(
+  () =>
+    import("@/components/game/CosmosGameScene").then((m) => m.CosmosGameScene),
+  { ssr: false }
+);
+
+const STARS_STORAGE_KEY = "cosmos:stars-v5";
+
+interface CosmosGameHubProps {
+  initialView?: NaveViewMode;
+  initialStation?: NaveStationId;
+}
+
+/**
+ * Minimapa Radar Circular SVG mostrando a planta em cruz do Observatório,
+ * todas as estações, estrelas restantes e a seta do jogador ao vivo!
+ */
+function ObservatoryRadarMinimap({
+  telemetry,
+  collectedStars,
+  onOpenMap,
+}: {
+  telemetry: PlayerHudTelemetry;
+  collectedStars: ReadonlySet<string>;
+  onOpenMap: () => void;
+}) {
+  // Converte coordenadas do mundo (-32..+32) para o SVG (0..120)
+  const toSvg = (v: number) => 60 + (v / 32) * 50;
+  const px = toSvg(telemetry.x);
+  const pz = toSvg(telemetry.z);
+  const rotDeg = (-telemetry.yaw * 180) / Math.PI;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpenMap}
+      title="Abrir Mapa Completo e Teleporte"
+      aria-label="Minimapa radar do Observatório Cosmos — clique para abrir o mapa de teleporte"
+      className="cosmos-toon-panel group relative hidden h-[132px] w-[132px] items-center justify-center overflow-hidden p-1.5 transition-transform hover:scale-105 sm:flex"
+    >
+      <svg viewBox="0 0 120 120" className="h-full w-full">
+        {/* Planta em cruz da Nave-Observatório */}
+        <rect
+          x="48"
+          y="14"
+          width="24"
+          height="32"
+          rx="4"
+          fill={COSMOS_COLORS.elevated}
+          stroke={COSMOS_COLORS.sunGold}
+          strokeWidth="2"
+        />
+        <rect
+          x="48"
+          y="74"
+          width="24"
+          height="34"
+          rx="4"
+          fill={COSMOS_COLORS.elevated}
+          stroke={COSMOS_COLORS.success}
+          strokeWidth="2"
+        />
+        <rect
+          x="74"
+          y="48"
+          width="34"
+          height="24"
+          rx="4"
+          fill={COSMOS_COLORS.elevated}
+          stroke={COSMOS_COLORS.ignition}
+          strokeWidth="2"
+        />
+        <rect
+          x="12"
+          y="48"
+          width="34"
+          height="24"
+          rx="4"
+          fill={COSMOS_COLORS.elevated}
+          stroke={COSMOS_COLORS.coldData}
+          strokeWidth="2"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r="19"
+          fill={COSMOS_COLORS.surface}
+          stroke={COSMOS_COLORS.text}
+          strokeWidth="2"
+        />
+
+        {/* Portal Norte */}
+        <circle
+          cx={toSvg(0)}
+          cy={toSvg(-23.4)}
+          r="4.2"
+          fill={COSMOS_COLORS.sunGold}
+          stroke={COSMOS_COLORS.ink}
+          strokeWidth="1.2"
+        />
+
+        {/* Pinos das estações */}
+        {OBSERVATORY_STATIONS.map((s) => (
+          <circle
+            key={s.id}
+            cx={toSvg(s.pos[0])}
+            cy={toSvg(s.pos[1])}
+            r="2.4"
+            fill={COSMOS_COLORS.textMuted}
+          />
+        ))}
+
+        {/* Estrelas ainda não coletadas */}
+        {COSMIC_STARS.filter(
+          (st) => st.location === "ship" && !collectedStars.has(st.id)
+        ).map((st) => (
+          <circle
+            key={st.id}
+            cx={toSvg(st.pos[0])}
+            cy={toSvg(st.pos[2])}
+            r="2.5"
+            fill={COSMOS_COLORS.sunGold}
+          />
+        ))}
+
+        {/* Seta do jogador ao vivo */}
+        <g
+          transform={`translate(${px.toFixed(1)}, ${pz.toFixed(1)}) rotate(${rotDeg.toFixed(1)})`}
+        >
+          <polygon
+            points="0,-6 4.5,5 0,2.5 -4.5,5"
+            fill={COSMOS_COLORS.ignition}
+            stroke={COSMOS_COLORS.ink}
+            strokeWidth="1.4"
+          />
+        </g>
+      </svg>
+      <span className="pointer-events-none absolute bottom-1 rounded bg-cosmos-ink/85 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-cosmos-gold">
+        RADAR
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Joystick Analógico Virtual para telas touch / mobile.
+ */
+function VirtualTouchJoystick({
+  onChange,
+}: {
+  onChange: (x: number, y: number) => void;
+}) {
+  const padRef = useRef<HTMLDivElement>(null);
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const activeIdRef = useRef<number | null>(null);
+
+  const updateFromPointer = (clientX: number, clientY: number) => {
+    const el = padRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    const clampedDist = Math.min(dist, maxR);
+    const nx = dist > 0 ? (dx / dist) * clampedDist : 0;
+    const ny = dist > 0 ? (dy / dist) * clampedDist : 0;
+    setKnob({ x: nx, y: ny });
+    onChange(nx / maxR, ny / maxR);
+  };
+
+  const handleDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    activeIdRef.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    updateFromPointer(e.clientX, e.clientY);
+  };
+
+  const handleMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (activeIdRef.current !== e.pointerId) return;
+    e.stopPropagation();
+    updateFromPointer(e.clientX, e.clientY);
+  };
+
+  const handleUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (activeIdRef.current !== e.pointerId) return;
+    e.stopPropagation();
+    activeIdRef.current = null;
+    setKnob({ x: 0, y: 0 });
+    onChange(0, 0);
+  };
+
+  return (
+    <div
+      ref={padRef}
+      onPointerDown={handleDown}
+      onPointerMove={handleMove}
+      onPointerUp={handleUp}
+      onPointerCancel={handleUp}
+      aria-label="Joystick virtual para movimentação"
+      className="cosmos-toon-panel relative flex h-28 w-28 touch-none items-center justify-center rounded-full sm:hidden"
+    >
+      <div
+        className="h-11 w-11 rounded-full border-2 border-cosmos-ink bg-cosmos-ignition shadow-[2px_2px_0_var(--cosmos-ink)]"
+        style={{
+          transform: `translate(${knob.x.toFixed(1)}px, ${knob.y.toFixed(1)}px)`,
+        }}
+      />
+    </div>
+  );
+}
+
+export function CosmosGameHub({
+  initialView = "hall",
+  initialStation = "ponte",
+}: CosmosGameHubProps) {
+  const { liteMode, toggleLiteMode, reducedMotion } = useObservatory();
+  const [viewMode, setViewMode] = useState<NaveViewMode>(initialView);
+  const [rocketFlightMode, setRocketFlightMode] = useState(false);
+  const [cameraMode, setCameraMode] = useState<GameCameraMode>("third-person");
+  const [selectedBody, setSelectedBody] = useState<CupolaBodyId | null>(null);
+  const [nearby, setNearby] = useState<NearbyInteractable>(null);
+  const [nearbySpaceBody, setNearbySpaceBody] = useState<CupolaBodyId | null>(
+    null
+  );
+  const [activeStation, setActiveStation] =
+    useState<NaveStationId>(initialStation);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [simpleModeOpen, setSimpleModeOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [zeroG, setZeroG] = useState(false);
+  const [rocketLaunchNonce, setRocketLaunchNonce] = useState(0);
+  const [beaconPulseUntil, setBeaconPulseUntil] = useState(0);
+  const [jukeboxPulseUntil, setJukeboxPulseUntil] = useState(0);
+  const [quizCelebrationNonce, setQuizCelebrationNonce] = useState(0);
+  const [teleportCommand, setTeleportCommand] =
+    useState<TeleportCommand | null>(null);
+  const [warpProgress, setWarpProgress] = useState(0);
+  const [fps, setFps] = useState(60);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [telemetry, setTelemetry] = useState<PlayerHudTelemetry>({
+    x: 0,
+    y: 0,
+    z: 2.6,
+    yaw: 0,
+    wing: "central",
+    rocketSpeed: 0,
+  });
+
+  // Estrelas colecionáveis persistidas em localStorage
+  const [collectedStars, setCollectedStars] = useState<Set<string>>(
+    () => new Set()
+  );
+
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem(STARS_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setCollectedStars(
+              new Set(parsed.filter((s) => typeof s === "string"))
+            );
+          }
+        }
+      } catch {
+        // ignora storage bloqueado
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  // Dados reais NASA/NOAA/ISS/Launches para o terminal Hoje & telas da nave
+  const [apod, setApod] = useState<ApodData | null>(null);
+  const [asteroids, setAsteroids] = useState<AsteroidsData | null>(null);
+  const [spaceWeather, setSpaceWeather] = useState<SpaceWeatherData | null>(
+    null
+  );
+  const [iss, setIss] = useState<IssTelemetryData | null>(null);
+  const [launches, setLaunches] = useState<UpcomingLaunchesData | null>(null);
+  const [loadingLive, setLoadingLive] = useState(true);
+
+  const toastTimerRef = useRef<number | null>(null);
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 3000);
+  }, []);
+
+  const inputRef = useRef<GameInputState>({
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+    sprint: false,
+    jump: false,
+    descend: false,
+    joyX: 0,
+    joyY: 0,
+    dragYawDelta: 0,
+    dragPitchDelta: 0,
+    wheelZoomDelta: 0,
+  });
+
+  const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
+  const markerRefs = useRef<Record<CupolaBodyId, HTMLButtonElement | null>>({
+    sol: null,
+    mercurio: null,
+    venus: null,
+    terra: null,
+    marte: null,
+    jupiter: null,
+    saturno: null,
+    urano: null,
+    netuno: null,
+  });
+
+  // Suporte a query param ?estacao=... para links diretos / QA
+  useEffect(() => {
+    if (typeof window === "undefined" || initialView !== "hall") return;
+    const params = new URLSearchParams(window.location.search);
+    const req = params.get("estacao") as NaveStationId | null;
+    if (!req) return;
+    const found = OBSERVATORY_STATIONS.find((s) => s.id === req);
+    if (!found) return;
+    const rafId = requestAnimationFrame(() => {
+      setTeleportCommand({
+        x: found.spawnPos[0],
+        z: found.spawnPos[1],
+        yaw: found.spawnYaw,
+        nonce: Date.now(),
+      });
+      setActiveStation(found.id);
+      setTerminalOpen(true);
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [initialView]);
+
+  // Pausa WebGL com aba oculta
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  // Carrega telemetria real NASA/NOAA/ISS/Launches em paralelo
+  useEffect(() => {
+    let cancelled = false;
+    async function loadLive() {
+      setLoadingLive(true);
+      const [apodRes, astRes, swRes, issRes, launchRes] =
+        await Promise.allSettled([
+          fetch("/api/apod").then(
+            (r) => r.json() as Promise<ApiResponse<ApodData>>
+          ),
+          fetch("/api/asteroids").then(
+            (r) => r.json() as Promise<ApiResponse<AsteroidsData>>
+          ),
+          fetch("/api/space-weather").then(
+            (r) => r.json() as Promise<ApiResponse<SpaceWeatherData>>
+          ),
+          fetch("/api/iss").then(
+            (r) => r.json() as Promise<ApiResponse<IssTelemetryData>>
+          ),
+          fetch("/api/launches").then(
+            (r) => r.json() as Promise<ApiResponse<UpcomingLaunchesData>>
+          ),
+        ]);
+      if (cancelled) return;
+      if (apodRes.status === "fulfilled" && apodRes.value?.ok)
+        setApod(apodRes.value.data);
+      if (astRes.status === "fulfilled" && astRes.value?.ok)
+        setAsteroids(astRes.value.data);
+      if (swRes.status === "fulfilled" && swRes.value?.ok)
+        setSpaceWeather(swRes.value.data);
+      if (issRes.status === "fulfilled" && issRes.value?.ok)
+        setIss(issRes.value.data);
+      if (launchRes.status === "fulfilled" && launchRes.value?.ok)
+        setLaunches(launchRes.value.data);
+      setLoadingLive(false);
+    }
+    void loadLive();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const solarAlert: SolarAlertState = useMemo(() => {
+    const strongest = spaceWeather?.flares[0]?.classType ?? null;
+    const earthCmes =
+      spaceWeather?.cmes.filter((c) => c.isEarthDirected).length ?? 0;
+    return computeSolarAlertLevel(strongest, earthCmes);
+  }, [spaceWeather]);
+
+  const toggleSound = useCallback(() => {
+    setSoundOn((prev) => {
+      const next = !prev;
+      cosmosSound.setEnabled(next);
+      if (next) cosmosSound.playUiClick();
+      showToast(next ? "Som arcade ativado!" : "Som silenciado");
+      return next;
+    });
+  }, [showToast]);
+
+  const handleToggleZeroG = useCallback(() => {
+    setZeroG((prev) => {
+      const next = !prev;
+      cosmosSound.playZeroGToggle(next);
+      showToast(
+        next
+          ? "Gravidade Zero ATIVADA! Pule alto e veja os objetos flutuarem!"
+          : "Gravidade normal restaurada"
+      );
+      return next;
+    });
+  }, [showToast]);
+
+  const handleActivateToy = useCallback(
+    (toyId: GameToyId) => {
+      if (toyId === "toy-zerog") {
+        handleToggleZeroG();
+      } else if (toyId === "toy-rocket") {
+        setRocketLaunchNonce((n) => n + 1);
+        cosmosSound.playRocketLaunch();
+        showToast("Decolagem do Mini-Foguete na Praça Central!");
+      } else if (toyId === "toy-beacon") {
+        setBeaconPulseUntil(performance.now() + 3500);
+        cosmosSound.playSolarAlert();
+        showToast(`Sirene Solar testada · ${solarAlert.label}`);
+      } else if (toyId === "toy-jukebox") {
+        setJukeboxPulseUntil(performance.now() + 4000);
+        cosmosSound.playSpaceArpeggio();
+        showToast("Sintetizador Cósmico tocando na Arena Quiz!");
+      }
+    },
+    [handleToggleZeroG, showToast, solarAlert.label]
+  );
+
+  const handleCollectStar = useCallback(
+    (starId: string) => {
+      setCollectedStars((prev) => {
+        if (prev.has(starId)) return prev;
+        const next = new Set(prev);
+        next.add(starId);
+        try {
+          window.localStorage.setItem(
+            STARS_STORAGE_KEY,
+            JSON.stringify(Array.from(next))
+          );
+        } catch {
+          // ignora storage bloqueado
+        }
+        const meta = COSMIC_STARS.find((s) => s.id === starId);
+        cosmosSound.playStarCollect();
+        showToast(
+          `★ ${meta?.title ?? "Estrela Cósmica"} coletada! (${next.size}/${COSMIC_STARS.length})`
+        );
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const handleRequestWarp = useCallback(() => {
+    if (viewMode !== "hall") return;
+    setTerminalOpen(false);
+    setMapOpen(false);
+    cosmosSound.playWarpLaunch();
+    setViewMode("warp");
+  }, [viewMode]);
+
+  const handleWarpComplete = useCallback(() => {
+    setWarpProgress(0);
+    setViewMode("solar");
+    setRocketFlightMode(true);
+    showToast(
+      "Bem-vindo ao Sistema Solar! Use WASD + Shift para pilotar o foguete!"
+    );
+  }, [showToast]);
+
+  const handleReturnToShip = useCallback(() => {
+    cosmosSound.playUiClick();
+    setSelectedBody(null);
+    setRocketFlightMode(false);
+    setViewMode("hall");
+  }, []);
+
+  const handleTeleportToStation = useCallback(
+    (stationId: NaveStationId) => {
+      const target = OBSERVATORY_STATIONS.find((s) => s.id === stationId);
+      if (!target) return;
+      cosmosSound.playUiClick();
+      setMapOpen(false);
+      setSimpleModeOpen(false);
+      setSelectedBody(null);
+      setViewMode("hall");
+      setActiveStation(target.id);
+      setTeleportCommand({
+        x: target.spawnPos[0],
+        z: target.spawnPos[1],
+        yaw: target.spawnYaw,
+        nonce: Date.now(),
+      });
+      showToast(`Teleportado para ${target.label}`);
+    },
+    [showToast]
+  );
+
+  const handleInteract = useCallback(() => {
+    if (viewMode === "solar") {
+      if (nearbySpaceBody && !selectedBody) {
+        cosmosSound.playUiClick();
+        setSelectedBody(nearbySpaceBody);
+      }
+      return;
+    }
+
+    if (!nearby) {
+      setTerminalOpen((prev) => !prev);
+      return;
+    }
+
+    if (nearby.kind === "warp") {
+      handleRequestWarp();
+    } else if (nearby.kind === "toy") {
+      handleActivateToy(nearby.toy.id);
+    } else if (nearby.kind === "station") {
+      cosmosSound.playUiClick();
+      setActiveStation(nearby.station.id);
+      setTerminalOpen(true);
+    }
+  }, [
+    viewMode,
+    nearbySpaceBody,
+    selectedBody,
+    nearby,
+    handleRequestWarp,
+    handleActivateToy,
+  ]);
+
+  const cycleCameraMode = useCallback(() => {
+    cosmosSound.playUiClick();
+    setCameraMode((prev) => {
+      const next: GameCameraMode =
+        prev === "third-person"
+          ? "first-person"
+          : prev === "first-person"
+            ? "top-down"
+            : "third-person";
+      showToast(
+        next === "third-person"
+          ? "Câmera: 3ª Pessoa (Jogo)"
+          : next === "first-person"
+            ? "Câmera: 1ª Pessoa (Imersiva)"
+            : "Câmera: Visão Aérea do Observatório"
+      );
+      return next;
+    });
+  }, [showToast]);
+
+  // Teclado completo do jogo (WASD, Setas, Shift, Espaço/Jetpack, E, V, G, F, M, Esc)
+  useEffect(() => {
+    const isTypingTarget = (el: EventTarget | null) =>
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return;
+      const code = e.code;
+
+      if (code === "Escape") {
+        if (simpleModeOpen) setSimpleModeOpen(false);
+        else if (mapOpen) setMapOpen(false);
+        else if (terminalOpen) setTerminalOpen(false);
+        else if (selectedBody) setSelectedBody(null);
+        else if (viewMode === "solar") handleReturnToShip();
+        return;
+      }
+
+      if (code === "KeyE") {
+        e.preventDefault();
+        handleInteract();
+        return;
+      }
+      if (code === "KeyV" && viewMode === "hall") {
+        cycleCameraMode();
+        return;
+      }
+      if (code === "KeyG" && viewMode === "hall") {
+        handleToggleZeroG();
+        return;
+      }
+      if (code === "KeyF" && viewMode === "solar" && !selectedBody) {
+        setRocketFlightMode((prev) => !prev);
+        cosmosSound.playUiClick();
+        return;
+      }
+      if (code === "KeyM") {
+        toggleSound();
+        return;
+      }
+
+      if (terminalOpen || mapOpen || simpleModeOpen) return;
+
+      if (code === "KeyW" || code === "ArrowUp")
+        inputRef.current.forward = true;
+      if (code === "KeyS" || code === "ArrowDown")
+        inputRef.current.backward = true;
+      if (code === "KeyA" || code === "ArrowLeft") inputRef.current.left = true;
+      if (code === "KeyD" || code === "ArrowRight")
+        inputRef.current.right = true;
+      if (code === "ShiftLeft" || code === "ShiftRight")
+        inputRef.current.sprint = true;
+      if (code === "Space") {
+        e.preventDefault();
+        inputRef.current.jump = true;
+      }
+      if (code === "KeyC" || code === "ControlLeft")
+        inputRef.current.descend = true;
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      const code = e.code;
+      if (code === "KeyW" || code === "ArrowUp")
+        inputRef.current.forward = false;
+      if (code === "KeyS" || code === "ArrowDown")
+        inputRef.current.backward = false;
+      if (code === "KeyA" || code === "ArrowLeft")
+        inputRef.current.left = false;
+      if (code === "KeyD" || code === "ArrowRight")
+        inputRef.current.right = false;
+      if (code === "ShiftLeft" || code === "ShiftRight")
+        inputRef.current.sprint = false;
+      if (code === "Space") inputRef.current.jump = false;
+      if (code === "KeyC" || code === "ControlLeft")
+        inputRef.current.descend = false;
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [
+    viewMode,
+    terminalOpen,
+    mapOpen,
+    simpleModeOpen,
+    selectedBody,
+    handleInteract,
+    cycleCameraMode,
+    handleToggleZeroG,
+    handleReturnToShip,
+    toggleSound,
+  ]);
+
+  const consumePointerDeltas = useCallback(() => {
+    const dragYaw = inputRef.current.dragYawDelta;
+    const dragPitch = inputRef.current.dragPitchDelta;
+    const wheelZoom = inputRef.current.wheelZoomDelta;
+    inputRef.current.dragYawDelta = 0;
+    inputRef.current.dragPitchDelta = 0;
+    inputRef.current.wheelZoomDelta = 0;
+    return { dragYaw, dragPitch, wheelZoom };
+  }, []);
+
+  const handleProjectMarker = useCallback(
+    (id: CupolaBodyId, x: number, y: number, visible: boolean) => {
+      const el = markerRefs.current[id];
+      if (!el) return;
+      if (!visible) {
+        el.style.opacity = "0";
+        el.style.pointerEvents = "none";
+      } else {
+        el.style.opacity = "1";
+        el.style.pointerEvents = "auto";
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      }
+    },
+    []
+  );
+
+  const focusedBodyData = selectedBody ? getCupolaBodyById(selectedBody) : null;
+  const moonMeta = useMemo(
+    () => (selectedBody === "terra" ? getCupolaMoonMetadata() : null),
+    [selectedBody]
+  );
+
+  const activeStationObj = getStationById(activeStation);
+  const currentWingMeta = WING_META[telemetry.wing];
+
+  const promptLabel = useMemo(() => {
+    if (viewMode === "solar") {
+      if (nearbySpaceBody && !selectedBody) {
+        const b = getCupolaBodyById(nearbySpaceBody);
+        return `Inspecionar ${b.namePt}`;
+      }
+      return null;
+    }
+    if (!nearby) return null;
+    if (nearby.kind === "warp") return "Saltar para o Sistema Solar!";
+    if (nearby.kind === "toy") return nearby.toy.actionHint;
+    return `Abrir ${nearby.station.label}`;
+  }, [viewMode, nearbySpaceBody, selectedBody, nearby]);
+
+  if (webglFailed) {
+    return (
+      <section className="mx-auto flex min-h-screen w-full max-w-[960px] flex-col justify-center px-6 py-12">
+        <div className="mb-6 flex items-center justify-between border-b-2 border-cosmos-ink pb-4">
+          <CosmosLogo showSubtitle />
+          <span className="cosmos-toon-chip bg-cosmos-gold px-2.5 py-1 font-mono text-[11px] font-bold text-cosmos-ink">
+            Modo acessível ativo
+          </span>
+        </div>
+        <h1 className="font-display text-3xl text-cosmos-text sm:text-4xl">
+          Cosmos em modo clássico
+        </h1>
+        <p className="mt-3 max-w-[62ch] text-base text-cosmos-text-muted">
+          O contexto WebGL não pôde ser iniciado neste dispositivo. Todas as
+          experiências com dados da NASA continuam acessíveis diretamente:
+        </p>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {SIMPLE_MODE_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="cosmos-toon-panel p-4 transition-transform hover:-translate-y-0.5"
+            >
+              <p className="font-display text-lg font-bold text-cosmos-text">
+                {item.label}
+              </p>
+              <p className="mt-1 text-sm text-cosmos-text-muted">
+                {item.description}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div
+      className="relative h-screen w-full overflow-hidden bg-cosmos-bg text-cosmos-text select-none"
+      data-fps={fps}
+      data-view-mode={viewMode}
+    >
+      {/* CENA 3D INTERATIVA DO JOGO */}
+      <div
+        className="absolute inset-0 cursor-grab active:cursor-grabbing"
+        onPointerDown={(e) => {
+          dragRef.current = {
+            active: true,
+            lastX: e.clientX,
+            lastY: e.clientY,
+          };
+        }}
+        onPointerMove={(e) => {
+          if (!dragRef.current.active) return;
+          const dx = e.clientX - dragRef.current.lastX;
+          const dy = e.clientY - dragRef.current.lastY;
+          dragRef.current.lastX = e.clientX;
+          dragRef.current.lastY = e.clientY;
+          inputRef.current.dragYawDelta += dx * 0.0055;
+          inputRef.current.dragPitchDelta += dy * 0.0045;
+        }}
+        onPointerUp={() => {
+          dragRef.current.active = false;
+        }}
+        onPointerCancel={() => {
+          dragRef.current.active = false;
+        }}
+        onWheel={(e) => {
+          inputRef.current.wheelZoomDelta += e.deltaY;
+        }}
+      >
+        <CosmosGameScene
+          viewMode={viewMode}
+          rocketFlightMode={rocketFlightMode}
+          cameraMode={cameraMode}
+          selectedBody={selectedBody}
+          nearby={nearby}
+          collectedStars={collectedStars}
+          zeroG={zeroG}
+          rocketLaunchNonce={rocketLaunchNonce}
+          beaconPulseUntil={beaconPulseUntil}
+          jukeboxPulseUntil={jukeboxPulseUntil}
+          quizCelebrationNonce={quizCelebrationNonce}
+          liteMode={liteMode}
+          effectsReduced={reducedMotion}
+          paused={tabHidden}
+          solarAlert={solarAlert}
+          asteroidCount={asteroids?.totalCount ?? 0}
+          flareCount={spaceWeather?.flares.length ?? 0}
+          inputRef={inputRef}
+          onConsumePointerDeltas={consumePointerDeltas}
+          teleportCommand={teleportCommand}
+          onSelectBody={(id) => {
+            cosmosSound.playUiClick();
+            setSelectedBody(id);
+          }}
+          onNearbyChange={setNearby}
+          onNearbySpaceBodyChange={setNearbySpaceBody}
+          onCollectStar={handleCollectStar}
+          onRequestWarp={handleRequestWarp}
+          onWarpFrame={setWarpProgress}
+          onWarpComplete={handleWarpComplete}
+          onTelemetrySample={setTelemetry}
+          onProjectMarker={handleProjectMarker}
+          onFpsSample={setFps}
+          onJumpTriggered={() => cosmosSound.playJump()}
+          onWebglError={() => setWebglFailed(true)}
+        />
+      </div>
+
+      {/* Efeito de Dobra estilo Anime / HQ Espacial */}
+      {viewMode === "warp" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center"
+          style={{
+            background: `radial-gradient(circle, rgba(255,253,245,${(warpProgress * 0.85).toFixed(2)}) 0%, rgba(125,211,252,${(warpProgress * 0.4).toFixed(2)}) 45%, rgba(18,16,51,0) 80%)`,
+          }}
+        >
+          <p className="cosmos-toon-chip bg-cosmos-gold px-4 py-1.5 font-display text-lg font-bold text-cosmos-ink">
+            SALTO DE DOBRA ATIVADO!
+          </p>
+        </div>
+      )}
+
+      {/* Marcadores HTML dos planetas na Cúpula */}
+      {viewMode === "solar" && !selectedBody && (
+        <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
+          {CUPOLA_BODIES.map((body) => (
+            <button
+              key={body.id}
+              ref={(el) => {
+                markerRefs.current[body.id] = el;
+              }}
+              type="button"
+              onClick={() => {
+                cosmosSound.playUiClick();
+                setSelectedBody(body.id);
+              }}
+              className="cosmos-toon-btn pointer-events-auto absolute left-0 top-0 bg-cosmos-surface/95 px-2.5 py-1 font-display text-xs font-bold text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
+              style={{ opacity: 0 }}
+            >
+              {body.namePt}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ============================================================
+          HUD SUPERIOR GAMER HQ ESPACIAL
+         ============================================================ */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-5">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleTeleportToStation("ponte")}
+            className="cosmos-toon-btn bg-cosmos-surface/95 px-2.5 py-1.5"
+            aria-label="Voltar à Praça Central"
+          >
+            <CosmosLogo size={24} showSubtitle={false} />
+          </button>
+
+          {viewMode === "solar" && (
+            <button
+              type="button"
+              onClick={handleReturnToShip}
+              className="cosmos-toon-btn bg-cosmos-cream px-3 py-1.5 font-display text-xs font-bold text-cosmos-ink hover:bg-cosmos-gold"
+            >
+              ← Voltar à Nave
+            </button>
+          )}
+
+          {/* Badge da Ala / Modo Atual */}
+          <div className="cosmos-toon-chip hidden items-center gap-2 bg-cosmos-surface/95 px-3 py-1.5 md:flex">
+            <span className="h-2.5 w-2.5 rounded-full border border-cosmos-ink bg-cosmos-success" />
+            <span className="font-display text-xs font-bold text-cosmos-text">
+              {viewMode === "solar"
+                ? focusedBodyData
+                  ? `Inspecionando · ${focusedBodyData.namePt}`
+                  : rocketFlightMode
+                    ? "Sistema Solar · Pilotando Foguete!"
+                    : "Cúpula · Visão Geral"
+                : currentWingMeta.name}
+            </span>
+          </div>
+
+          {/* Contador de Estrelas Colecionáveis ★ */}
+          <button
+            type="button"
+            onClick={() => {
+              cosmosSound.playUiClick();
+              setMapOpen(true);
+            }}
+            className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-gold px-3 py-1.5 font-display text-xs font-bold text-cosmos-ink"
+            title="Ver progresso das Estrelas Cósmicas"
+          >
+            <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+            <span>
+              {collectedStars.size}/{COSMIC_STARS.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Controles Gamer à Direita */}
+        <nav
+          aria-label="Controles do jogo"
+          className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2"
+        >
+          {viewMode === "hall" ? (
+            <>
+              <button
+                type="button"
+                onClick={cycleCameraMode}
+                title="Trocar câmera [V]"
+                className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-surface/95 px-2.5 py-1.5 font-display text-xs font-bold text-cosmos-text hover:bg-cosmos-cold hover:text-cosmos-ink"
+              >
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden lg:inline">
+                  {cameraMode === "third-person"
+                    ? "3ª Pessoa"
+                    : cameraMode === "first-person"
+                      ? "1ª Pessoa"
+                      : "Aérea"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleZeroG}
+                title="Alternar Gravidade Zero [G]"
+                className={`cosmos-toon-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-xs font-bold ${
+                  zeroG
+                    ? "bg-cosmos-cold text-cosmos-ink"
+                    : "bg-cosmos-surface/95 text-cosmos-text hover:bg-cosmos-elevated"
+                }`}
+              >
+                <Wind className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden md:inline">Zero-G</span>
+              </button>
+            </>
+          ) : (
+            !selectedBody && (
+              <button
+                type="button"
+                onClick={() => {
+                  cosmosSound.playUiClick();
+                  setRocketFlightMode((prev) => !prev);
+                }}
+                title="Alternar entre Pilotar Foguete e Visão Geral [F]"
+                className={`cosmos-toon-btn inline-flex items-center gap-1.5 px-3 py-1.5 font-display text-xs font-bold ${
+                  rocketFlightMode
+                    ? "bg-cosmos-ignition text-cosmos-ink"
+                    : "bg-cosmos-gold text-cosmos-ink"
+                }`}
+              >
+                <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {rocketFlightMode ? "Pilotando Foguete" : "Pilotar Foguete"}
+                </span>
+              </button>
+            )
+          )}
+
+          <button
+            type="button"
+            onClick={toggleSound}
+            title="Som arcade [M]"
+            aria-label={soundOn ? "Silenciar som" : "Ativar som"}
+            className={`cosmos-toon-btn inline-flex h-8 w-8 items-center justify-center ${
+              soundOn
+                ? "bg-cosmos-success text-cosmos-ink"
+                : "bg-cosmos-surface/95 text-cosmos-text"
+            }`}
+          >
+            {soundOn ? (
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              cosmosSound.playUiClick();
+              setMapOpen((prev) => !prev);
+            }}
+            className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-surface/95 px-3 py-1.5 font-display text-xs font-bold text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
+          >
+            <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Mapa</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleLiteMode}
+            className={`cosmos-toon-btn hidden px-2.5 py-1.5 font-display text-xs font-bold sm:inline-flex ${
+              liteMode
+                ? "bg-cosmos-gold text-cosmos-ink"
+                : "bg-cosmos-surface/95 text-cosmos-text"
+            }`}
+          >
+            Leve
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              cosmosSound.playUiClick();
+              setSimpleModeOpen((prev) => !prev);
+            }}
+            className="cosmos-btn-glow px-3 py-1.5 text-xs"
+          >
+            Páginas
+          </button>
+        </nav>
+      </header>
+
+      {/* TOAST DE CONQUISTA / AÇÃO */}
+      {toastMsg && (
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
+          <div className="cosmos-toon-chip inline-flex items-center gap-2 bg-cosmos-cream px-4 py-2 font-display text-sm font-bold text-cosmos-ink">
+            <Sparkles
+              className="h-4 w-4 text-cosmos-ignition"
+              aria-hidden="true"
+            />
+            <span>{toastMsg}</span>
+          </div>
+        </div>
+      )}
+
+      {/* PROMPT FLUTUANTE DE INTERAÇÃO [E] (Estilo Videogame!) */}
+      {promptLabel && !terminalOpen && !mapOpen && !simpleModeOpen && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 sm:bottom-24">
+          <button
+            type="button"
+            onClick={handleInteract}
+            className="cosmos-btn-glow pointer-events-auto inline-flex items-center gap-2.5 px-5 py-2.5 text-sm sm:text-base"
+          >
+            <span className="rounded-tag border-2 border-cosmos-ink bg-cosmos-cream px-2 py-0.5 font-mono text-xs font-bold text-cosmos-ink">
+              E
+            </span>
+            <span>{promptLabel}</span>
+          </button>
+        </div>
+      )}
+
+      {/* ============================================================
+          HUD INFERIOR (RADAR + CONTROLES + BARRA DO SISTEMA SOLAR)
+         ============================================================ */}
+      <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 px-3 py-3 sm:px-5">
+        {viewMode === "hall" ? (
+          <>
+            <div className="pointer-events-auto flex items-end gap-3">
+              <ObservatoryRadarMinimap
+                telemetry={telemetry}
+                collectedStars={collectedStars}
+                onOpenMap={() => setMapOpen(true)}
+              />
+              <VirtualTouchJoystick
+                onChange={(x, y) => {
+                  inputRef.current.joyX = x;
+                  inputRef.current.joyY = y;
+                }}
+              />
+              <div className="cosmos-toon-chip hidden items-center gap-2.5 bg-cosmos-surface/95 px-3.5 py-2 font-mono text-[11px] font-bold text-cosmos-text-muted lg:flex">
+                <Gamepad2
+                  className="h-4 w-4 text-cosmos-gold"
+                  aria-hidden="true"
+                />
+                <span>
+                  WASD mover · Shift correr · Espaço pular/jetpack · Arrastar
+                  girar câmera · E interagir
+                </span>
+              </div>
+            </div>
+
+            <div className="pointer-events-auto flex items-center gap-2">
+              {/* Botões Arcade Mobile (Pulo/Jetpack + Ação) */}
+              <button
+                type="button"
+                onPointerDown={() => {
+                  inputRef.current.jump = true;
+                }}
+                onPointerUp={() => {
+                  inputRef.current.jump = false;
+                }}
+                onPointerLeave={() => {
+                  inputRef.current.jump = false;
+                }}
+                className="cosmos-toon-btn bg-cosmos-cold px-3.5 py-2.5 font-display text-xs font-bold text-cosmos-ink sm:hidden"
+              >
+                Jetpack
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRequestWarp}
+                className="cosmos-btn-glow inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs sm:px-4 sm:text-sm"
+              >
+                <Rocket className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Voar 3D →</span>
+                <span className="hidden sm:inline">
+                  Voar no Sistema Solar →
+                </span>
+              </button>
+
+              <span className="cosmos-toon-chip hidden whitespace-nowrap bg-cosmos-surface/95 px-2.5 py-2 font-mono text-[11px] font-bold text-cosmos-cold sm:inline-block">
+                {fps} FPS
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="pointer-events-auto flex w-full flex-wrap items-center justify-between gap-2">
+            {/* Atalhos dos Planetas */}
+            <div className="cosmos-toon-panel flex max-w-full items-center gap-1 overflow-x-auto px-2 py-1.5">
+              {CUPOLA_BODIES.map((body) => {
+                const active = selectedBody === body.id;
+                return (
+                  <button
+                    key={body.id}
+                    type="button"
+                    onClick={() => {
+                      cosmosSound.playUiClick();
+                      setSelectedBody(active ? null : body.id);
+                    }}
+                    className={`rounded-tag px-2.5 py-1 font-display text-xs font-bold transition-colors ${
+                      active
+                        ? "border-2 border-cosmos-ink bg-cosmos-ignition text-cosmos-ink"
+                        : "text-cosmos-text hover:bg-cosmos-elevated"
+                    }`}
+                  >
+                    {body.namePt}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Telemetria do Foguete ou Dica */}
+            <div className="cosmos-toon-chip flex items-center gap-2.5 bg-cosmos-surface/95 px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-text">
+              {rocketFlightMode && !selectedBody ? (
+                <span>
+                  WASD voar · Shift turbo · Espaço/C subir/descer ·{" "}
+                  <strong className="text-cosmos-gold">
+                    {Math.round(telemetry.rocketSpeed * 12)} km/s
+                  </strong>
+                </span>
+              ) : (
+                <span>Arraste para girar · Esc volta</span>
+              )}
+              <span className="text-cosmos-cold">{fps} FPS</span>
+            </div>
+          </div>
+        )}
+      </footer>
+
+      {/* FICHA LATERAL DO PLANETA FOCADO NA CÚPULA */}
+      {viewMode === "solar" && focusedBodyData && (
+        <aside
+          aria-label={`Ficha científica de ${focusedBodyData.namePt}`}
+          className="cosmos-toon-panel fixed bottom-16 right-3 top-16 z-30 flex w-[calc(100%-1.5rem)] max-w-[390px] flex-col overflow-y-auto p-5 sm:right-5"
+        >
+          <div className="flex items-start justify-between gap-3 border-b-2 border-cosmos-ink pb-3">
+            <div>
+              <span className="cosmos-toon-chip bg-cosmos-gold px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink">
+                {focusedBodyData.classificationLabel} · medido
+              </span>
+              <h2 className="mt-2 font-display text-2xl font-bold text-cosmos-text">
+                {focusedBodyData.namePt}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedBody(null)}
+              className="cosmos-toon-btn bg-cosmos-elevated px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text"
+            >
+              Esc
+            </button>
+          </div>
+
+          <p className="mt-3 text-sm leading-relaxed text-cosmos-text-muted">
+            {focusedBodyData.summary}
+          </p>
+
+          <dl className="mt-4 grid grid-cols-2 gap-2.5">
+            {focusedBodyData.keyData.slice(0, 4).map((m) => (
+              <div
+                key={m.label}
+                className="cosmos-toon-chip bg-cosmos-elevated/90 p-2.5"
+              >
+                <dt className="font-mono text-[10px] font-bold uppercase text-cosmos-text-muted">
+                  {m.label}
+                </dt>
+                <dd className="mt-1 font-mono text-xs font-bold text-cosmos-text">
+                  {m.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          {moonMeta && (
+            <div className="cosmos-toon-chip mt-4 bg-cosmos-elevated/90 p-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase text-cosmos-gold">
+                  Satélite · Lua
+                </span>
+                <Link
+                  href="/universo/lua"
+                  className="font-mono text-[11px] font-bold text-cosmos-cold underline"
+                >
+                  Ficha completa →
+                </Link>
+              </div>
+              <p className="mt-1 text-xs text-cosmos-text-muted">
+                {moonMeta.summary}
+              </p>
+            </div>
+          )}
+
+          <div className="mt-4 space-y-2.5">
+            <h3 className="font-mono text-[11px] font-bold uppercase text-cosmos-gold">
+              Fatos verificados NASA/JPL
+            </h3>
+            {focusedBodyData.facts.slice(0, 4).map((fact) => (
+              <div
+                key={fact.id}
+                className="cosmos-toon-chip bg-cosmos-bg/80 p-3 text-xs leading-relaxed text-cosmos-text"
+              >
+                <p>{fact.text}</p>
+                <a
+                  href={fact.source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-block font-mono text-[10px] font-bold text-cosmos-cold underline"
+                >
+                  Fonte: {fact.source.name} ↗
+                </a>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link
+              href={`/universo/${focusedBodyData.slug}`}
+              className="cosmos-btn-glow px-4 py-2 text-xs"
+            >
+              Abrir enciclopédia completa →
+            </Link>
+            <Link
+              href="/universo/orrery"
+              className="cosmos-toon-btn bg-cosmos-elevated px-3 py-2 font-display text-xs font-bold text-cosmos-text"
+            >
+              Ver em escala real (Orrery)
+            </Link>
+          </div>
+        </aside>
+      )}
+
+      {/* TERMINAL DA ESTAÇÃO (REUSA 100% DOS DADOS REAIS NASA/SUPABASE) */}
+      {terminalOpen && viewMode === "hall" && (
+        <aside
+          aria-label={`Terminal ${activeStationObj?.label ?? activeStation}`}
+          className="cosmos-toon-panel fixed bottom-16 right-3 top-16 z-30 flex w-[calc(100%-1.5rem)] max-w-[440px] flex-col overflow-hidden sm:right-5"
+        >
+          <div className="flex items-center justify-between border-b-2 border-cosmos-ink bg-cosmos-elevated/80 px-4 py-3">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase text-cosmos-gold">
+                Estação {String(activeStationObj?.index ?? 0).padStart(2, "0")}{" "}
+                · {activeStationObj?.sector ?? "Observatório"}
+              </p>
+              <h2 className="font-display text-lg font-bold text-cosmos-text">
+                {activeStationObj?.label ?? activeStation}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTerminalOpen(false)}
+              className="cosmos-toon-btn bg-cosmos-surface px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text"
+            >
+              Fechar [Esc]
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4">
+            <NaveStationTerminal
+              stationId={activeStation}
+              todayData={{
+                loading: loadingLive,
+                apod,
+                asteroids,
+                weather: spaceWeather,
+                iss,
+                launches,
+              }}
+              solarAlert={solarAlert}
+              onWalkTo={(target) => {
+                setTerminalOpen(false);
+                if (target === "cupula") handleRequestWarp();
+                else handleTeleportToStation(target);
+              }}
+              onQuizCelebrate={() => {
+                setQuizCelebrationNonce((n) => n + 1);
+                cosmosSound.playStarCollect();
+              }}
+            />
+          </div>
+        </aside>
+      )}
+
+      {/* MODAL MAPA DE TELEPORTE + MISSÃO DAS 10 ESTRELAS */}
+      {mapOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mapa do Observatório e Estrelas Cósmicas"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/80 p-4 backdrop-blur-sm"
+          onClick={() => setMapOpen(false)}
+        >
+          <div
+            className="cosmos-toon-panel max-h-[88vh] w-full max-w-[780px] overflow-y-auto p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b-2 border-cosmos-ink pb-4">
+              <div>
+                <span className="cosmos-toon-chip bg-cosmos-gold px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink">
+                  Teleporte Rápido · 4 Alas + Sistema Solar
+                </span>
+                <h2 className="mt-2 font-display text-2xl font-bold text-cosmos-text">
+                  Mapa do Observatório Estelar
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMapOpen(false)}
+                className="cosmos-toon-btn bg-cosmos-elevated px-3 py-1.5 font-mono text-xs font-bold text-cosmos-text"
+              >
+                Fechar [Esc]
+              </button>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {OBSERVATORY_STATIONS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => handleTeleportToStation(s.id)}
+                  className="cosmos-toon-btn flex items-start justify-between gap-3 bg-cosmos-elevated/90 p-3.5 text-left hover:bg-cosmos-surface"
+                >
+                  <div>
+                    <span className="font-mono text-[10px] font-bold uppercase text-cosmos-gold">
+                      {s.code} · {WING_META[s.wing].badge}
+                    </span>
+                    <p className="font-display text-base font-bold text-cosmos-text">
+                      {s.label}
+                    </p>
+                    <p className="mt-0.5 text-xs text-cosmos-text-muted">
+                      {s.subtitle}
+                    </p>
+                  </div>
+                  <Compass
+                    className="mt-1 h-4 w-4 shrink-0 text-cosmos-cold"
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMapOpen(false);
+                  handleRequestWarp();
+                }}
+                className="cosmos-btn-glow col-span-full flex items-center justify-between px-4 py-3 text-left text-sm"
+              >
+                <span>
+                  ★ ALA NORTE · Portal de Dobra → Pilotar Foguete no Sistema
+                  Solar
+                </span>
+                <Rocket className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Checklist de Estrelas Colecionáveis */}
+            <div className="mt-6 border-t-2 border-cosmos-ink pt-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-lg font-bold text-cosmos-gold">
+                  ★ Missão de Exploração ({collectedStars.size}/
+                  {COSMIC_STARS.length} Estrelas)
+                </h3>
+                <span className="font-mono text-xs text-cosmos-text-muted">
+                  Use o Jetpack [Espaço] e o Foguete!
+                </span>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {COSMIC_STARS.map((star) => {
+                  const done = collectedStars.has(star.id);
+                  return (
+                    <div
+                      key={star.id}
+                      className={`cosmos-toon-chip flex items-center gap-2 px-3 py-2 text-xs ${
+                        done
+                          ? "bg-cosmos-gold text-cosmos-ink font-bold"
+                          : "bg-cosmos-bg/85 text-cosmos-text-muted"
+                      }`}
+                    >
+                      <Star
+                        className={`h-3.5 w-3.5 shrink-0 ${done ? "fill-current" : ""}`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">
+                        {star.wingLabel}: {star.title}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MODO PÁGINAS CLÁSSICAS */}
+      {simpleModeOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navegação por páginas diretas"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/80 p-4 backdrop-blur-sm"
+          onClick={() => setSimpleModeOpen(false)}
+        >
+          <div
+            className="cosmos-toon-panel max-h-[86vh] w-full max-w-[680px] overflow-y-auto p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b-2 border-cosmos-ink pb-4">
+              <h2 className="font-display text-2xl font-bold text-cosmos-text">
+                Todas as páginas do Cosmos
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSimpleModeOpen(false)}
+                className="cosmos-toon-btn bg-cosmos-elevated px-3 py-1.5 font-mono text-xs font-bold text-cosmos-text"
+              >
+                Fechar [Esc]
+              </button>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {SIMPLE_MODE_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setSimpleModeOpen(false)}
+                  className="cosmos-toon-btn bg-cosmos-elevated/90 p-4 hover:bg-cosmos-surface"
+                >
+                  <p className="font-display text-base font-bold text-cosmos-text">
+                    {item.label}
+                  </p>
+                  <p className="mt-1 text-xs text-cosmos-text-muted">
+                    {item.description}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

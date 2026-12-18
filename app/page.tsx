@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { NaveVerticalSliceExperience } from "@/components/nave/NaveVerticalSliceExperience";
+import { CosmosGameHub } from "@/components/game/CosmosGameHub";
 
 export const metadata: Metadata = {
-  title: "Cosmos · Nave de Observação Espacial",
+  title: "Cosmos · Observatório Espacial Interativo 3D",
   description:
-    "Explore a bordo da Nave Cosmos: caminhe pelo corredor em primeira pessoa até a estação Hoje no espaço e faça o salto de dobra para a Cúpula do Sistema Solar.",
+    "Controle seu astronauta 3D com jetpack pelo Observatório Espacial em estilo desenho, explore 12 modelos oficiais da NASA, ative Gravidade Zero e pilote um foguete pelo Sistema Solar!",
 };
 
 export default function HomePage() {
-  return (
-    <NaveVerticalSliceExperience initialView="hall" initialStation="ponte" />
-  );
+  return <CosmosGameHub initialView="hall" initialStation="ponte" />;
 }

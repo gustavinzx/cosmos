@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { NaveVerticalSliceExperience } from "@/components/nave/NaveVerticalSliceExperience";
+import { CosmosGameHub } from "@/components/game/CosmosGameHub";
 
 export const metadata: Metadata = {
-  title: "Cúpula · Sistema Solar | Cosmos",
+  title: "Cúpula · Sistema Solar Pilotável | Cosmos",
   description:
-    "Visão ilustrativa do Sol, Terra, Marte e Saturno na Cúpula da Nave Cosmos com dados verificados da NASA.",
+    "Pilote o foguete Cosmos ou inspecione o Sol, os 8 planetas, a Lua, o cinturão de asteroides e cometas com dados verificados da NASA.",
 };
 
 export default function SistemaSolarCupolaPage() {
-  return <NaveVerticalSliceExperience initialView="solar" />;
+  return <CosmosGameHub initialView="solar" />;
 }
