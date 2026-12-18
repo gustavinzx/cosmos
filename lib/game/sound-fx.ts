@@ -136,6 +136,23 @@ class CosmosCartoonSoundEngine {
     this.tone(320, 880, 0.22, "triangle", 0.09, 0);
     this.tone(520, 1320, 0.24, "sine", 0.08, 0.06);
   }
+
+  playLandingTouchdown() {
+    this.tone(360, 110, 0.34, "sawtooth", 0.06, 0);
+    this.tone(180, 95, 0.22, "triangle", 0.09, 0.24);
+    this.tone(523.25, 783.99, 0.2, "sine", 0.08, 0.38);
+  }
+
+  playTakeoffBlast() {
+    this.tone(110, 420, 0.48, "sawtooth", 0.075, 0);
+    this.tone(240, 880, 0.42, "triangle", 0.08, 0.12);
+    this.tone(587.33, 1174.66, 0.28, "sine", 0.08, 0.28);
+  }
+
+  playSectorWarp() {
+    this.tone(220, 1120, 0.42, "sine", 0.09, 0);
+    this.tone(330, 1480, 0.36, "triangle", 0.07, 0.08);
+  }
 }
 
 export const cosmosSound = new CosmosCartoonSoundEngine();
