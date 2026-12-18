@@ -668,11 +668,11 @@ export function CosmosAcademyHub({
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {(
                   [
-                    { id: "misto", label: "Misto (Tudo)" },
-                    { id: "espaco", label: "Espaço" },
-                    { id: "geografia", label: "Geografia" },
-                    { id: "filosofia", label: "Filosofia" },
-                    { id: "astrobiologia", label: "Astrobiologia" },
+                    { id: "misto", label: "Misto (Espaço Completo)" },
+                    { id: "sistema-solar", label: "Sistema Solar" },
+                    { id: "cosmologia", label: "Cosmologia" },
+                    { id: "mitos-fakes", label: "Fato ou Fake" },
+                    { id: "astrobiologia", label: "Exploração & Aliens" },
                   ] as const
                 ).map((item) => (
                   <button

@@ -10,7 +10,7 @@ import {
 } from "./cosmos-academy.ts";
 
 describe("Cosmos Academy (Duolingo Streak/XP + Trilhas + Kahoot Party + Alien Easter Egg)", () => {
-  it("contém 4 trilhas interdisciplinares (Espaço, Geografia, Filosofia e Astrobiologia) com questões válidas", () => {
+  it("contém 4 trilhas 100% espaciais (Sistema Solar, Cosmologia, Mitos/Fakes e Astrobiologia) com questões válidas", () => {
     assert.equal(STUDY_TRACKS.length, 4);
     for (const track of STUDY_TRACKS) {
       assert.ok(track.questions.length >= 4);

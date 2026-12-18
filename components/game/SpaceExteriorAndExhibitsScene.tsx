@@ -659,19 +659,28 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </group>
       </group>
 
-      {/* Props que flutuam de verdade quando Gravidade Zero está LIGADA! */}
+      {/* Instrumentos de laboratório que flutuam de verdade quando Gravidade Zero está LIGADA! */}
       <group ref={floatPropsRef}>
-        <mesh position={[4.2, 0.34, 4.4]}>
-          <boxGeometry args={[0.64, 0.64, 0.64]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+        {/* Giroscópio orbital ao lado da alavanca Zero-G */}
+        <group position={[7.4, 0.6, -3.5]}>
+          <mesh>
+            <sphereGeometry args={[0.16, 14, 14]} />
+            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          </mesh>
+          <mesh rotation={[Math.PI / 3, 0.4, 0]}>
+            <torusGeometry args={[0.28, 0.03, 8, 22]} />
+            <meshBasicMaterial color="#7DD3FC" />
+          </mesh>
+        </group>
+        {/* Cápsula de amostra espacial */}
+        <mesh position={[5.6, 0.45, -5.2]}>
+          <capsuleGeometry args={[0.12, 0.24, 6, 12]} />
+          <meshToonMaterial color="#7DD3FC" gradientMap={toonGradient} />
         </mesh>
-        <mesh position={[-4.2, 0.34, 4.2]}>
-          <boxGeometry args={[0.58, 0.58, 0.58]} />
-          <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[3.2, 1.35, -3.2]}>
-          <cylinderGeometry args={[0.11, 0.1, 0.2, 14]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+        {/* Esfera magnética de telemetria */}
+        <mesh position={[7.1, 1.25, -5.1]}>
+          <octahedronGeometry args={[0.16, 0]} />
+          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
         </mesh>
       </group>
 

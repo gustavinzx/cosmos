@@ -13,6 +13,8 @@ import {
   Globe2,
   GraduationCap,
   HelpCircle,
+  Ruler,
+  Users,
   Info,
   Map as MapIcon,
   Rocket,
@@ -54,6 +56,14 @@ import {
   type PerformanceProfile,
 } from "@/lib/game/performance-profile";
 import { cosmosSound } from "@/lib/game/sound-fx";
+import {
+  connectCosmosSquad,
+  normalizeSquadCode,
+  type CosmosSquadSession,
+  type RemotePlayerPose,
+  type SquadChatMessage,
+  type SquadPeerSummary,
+} from "@/lib/multiplayer/cosmos-room";
 import {
   ALL_COSMIC_DESTINATIONS,
   getCosmicDestinationById,
@@ -351,6 +361,21 @@ export function CosmosGameHub({
   const [simpleModeOpen, setSimpleModeOpen] = useState(false);
   const [cultureOpen, setCultureOpen] = useState(false);
   const [academyOpen, setAcademyOpen] = useState(false);
+  const [realScaleMode, setRealScaleMode] = useState(false);
+  const [squadOpen, setSquadOpen] = useState(false);
+  const [squadCodeInput, setSquadCodeInput] = useState("MARS-74");
+  const [squadName, setSquadName] = useState("Explorador");
+  const [squadStatus, setSquadStatus] = useState<
+    "off" | "connecting" | "connected" | "local-only"
+  >("off");
+  const [squadPeers, setSquadPeers] = useState<SquadPeerSummary[]>([]);
+  const [squadChat, setSquadChat] = useState<SquadChatMessage[]>([]);
+  const [squadChatInput, setSquadChatInput] = useState("");
+  const squadSessionRef = useRef<CosmosSquadSession | null>(null);
+  const remotePosesRef = useRef<Record<string, RemotePlayerPose>>({});
+  const viewModeRef = useRef<GameViewMode>(
+    initialView === "solar" ? "solar" : "hall"
+  );
   const [academyProgress, setAcademyProgress] = useState<CosmosAcademyProgress>(
     DEFAULT_ACADEMY_PROGRESS
   );
@@ -959,12 +984,71 @@ export function CosmosGameHub({
     ]
   );
 
+  const leaveSquad = useCallback(() => {
+    squadSessionRef.current?.disconnect();
+    squadSessionRef.current = null;
+    remotePosesRef.current = {};
+    setSquadPeers([]);
+    setSquadStatus("off");
+  }, []);
+
+  const joinSquad = useCallback(() => {
+    squadSessionRef.current?.disconnect();
+    remotePosesRef.current = {};
+    setSquadPeers([]);
+    setSquadChat([]);
+    const code = normalizeSquadCode(squadCodeInput) || "MARS-74";
+    setSquadStatus("connecting");
+    squadSessionRef.current = connectCosmosSquad(code, squadName, {
+      onPose: (pose) => {
+        const known = remotePosesRef.current[pose.clientId];
+        remotePosesRef.current[pose.clientId] = pose;
+        if (!known) {
+          setSquadPeers((prev) => [
+            ...prev,
+            {
+              clientId: pose.clientId,
+              name: pose.name,
+              colorHex: pose.colorHex,
+              viewMode: pose.viewMode,
+            },
+          ]);
+        }
+      },
+      onPeerLeave: (id) => {
+        delete remotePosesRef.current[id];
+        setSquadPeers((prev) => prev.filter((p) => p.clientId !== id));
+      },
+      onChat: (msg) => setSquadChat((prev) => [...prev.slice(-24), msg]),
+      onStatusChange: (s) => setSquadStatus(s),
+    });
+    showToast(`Esquadrão ${code} ativo! Mande o código para seus amigos.`);
+  }, [squadCodeInput, squadName, showToast]);
+
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+  }, [viewMode]);
+
+  useEffect(() => {
+    return () => {
+      squadSessionRef.current?.disconnect();
+    };
+  }, []);
+
   const handleSoftwareWebglDetected = useCallback((rendererName: string) => {
     setSoftwareWebglRenderer(rendererName);
     setAutoLiteTriggered(true);
   }, []);
 
   const handleTelemetrySample = useCallback((t: PlayerHudTelemetry) => {
+    squadSessionRef.current?.sendPose({
+      viewMode: viewModeRef.current,
+      x: t.x,
+      y: t.y,
+      z: t.z,
+      yaw: t.yaw,
+      speed: t.rocketSpeed,
+    });
     if (radarArrowRef.current) {
       const px = 60 + (t.x / 32) * 50;
       const pz = 60 + (t.z / 32) * 50;
@@ -1576,10 +1660,9 @@ export function CosmosGameHub({
           onProjectMarker={handleProjectMarker}
           onFpsSample={handleFpsSample}
           onJumpTriggered={() => cosmosSound.playJump()}
-          onSpeedRingBoost={() => {
-            cosmosSound.playSpeedRingBoost();
-            showToast("TURBO ESPACIAL! Anel de velocidade atravessado!");
-          }}
+          realScaleMode={realScaleMode}
+          remotePeers={squadPeers}
+          remotePosesRef={remotePosesRef}
           alienActive={alienActive}
           onInteractAlien={handleOpenAlienMission}
           onAlienNearbyChange={setNearAlien}
@@ -1860,6 +1943,51 @@ export function CosmosGameHub({
                 <span>Tour 3D</span>
               </button>
 
+              {viewMode === "solar" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cosmosSound.playUiClick();
+                    setRealScaleMode((p) => !p);
+                    showToast(
+                      !realScaleMode
+                        ? "Escala real das distâncias orbitais (UA) ativada — planetas externos ficam bem longe!"
+                        : "Escala ilustrativa compacta restaurada"
+                    );
+                  }}
+                  aria-pressed={realScaleMode}
+                  className={`cosmos-toon-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-xs font-bold ${
+                    realScaleMode
+                      ? "bg-cosmos-gold text-cosmos-ink"
+                      : "bg-cosmos-surface/95 text-cosmos-text"
+                  }`}
+                  title="Alternar distâncias orbitais: ilustrativa x escala real em UA"
+                >
+                  <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{realScaleMode ? "Escala Real" : "Escala Visual"}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  cosmosSound.playUiClick();
+                  setSquadOpen((p) => !p);
+                }}
+                className={`cosmos-toon-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-xs font-bold ${
+                  squadStatus !== "off"
+                    ? "bg-cosmos-success text-cosmos-ink"
+                    : "bg-cosmos-surface/95 text-cosmos-text"
+                }`}
+                title="Esquadrão: voe e explore com amigos em tempo real"
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  Esquadrão
+                  {squadPeers.length > 0 ? ` (${squadPeers.length + 1})` : ""}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -2078,6 +2206,112 @@ export function CosmosGameHub({
             </div>
           )}
         </header>
+      )}
+
+      {/* PAINEL DO ESQUADRÃO (MULTIPLAYER EM TEMPO REAL) */}
+      {squadOpen && (
+        <aside
+          aria-label="Esquadrão Cosmos — multiplayer"
+          className="cosmos-toon-panel fixed right-3 top-28 z-40 w-[calc(100%-1.5rem)] max-w-[320px] p-4 sm:right-5"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold text-cosmos-text">
+              Esquadrão Cosmos
+            </h3>
+            <button
+              type="button"
+              onClick={() => setSquadOpen(false)}
+              aria-label="Fechar painel do esquadrão"
+              className="cosmos-toon-btn inline-flex h-6 w-6 items-center justify-center bg-cosmos-elevated text-cosmos-text"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <p className="mt-1 text-[11px] leading-snug text-cosmos-text-muted">
+            Entre com o mesmo código que seus amigos: vocês se veem na nave, nos
+            planetas e voando pelo espaço.
+          </p>
+          {squadStatus === "off" ? (
+            <div className="mt-3 space-y-2">
+              <input
+                value={squadName}
+                onChange={(e) => setSquadName(e.target.value)}
+                aria-label="Seu nome"
+                placeholder="Seu nome"
+                className="w-full rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 text-xs text-cosmos-text"
+              />
+              <input
+                value={squadCodeInput}
+                onChange={(e) => setSquadCodeInput(e.target.value)}
+                aria-label="Código da sala"
+                placeholder="Código (ex: MARS-74)"
+                className="w-full rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 font-mono text-xs text-cosmos-text"
+              />
+              <button
+                type="button"
+                onClick={joinSquad}
+                className="cosmos-btn-glow w-full px-3 py-2 text-xs"
+              >
+                Entrar no esquadrão
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 space-y-2">
+              <p className="font-mono text-[11px] font-bold text-cosmos-cold">
+                {squadStatus === "connected"
+                  ? "Online · tempo real"
+                  : squadStatus === "connecting"
+                    ? "Conectando..."
+                    : "Modo local (mesmo navegador)"}{" "}
+                · {squadPeers.length + 1} no esquadrão
+              </p>
+              <div className="max-h-28 space-y-1 overflow-y-auto rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-2 text-[11px]">
+                {squadChat.length === 0 && (
+                  <p className="text-cosmos-text-muted">
+                    Nenhuma mensagem ainda.
+                  </p>
+                )}
+                {squadChat.map((m) => (
+                  <p key={m.id} className="text-cosmos-text">
+                    <strong style={{ color: m.colorHex }}>
+                      {m.senderName}:
+                    </strong>{" "}
+                    {m.text}
+                  </p>
+                ))}
+              </div>
+              <form
+                className="flex gap-1.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  squadSessionRef.current?.sendChat(squadChatInput);
+                  setSquadChatInput("");
+                }}
+              >
+                <input
+                  value={squadChatInput}
+                  onChange={(e) => setSquadChatInput(e.target.value)}
+                  aria-label="Mensagem"
+                  placeholder="Mensagem"
+                  className="min-w-0 flex-1 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-2.5 py-1 text-xs text-cosmos-text"
+                />
+                <button
+                  type="submit"
+                  className="cosmos-toon-btn bg-cosmos-gold px-3 text-xs font-bold text-cosmos-ink"
+                >
+                  Enviar
+                </button>
+              </form>
+              <button
+                type="button"
+                onClick={leaveSquad}
+                className="cosmos-toon-btn w-full bg-cosmos-elevated py-1.5 text-xs font-bold text-cosmos-text"
+              >
+                Sair do esquadrão
+              </button>
+            </div>
+          )}
+        </aside>
       )}
 
       {/* TOAST DE CONQUISTA / AÇÃO */}

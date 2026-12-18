@@ -348,11 +348,21 @@ function StationShowcase({
         />
       </mesh>
 
-      {/* Placa suspensa estilo cartaz HQ */}
-      <mesh position={[0, 3.25, 0]} rotation={[0, plaqueRotY, 0]}>
-        <planeGeometry args={[2.5, 0.64]} />
-        <meshBasicMaterial map={plaqueTex} side={THREE.DoubleSide} />
-      </mesh>
+      {/* Placa suspensa dupla face (frente e verso independentes — NUNCA espelha texto!) */}
+      <group position={[0, 3.25, 0]} rotation={[0, plaqueRotY, 0]}>
+        <mesh>
+          <boxGeometry args={[2.56, 0.7, 0.05]} />
+          <meshToonMaterial color="#1B224B" gradientMap={atlas.toonGradient} />
+        </mesh>
+        <mesh position={[0, 0, 0.03]}>
+          <planeGeometry args={[2.5, 0.64]} />
+          <meshBasicMaterial map={plaqueTex} />
+        </mesh>
+        <mesh position={[0, 0, -0.03]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[2.5, 0.64]} />
+          <meshBasicMaterial map={plaqueTex} />
+        </mesh>
+      </group>
 
       {/* Exposição 3D oficial da NASA (montada sob demanda por ala para 60 FPS estáveis!) */}
       {!loadGlb && station.id !== "quiz" && fallbackOrb}
@@ -987,7 +997,7 @@ export function SpaceObservatoryWorldScene({
             gradientMap={atlas.toonGradient}
           />
         </mesh>
-        {/* Meia-parede panorâmica esquerda/direita da Ala Norte */}
+        {/* Paredes estruturais com vigas e janelas panorâmicas fechadas (Ala Norte) */}
         {([-7.1, 7.1] as const).map((wx) => (
           <group key={wx} position={[wx, 0, -18.5]}>
             <mesh position={[0, 0.65, 0]}>
@@ -1004,6 +1014,26 @@ export function SpaceObservatoryWorldScene({
                 gradientMap={atlas.toonGradient}
               />
             </mesh>
+            {/* Vidro panorâmico pressurizado */}
+            <mesh position={[0, 2.6, 0]}>
+              <boxGeometry args={[0.1, 2.6, 15.0]} />
+              <meshBasicMaterial
+                color="#7DD3FC"
+                transparent
+                opacity={0.09}
+                depthWrite={false}
+              />
+            </mesh>
+            {/* Colunas estruturais da parede fechando as baías */}
+            {([-7.2, -2.4, 2.4, 7.2] as const).map((pz) => (
+              <mesh key={pz} position={[0, 2.6, pz]}>
+                <boxGeometry args={[0.56, 2.7, 0.52]} />
+                <meshToonMaterial
+                  color="#2C4D8C"
+                  gradientMap={atlas.toonGradient}
+                />
+              </mesh>
+            ))}
           </group>
         ))}
         <NorthWarpGate
@@ -1051,6 +1081,24 @@ export function SpaceObservatoryWorldScene({
                 gradientMap={atlas.toonGradient}
               />
             </mesh>
+            <mesh position={[0, 2.6, 0]}>
+              <boxGeometry args={[0.1, 2.6, 17.0]} />
+              <meshBasicMaterial
+                color="#7DD3FC"
+                transparent
+                opacity={0.09}
+                depthWrite={false}
+              />
+            </mesh>
+            {([-8.2, -2.8, 2.8, 8.2] as const).map((pz) => (
+              <mesh key={pz} position={[0, 2.6, pz]}>
+                <boxGeometry args={[0.56, 2.7, 0.52]} />
+                <meshToonMaterial
+                  color="#2C4D8C"
+                  gradientMap={atlas.toonGradient}
+                />
+              </mesh>
+            ))}
           </group>
         ))}
       </group>
@@ -1071,20 +1119,41 @@ export function SpaceObservatoryWorldScene({
             gradientMap={atlas.toonGradient}
           />
         </mesh>
-        <mesh position={[30.0, 0.65, 0]}>
-          <boxGeometry args={[0.45, 1.3, 15.4]} />
-          <meshToonMaterial
-            map={atlas.wallMap}
-            gradientMap={atlas.toonGradient}
-          />
-        </mesh>
-        <mesh position={[30.0, 4.35, 0]}>
-          <boxGeometry args={[0.45, 0.9, 15.4]} />
-          <meshToonMaterial
-            map={atlas.wallMap}
-            gradientMap={atlas.toonGradient}
-          />
-        </mesh>
+        {/* Parede panorâmica do fundo Leste com vigas e vidro */}
+        <group position={[30.0, 0, 0]}>
+          <mesh position={[0, 0.65, 0]}>
+            <boxGeometry args={[0.45, 1.3, 15.4]} />
+            <meshToonMaterial
+              map={atlas.wallMap}
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 4.35, 0]}>
+            <boxGeometry args={[0.45, 0.9, 15.4]} />
+            <meshToonMaterial
+              map={atlas.wallMap}
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 2.6, 0]}>
+            <boxGeometry args={[0.1, 2.6, 15.0]} />
+            <meshBasicMaterial
+              color="#7DD3FC"
+              transparent
+              opacity={0.09}
+              depthWrite={false}
+            />
+          </mesh>
+          {([-7.2, -3.6, 3.6, 7.2] as const).map((pz) => (
+            <mesh key={pz} position={[0, 2.6, pz]}>
+              <boxGeometry args={[0.56, 2.7, 0.56]} />
+              <meshToonMaterial
+                color="#2C4D8C"
+                gradientMap={atlas.toonGradient}
+              />
+            </mesh>
+          ))}
+        </group>
         {([-7.5, 7.5] as const).map((wz) => (
           <group key={wz} position={[20.4, 0, wz]}>
             <mesh position={[0, 0.65, 0]}>
@@ -1101,6 +1170,24 @@ export function SpaceObservatoryWorldScene({
                 gradientMap={atlas.toonGradient}
               />
             </mesh>
+            <mesh position={[0, 2.6, 0]}>
+              <boxGeometry args={[19.0, 2.6, 0.1]} />
+              <meshBasicMaterial
+                color="#7DD3FC"
+                transparent
+                opacity={0.09}
+                depthWrite={false}
+              />
+            </mesh>
+            {([-9.2, -3.2, 3.2, 9.2] as const).map((px) => (
+              <mesh key={px} position={[px, 2.6, 0]}>
+                <boxGeometry args={[0.52, 2.7, 0.56]} />
+                <meshToonMaterial
+                  color="#2C4D8C"
+                  gradientMap={atlas.toonGradient}
+                />
+              </mesh>
+            ))}
           </group>
         ))}
       </group>
@@ -1121,20 +1208,41 @@ export function SpaceObservatoryWorldScene({
             gradientMap={atlas.toonGradient}
           />
         </mesh>
-        <mesh position={[-30.0, 0.65, 0]}>
-          <boxGeometry args={[0.45, 1.3, 15.4]} />
-          <meshToonMaterial
-            map={atlas.wallMap}
-            gradientMap={atlas.toonGradient}
-          />
-        </mesh>
-        <mesh position={[-30.0, 4.35, 0]}>
-          <boxGeometry args={[0.45, 0.9, 15.4]} />
-          <meshToonMaterial
-            map={atlas.wallMap}
-            gradientMap={atlas.toonGradient}
-          />
-        </mesh>
+        {/* Parede panorâmica do fundo Oeste (Hangar NASA 3D) com vigas e vidro */}
+        <group position={[-30.0, 0, 0]}>
+          <mesh position={[0, 0.65, 0]}>
+            <boxGeometry args={[0.45, 1.3, 15.4]} />
+            <meshToonMaterial
+              map={atlas.wallMap}
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 4.35, 0]}>
+            <boxGeometry args={[0.45, 0.9, 15.4]} />
+            <meshToonMaterial
+              map={atlas.wallMap}
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 2.6, 0]}>
+            <boxGeometry args={[0.1, 2.6, 15.0]} />
+            <meshBasicMaterial
+              color="#7DD3FC"
+              transparent
+              opacity={0.09}
+              depthWrite={false}
+            />
+          </mesh>
+          {([-7.2, -3.6, 3.6, 7.2] as const).map((pz) => (
+            <mesh key={pz} position={[0, 2.6, pz]}>
+              <boxGeometry args={[0.56, 2.7, 0.56]} />
+              <meshToonMaterial
+                color="#2C4D8C"
+                gradientMap={atlas.toonGradient}
+              />
+            </mesh>
+          ))}
+        </group>
         {([-7.5, 7.5] as const).map((wz) => (
           <group key={wz} position={[-20.4, 0, wz]}>
             <mesh position={[0, 0.65, 0]}>
@@ -1151,6 +1259,24 @@ export function SpaceObservatoryWorldScene({
                 gradientMap={atlas.toonGradient}
               />
             </mesh>
+            <mesh position={[0, 2.6, 0]}>
+              <boxGeometry args={[19.0, 2.6, 0.1]} />
+              <meshBasicMaterial
+                color="#7DD3FC"
+                transparent
+                opacity={0.09}
+                depthWrite={false}
+              />
+            </mesh>
+            {([-9.2, -3.2, 3.2, 9.2] as const).map((px) => (
+              <mesh key={px} position={[px, 2.6, 0]}>
+                <boxGeometry args={[0.52, 2.7, 0.56]} />
+                <meshToonMaterial
+                  color="#2C4D8C"
+                  gradientMap={atlas.toonGradient}
+                />
+              </mesh>
+            ))}
           </group>
         ))}
       </group>

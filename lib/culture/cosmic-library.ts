@@ -34,6 +34,96 @@ export interface CosmicTheoryItem {
   sourceUrl: string;
 }
 
+export interface SpaceMythItem {
+  id: string;
+  claim: string;
+  verdict: "fake" | "fato";
+  shortVerdict: string;
+  explanation: string;
+  sourceLabel: string;
+}
+
+export const SPACE_MYTHS_VS_FACTS: readonly SpaceMythItem[] = [
+  {
+    id: "myth-apollo-stars",
+    claim:
+      "O pouso na Lua foi forjado em estúdio porque não aparecem estrelas no céu das fotos da Apollo.",
+    verdict: "fake",
+    shortVerdict: "FAKE — Fotografia de dia lunar",
+    explanation:
+      "As missões Apollo pousaram durante o dia lunar, com o solo brilhando sob luz solar direta. Para não estourar o branco dos trajes, as câmeras usaram obturador rápido — exatamente como acontece à noite na Terra sob um poste forte. Além disso, espelhos deixados na Lua refletem lasers da Terra até hoje.",
+    sourceLabel: "NASA Apollo Lunar Surface Journal",
+  },
+  {
+    id: "myth-great-wall",
+    claim:
+      "A Grande Muralha da China é a única obra humana visível do espaço a olho nu.",
+    verdict: "fake",
+    shortVerdict: "FAKE — Estreita demais a olho nu",
+    explanation:
+      "Astronautas da ISS e da própria missão chinesa Shenzhou confirmaram que a muralha tem só poucos metros de largura e a mesma cor do terreno. Do espaço a olho nu enxerga-se facilmente cidades iluminadas à noite, aeroportos, barragens e estradas largas.",
+    sourceLabel: "NASA Earth Observatory",
+  },
+  {
+    id: "myth-dark-side-moon",
+    claim: "Existe um 'lado escuro da Lua' que nunca recebe luz do Sol.",
+    verdict: "fake",
+    shortVerdict: "FAKE — Face oculta, não escura",
+    explanation:
+      "A Lua gira no mesmo tempo em que orbita a Terra, então vemos sempre a mesma face. Mas a face oculta recebe exatamente 14 dias de sol e 14 dias de noite como a face visível: na Lua Nova, o lado oculto está em pleno meio-dia solar.",
+    sourceLabel: "NASA Moon Exploration",
+  },
+  {
+    id: "myth-mars-moon-size",
+    claim:
+      "Em certos meses de agosto, Marte fica tão perto da Terra que aparece do tamanho da Lua Cheia no céu.",
+    verdict: "fake",
+    shortVerdict: "FAKE — Corrente viral desde 2003",
+    explanation:
+      "Mesmo na maior aproximação possível (~55 milhões de km), Marte aparece a olho nu como um ponto brilhante avermelhado — cerca de 75 vezes menor no céu do que a Lua Cheia. Se ficasse do tamanho da Lua, sua gravidade causaria marés catastróficas na Terra.",
+    sourceLabel: "NASA JPL Mars Hoax Fact Check",
+  },
+  {
+    id: "myth-zero-gravity-iss",
+    claim:
+      "Os astronautas flutuam na Estação Espacial porque não existe gravidade no espaço.",
+    verdict: "fake",
+    shortVerdict: "FAKE — É queda livre orbital",
+    explanation:
+      "A 400 km de altitude (órbita da ISS), a gravidade da Terra ainda vale quase 90% da superfície! Os astronautas flutuam porque viajam horizontalmente a 27.600 km/h e caem continuamente ao redor da curvatura do planeta.",
+    sourceLabel: "NASA ISS Microgravity",
+  },
+  {
+    id: "myth-venus-day-year",
+    claim:
+      "Em Vênus, um único dia (rotação completa em torno do eixo) dura mais tempo do que um ano inteiro do planeta.",
+    verdict: "fato",
+    shortVerdict: "FATO — 243 dias contra 224,7 dias",
+    explanation:
+      "Vênus gira tão devagar (e no sentido contrário!) que leva 243 dias terrestres para completar uma rotação sideral, enquanto sua volta completa ao redor do Sol dura 224,7 dias terrestres.",
+    sourceLabel: "NASA Planetary Fact Sheet",
+  },
+  {
+    id: "myth-saturn-floats",
+    claim: "A densidade média de Saturno é menor que a da água líquida.",
+    verdict: "fato",
+    shortVerdict: "FATO — 0,687 g/cm³ contra 1,0 g/cm³",
+    explanation:
+      "Composto majoritariamente de hidrogênio e hélio, Saturno é o único planeta do Sistema Solar menos denso que a água. Em uma banheira imaginária gigante, ele flutuaria.",
+    sourceLabel: "NASA Saturn Facts",
+  },
+  {
+    id: "myth-space-sound",
+    claim:
+      "Explosões de asteroides ou naves no vácuo do espaço geram um estrondo audível fora da nave.",
+    verdict: "fake",
+    shortVerdict: "FAKE — Sem ar não há som",
+    explanation:
+      "Ondas sonoras exigem um meio material (gás, líquido ou sólido) para vibrar. No vácuo espacial, você veria a luz da explosão em silêncio absoluto — o som só existe dentro da cabine pressurizada ou via sonificação de dados.",
+    sourceLabel: "NASA Space Place",
+  },
+];
+
 export interface AlienEnigmaItem {
   id: string;
   code: string;
