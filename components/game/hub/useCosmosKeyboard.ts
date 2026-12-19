@@ -17,6 +17,7 @@ interface UseCosmosKeyboardArgs {
   cultureOpen: boolean;
   simpleModeOpen: boolean;
   settingsOpen: boolean;
+  albumOpen?: boolean;
   mapOpen: boolean;
   terminalOpen: boolean;
   surfaceDetailsOpen: boolean;
@@ -29,6 +30,7 @@ interface UseCosmosKeyboardArgs {
   setCultureOpen: (v: boolean) => void;
   setSimpleModeOpen: (v: boolean) => void;
   setSettingsOpen: (v: boolean) => void;
+  setAlbumOpen?: (v: boolean) => void;
   setMapOpen: (v: boolean) => void;
   setTerminalOpen: (v: boolean) => void;
   setSurfaceDetailsOpen: (v: boolean) => void;
@@ -44,6 +46,7 @@ interface UseCosmosKeyboardArgs {
   toggleSound: () => void;
   toggleControlsHint: () => void;
   onUserMoveHint?: () => void;
+  onSelectThrottle?: (tier: number) => void;
 }
 
 /**
@@ -60,6 +63,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     cultureOpen,
     simpleModeOpen,
     settingsOpen,
+    albumOpen,
     mapOpen,
     terminalOpen,
     surfaceDetailsOpen,
@@ -72,6 +76,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     setCultureOpen,
     setSimpleModeOpen,
     setSettingsOpen,
+    setAlbumOpen,
     setMapOpen,
     setTerminalOpen,
     setSurfaceDetailsOpen,
@@ -87,6 +92,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     toggleSound,
     toggleControlsHint,
     onUserMoveHint,
+    onSelectThrottle,
   } = args;
 
   useEffect(() => {
@@ -104,6 +110,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         else if (planetChallengeOpen) setPlanetChallengeOpen(false);
         else if (academyOpen) setAcademyOpen(false);
         else if (cultureOpen) setCultureOpen(false);
+        else if (albumOpen && setAlbumOpen) setAlbumOpen(false);
         else if (settingsOpen) setSettingsOpen(false);
         else if (simpleModeOpen) setSimpleModeOpen(false);
         else if (mapOpen) setMapOpen(false);
@@ -154,6 +161,16 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         toggleControlsHint();
         return;
       }
+      if (
+        viewMode === "solar" &&
+        onSelectThrottle &&
+        code >= "Digit1" &&
+        code <= "Digit5"
+      ) {
+        const tier = Number(code.replace("Digit", "")) - 1;
+        onSelectThrottle(tier);
+        return;
+      }
 
       if (
         guidedTourStep !== null ||
@@ -161,6 +178,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         alienModalOpen ||
         planetChallengeOpen ||
         cultureOpen ||
+        albumOpen ||
         settingsOpen ||
         terminalOpen ||
         mapOpen ||
@@ -246,6 +264,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     cultureOpen,
     simpleModeOpen,
     settingsOpen,
+    albumOpen,
     mapOpen,
     terminalOpen,
     surfaceDetailsOpen,
@@ -258,6 +277,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     setCultureOpen,
     setSimpleModeOpen,
     setSettingsOpen,
+    setAlbumOpen,
     setMapOpen,
     setTerminalOpen,
     setSurfaceDetailsOpen,
@@ -273,5 +293,6 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     toggleSound,
     toggleControlsHint,
     onUserMoveHint,
+    onSelectThrottle,
   ]);
 }

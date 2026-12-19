@@ -22,6 +22,10 @@ import {
 import { GameSettingsModal } from "@/components/game/hub/GameSettingsModal";
 import { GameTopHud } from "@/components/game/hub/GameTopHud";
 import {
+  TelescopeAlbumModal,
+  type TelescopePhoto,
+} from "@/components/game/hub/TelescopeAlbumModal";
+import {
   DEFAULT_ACADEMY_PROGRESS,
   useCosmosExhibitsAndAcademy,
 } from "@/components/game/hub/useCosmosExhibitsAndAcademy";
@@ -35,6 +39,14 @@ import {
   type PerformanceProfile,
 } from "@/lib/game/performance-profile";
 import {
+  formatRocketTelemetry,
+  ROCKET_THROTTLE_TIERS,
+} from "@/lib/game/rocket-telemetry";
+import {
+  formatProbeLightTime,
+  type NasaSpaceProbeSpec,
+} from "@/lib/game/space-probes";
+import {
   getDefaultOrreryIsoDate,
   parseSolarModeParam,
   type UnifiedSolarMode,
@@ -42,6 +54,7 @@ import {
 import { cosmosSound } from "@/lib/game/sound-fx";
 import {
   ALL_COSMIC_DESTINATIONS,
+  GALAXY_DESTINATIONS,
   getCosmicDestinationById,
   SECTOR_JUMP_POINTS,
   type CosmicDestinationSpec,
@@ -76,6 +89,7 @@ const CosmosGameScene = dynamic(
 
 const STARS_STORAGE_KEY = "cosmos:stars-v5";
 const WELCOME_STORAGE_KEY = "cosmos:welcome-seen-v1";
+const ALBUM_STORAGE_KEY = "cosmos:telescope-album-v1";
 
 interface CosmosGameHubProps {
   initialView?: NaveViewMode;
@@ -116,6 +130,10 @@ export function CosmosGameHub({
   const [mapOpen, setMapOpen] = useState(false);
   const [simpleModeOpen, setSimpleModeOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [throttleTier, setThrottleTier] = useState(1);
+  const [galaxyTourIndex, setGalaxyTourIndex] = useState<number | null>(null);
+  const [telescopePhotos, setTelescopePhotos] = useState<TelescopePhoto[]>([]);
   const [controlsHintVisible, setControlsHintVisible] = useState(true);
   const [cultureOpen, setCultureOpen] = useState(false);
   const [academyOpen, setAcademyOpen] = useState(false);
@@ -168,6 +186,8 @@ export function CosmosGameHub({
   const orreryDateHydratedRef = useRef(false);
   const radarArrowRef = useRef<SVGGElement | null>(null);
   const speedTextRef = useRef<HTMLElement | null>(null);
+  const throttleTierRef = useRef(1);
+  const snapshotTriggerRef = useRef<(() => string | null) | null>(null);
   const lastWingRef = useRef<GameWingId>("central");
   const lastSectorRef = useRef<CosmicSectorId>("sistema-solar");
   const toastTimerRef = useRef<number | null>(null);
@@ -243,6 +263,10 @@ export function CosmosGameHub({
   const { setAcademyProgress, handleGainAcademyXp } = exhibits;
 
   useEffect(() => {
+    throttleTierRef.current = throttleTier;
+  }, [throttleTier]);
+
+  useEffect(() => {
     viewModeRef.current = viewMode;
   }, [viewMode]);
 
@@ -294,6 +318,13 @@ export function CosmosGameHub({
         }
         const seenWelcome = window.localStorage.getItem(WELCOME_STORAGE_KEY);
         if (initialView === "hall" && !seenWelcome) setGuidedTourStep(0);
+        const savedAlbum = window.localStorage.getItem(ALBUM_STORAGE_KEY);
+        if (savedAlbum) {
+          const parsedAlbum = JSON.parse(savedAlbum) as TelescopePhoto[];
+          if (Array.isArray(parsedAlbum)) {
+            setTelescopePhotos(parsedAlbum.slice(0, 12));
+          }
+        }
         const savedAcademy = window.localStorage.getItem(ACADEMY_STORAGE_KEY);
         if (savedAcademy) {
           const p = JSON.parse(savedAcademy) as Partial<CosmosAcademyProgress>;
@@ -527,8 +558,15 @@ export function CosmosGameHub({
           `translate(${px.toFixed(1)}, ${pz.toFixed(1)}) rotate(${rotDeg.toFixed(1)})`
         );
       }
-      if (speedTextRef.current)
-        speedTextRef.current.textContent = `${Math.round(t.rocketSpeed * 14)} km/s`;
+      if (speedTextRef.current) {
+        const tel = formatRocketTelemetry(
+          t.rocketSpeed,
+          throttleTierRef.current
+        );
+        speedTextRef.current.textContent = tel.isSimulated
+          ? `${tel.speedKmSLabel} · ${tel.lightSpeedPctLabel} (sim.)`
+          : `${tel.speedKmSLabel} · ${tel.lightSpeedPctLabel}`;
+      }
       if (t.wing !== lastWingRef.current) {
         lastWingRef.current = t.wing;
         setCurrentWing(t.wing);
@@ -748,6 +786,7 @@ export function CosmosGameHub({
     cultureOpen,
     simpleModeOpen,
     settingsOpen,
+    albumOpen,
     mapOpen,
     terminalOpen,
     surfaceDetailsOpen,
@@ -760,6 +799,7 @@ export function CosmosGameHub({
     setCultureOpen,
     setSimpleModeOpen,
     setSettingsOpen,
+    setAlbumOpen,
     setMapOpen,
     setTerminalOpen,
     setSurfaceDetailsOpen,
@@ -780,6 +820,11 @@ export function CosmosGameHub({
     toggleSound,
     toggleControlsHint,
     onUserMoveHint: handleUserMoveHint,
+    onSelectThrottle: (tier) => {
+      setThrottleTier(tier);
+      cosmosSound.playUiClick();
+      showToast(`Manete: ${ROCKET_THROTTLE_TIERS[tier]?.label ?? "1×"}`);
+    },
   });
 
   const focusedDestination = useMemo(() => {
@@ -834,6 +879,112 @@ export function CosmosGameHub({
     alienActive,
     nearby,
   ]);
+
+  const handleStartGalaxyTour = useCallback(() => {
+    const firstGal = GALAXY_DESTINATIONS[0];
+    if (!firstGal) return;
+    cosmosSound.playSectorWarp();
+    setSelectedDestinationId(null);
+    setViewMode("solar");
+    setSolarMode("foguete");
+    setRocketFlightMode(true);
+    setThrottleTier(4);
+    setActiveSpaceSector("galaxias");
+    setGalaxyTourIndex(0);
+    setAutopilotTargetId(firstGal.id);
+    setRocketJumpCommand({
+      pos: [
+        firstGal.spacePos[0] * 0.65,
+        firstGal.spacePos[1] + 8,
+        firstGal.spacePos[2] * 0.65,
+      ],
+      yaw: Math.atan2(-firstGal.spacePos[0], -firstGal.spacePos[2]),
+      nonce: Date.now(),
+    });
+    showToast(
+      `Passeio Galáctico (1/${GALAXY_DESTINATIONS.length}): indo para ${firstGal.namePt} — viagem simulada`
+    );
+  }, [showToast]);
+
+  const handleNextGalaxyInTour = useCallback(() => {
+    if (galaxyTourIndex === null) return;
+    const nextIdx = (galaxyTourIndex + 1) % GALAXY_DESTINATIONS.length;
+    const nextGal = GALAXY_DESTINATIONS[nextIdx];
+    if (!nextGal) return;
+    cosmosSound.playSectorWarp();
+    setSelectedDestinationId(null);
+    setSolarMode("foguete");
+    setRocketFlightMode(true);
+    setThrottleTier(4);
+    setActiveSpaceSector("galaxias");
+    setGalaxyTourIndex(nextIdx);
+    setAutopilotTargetId(nextGal.id);
+    showToast(
+      `Passeio Galáctico (${nextIdx + 1}/${GALAXY_DESTINATIONS.length}): rumo a ${nextGal.namePt}`
+    );
+  }, [galaxyTourIndex, showToast]);
+
+  const handleStopGalaxyTour = useCallback(() => {
+    setGalaxyTourIndex(null);
+    setAutopilotTargetId(null);
+    showToast("Passeio Galáctico encerrado — controle manual ativo");
+  }, [showToast]);
+
+  const handleCaptureTelescopePhoto = useCallback(() => {
+    const dataUrl = snapshotTriggerRef.current?.() ?? null;
+    if (!dataUrl) {
+      showToast("Não foi possível capturar o quadro agora.");
+      return;
+    }
+    const label =
+      focusedDestination?.namePt ??
+      nearbyDestination?.namePt ??
+      SECTOR_JUMP_POINTS[currentSpaceSector].label;
+    const photo: TelescopePhoto = {
+      id: `pic-${Date.now()}`,
+      label,
+      capturedAt: new Date().toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      dataUrl,
+    };
+    setTelescopePhotos((prev) => {
+      const next = [photo, ...prev].slice(0, 12);
+      try {
+        window.localStorage.setItem(ALBUM_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignora cota cheia
+      }
+      return next;
+    });
+    cosmosSound.playScannerBeep();
+    showToast(`Foto salva no álbum: ${label}`);
+  }, [focusedDestination, nearbyDestination, currentSpaceSector, showToast]);
+
+  const handleClearAlbum = useCallback(() => {
+    setTelescopePhotos([]);
+    try {
+      window.localStorage.removeItem(ALBUM_STORAGE_KEY);
+    } catch {
+      // ignora
+    }
+    showToast("Álbum do telescópio limpo");
+  }, [showToast]);
+
+  const handleSelectProbe = useCallback(
+    (probe: NasaSpaceProbeSpec) => {
+      cosmosSound.playScannerBeep();
+      exhibits.setActiveDiscovery({
+        title: `${probe.namePt} (${probe.launchYear})`,
+        category: "Sonda Real NASA",
+        reading: `${probe.distanceAu.toString().replace(".", ",")} UA · ${formatProbeLightTime(probe.distanceAu)} · ${probe.speedKmS} km/s`,
+        fact: probe.summaryPt,
+        source: probe.sourceName,
+      });
+    },
+    [exhibits]
+  );
 
   if (webglFailed) return <WebglFallbackView />;
 
@@ -945,6 +1096,9 @@ export function CosmosGameHub({
             if (dest) {
               cosmosSound.playScannerBeep();
               showToast(`Chegamos em ${dest.namePt}`);
+              if (galaxyTourIndex !== null && dest.sector === "galaxias") {
+                setSelectedDestinationId(dest.id);
+              }
             }
           }}
           onInspectSurfacePlanet={() => {
@@ -965,6 +1119,10 @@ export function CosmosGameHub({
           realScaleMode={realScaleMode}
           solarMode={solarMode}
           orreryDateIso={orreryDateIso}
+          throttleTier={throttleTier}
+          activeSpaceSector={activeSpaceSector}
+          onSelectProbe={handleSelectProbe}
+          snapshotTriggerRef={snapshotTriggerRef}
           remotePeers={squad.squadPeers}
           remotePosesRef={squad.remotePosesRef}
           alienActive={alienActive}
@@ -1152,6 +1310,18 @@ export function CosmosGameHub({
         collectedStars={collectedStars}
         radarArrowRef={radarArrowRef}
         speedTextRef={speedTextRef}
+        throttleTier={throttleTier}
+        galaxyTourActive={galaxyTourIndex !== null}
+        albumCount={telescopePhotos.length}
+        onChangeThrottle={(tier) => {
+          setThrottleTier(tier);
+          cosmosSound.playUiClick();
+          showToast(`Manete: ${ROCKET_THROTTLE_TIERS[tier]?.label ?? "1×"}`);
+        }}
+        onStartGalaxyTour={handleStartGalaxyTour}
+        onStopGalaxyTour={handleStopGalaxyTour}
+        onCapturePhoto={handleCaptureTelescopePhoto}
+        onOpenAlbum={() => setAlbumOpen(true)}
         onJoystickChange={(x, y) => {
           inputRef.current.joyX = x;
           inputRef.current.joyY = y;
@@ -1200,6 +1370,13 @@ export function CosmosGameHub({
               setViewMode("solar");
               handleSelectSolarMode("orrery");
             }}
+            galaxyTourLabel={
+              galaxyTourIndex !== null
+                ? `Próxima Galáxia (${((galaxyTourIndex + 1) % GALAXY_DESTINATIONS.length) + 1}/${GALAXY_DESTINATIONS.length})`
+                : null
+            }
+            onNextGalaxyInTour={handleNextGalaxyInTour}
+            onStopGalaxyTour={handleStopGalaxyTour}
           />
         )}
 
@@ -1321,6 +1498,14 @@ export function CosmosGameHub({
             setSettingsOpen(false);
             handleSummonAlien();
           }}
+        />
+      )}
+
+      {albumOpen && (
+        <TelescopeAlbumModal
+          photos={telescopePhotos}
+          onClear={handleClearAlbum}
+          onClose={() => setAlbumOpen(false)}
         />
       )}
 

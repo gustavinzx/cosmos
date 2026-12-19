@@ -1,12 +1,22 @@
 "use client";
 
-import { ArrowDownToLine, Gamepad2, Info, Rocket, X } from "lucide-react";
+import {
+  ArrowDownToLine,
+  Camera,
+  Compass,
+  Gamepad2,
+  Images,
+  Info,
+  Rocket,
+  X,
+} from "lucide-react";
 import type { RefObject } from "react";
 import type { GameViewMode } from "@/components/game/CosmosGameScene";
 import {
   ObservatoryRadarMinimap,
   VirtualTouchJoystick,
 } from "@/components/game/hub/ObservatoryRadarMinimap";
+import { ROCKET_THROTTLE_TIERS } from "@/lib/game/rocket-telemetry";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
 
@@ -37,6 +47,14 @@ interface GameBottomHudProps {
   collectedStars: ReadonlySet<string>;
   radarArrowRef: RefObject<SVGGElement | null>;
   speedTextRef: RefObject<HTMLElement | null>;
+  throttleTier: number;
+  galaxyTourActive: boolean;
+  albumCount: number;
+  onChangeThrottle: (tier: number) => void;
+  onStartGalaxyTour: () => void;
+  onStopGalaxyTour: () => void;
+  onCapturePhoto: () => void;
+  onOpenAlbum: () => void;
   onJoystickChange: (x: number, y: number) => void;
   onJumpChange: (pressed: boolean) => void;
   onDismissControlsHint: () => void;
@@ -68,6 +86,14 @@ export function GameBottomHud({
   collectedStars,
   radarArrowRef,
   speedTextRef,
+  throttleTier,
+  galaxyTourActive,
+  albumCount,
+  onChangeThrottle,
+  onStartGalaxyTour,
+  onStopGalaxyTour,
+  onCapturePhoto,
+  onOpenAlbum,
   onJoystickChange,
   onJumpChange,
   onDismissControlsHint,
@@ -262,54 +288,127 @@ export function GameBottomHud({
               </div>
             </>
           ) : (
-            <div className="pointer-events-auto flex w-full flex-wrap items-center justify-between gap-2">
-              <div className="cosmos-toon-panel flex max-w-full items-center gap-1 overflow-x-auto px-1.5 py-1">
-                {sectorDestinations.map((dest) => {
-                  const active = selectedDestinationId === dest.id;
-                  return (
-                    <button
-                      key={dest.id}
-                      type="button"
-                      onClick={() => {
-                        cosmosSound.playUiClick();
-                        onSelectDestination(active ? null : dest.id);
-                      }}
-                      className={`min-h-[34px] whitespace-nowrap rounded-tag px-2.5 py-1 font-display text-xs font-bold transition-colors ${
-                        active
-                          ? "border-2 border-cosmos-ink bg-cosmos-ignition text-cosmos-ink"
-                          : "text-cosmos-text hover:bg-cosmos-elevated"
-                      }`}
-                    >
-                      {dest.namePt}
-                    </button>
-                  );
-                })}
+            <div className="pointer-events-auto flex w-full flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+              <div className="flex max-w-full items-center gap-1.5 overflow-x-auto">
+                <div className="cosmos-toon-panel flex items-center gap-1 px-1.5 py-1">
+                  {sectorDestinations.map((dest) => {
+                    const active = selectedDestinationId === dest.id;
+                    return (
+                      <button
+                        key={dest.id}
+                        type="button"
+                        onClick={() => {
+                          cosmosSound.playUiClick();
+                          onSelectDestination(active ? null : dest.id);
+                        }}
+                        className={`min-h-[32px] whitespace-nowrap rounded-tag px-2 py-1 font-display text-[11px] font-bold transition-colors sm:px-2.5 sm:text-xs ${
+                          active
+                            ? "border-2 border-cosmos-ink bg-cosmos-ignition text-cosmos-ink"
+                            : "text-cosmos-text hover:bg-cosmos-elevated"
+                        }`}
+                      >
+                        {dest.namePt}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {rocketFlightMode && !selectedDestinationId ? (
-                <div className="cosmos-toon-chip flex items-center gap-2 bg-cosmos-surface/95 px-2.5 py-1.5 font-mono text-[11px] font-bold text-cosmos-text">
-                  <strong ref={speedTextRef} className="text-cosmos-gold">
-                    0 km/s
-                  </strong>
-                  {showControlsHint && (
-                    <span className="hidden text-cosmos-text-muted md:inline">
-                      · WASD voar · Shift acelerar · P pousar
-                    </span>
-                  )}
-                </div>
-              ) : (
-                showControlsHint && (
-                  <button
-                    type="button"
-                    onClick={onDismissControlsHint}
-                    className="cosmos-toon-chip hidden bg-cosmos-surface/95 px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-text md:inline-flex"
-                  >
-                    {focusedDestination?.canLandOnSurface
-                      ? "Arraste para girar · P pousar · Esc volta"
-                      : "Arraste para girar · Scroll zoom · Esc volta"}
-                  </button>
-                )
-              )}
+              <div className="flex flex-wrap items-center justify-between gap-1.5 sm:justify-end">
+                {/* Passeio Guiado por todas as 12 galáxias + Sagitário A* */}
+                <button
+                  type="button"
+                  onClick={
+                    galaxyTourActive ? onStopGalaxyTour : onStartGalaxyTour
+                  }
+                  className={`cosmos-toon-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap px-2.5 py-1 font-display text-[11px] font-bold sm:text-xs ${
+                    galaxyTourActive
+                      ? "bg-cosmos-gold text-cosmos-ink"
+                      : "bg-cosmos-ignition text-cosmos-ink hover:bg-cosmos-gold"
+                  }`}
+                >
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {galaxyTourActive
+                      ? "Encerrar Passeio"
+                      : "Passeio Galáctico"}
+                  </span>
+                </button>
+
+                {/* Câmera & Álbum do Telescópio de Bordo */}
+                <button
+                  type="button"
+                  onClick={onCapturePhoto}
+                  title="Fotografar cena no Álbum do Telescópio"
+                  aria-label="Fotografar cena espacial"
+                  className="cosmos-toon-btn inline-flex min-h-[34px] min-w-[34px] items-center justify-center bg-cosmos-surface/95 px-2 py-1 text-cosmos-cold hover:bg-cosmos-elevated"
+                >
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenAlbum}
+                  title="Abrir Álbum de Viagem"
+                  aria-label={`Abrir álbum com ${albumCount} fotos`}
+                  className="cosmos-toon-btn inline-flex min-h-[34px] items-center gap-1 bg-cosmos-surface/95 px-2 py-1 font-mono text-[11px] font-bold text-cosmos-text hover:bg-cosmos-elevated"
+                >
+                  <Images
+                    className="h-3.5 w-3.5 text-cosmos-gold"
+                    aria-hidden="true"
+                  />
+                  <span>{albumCount}</span>
+                </button>
+
+                {/* Manete discreta de velocidade (1× .. Warp) substituindo boost rings */}
+                {rocketFlightMode && !selectedDestinationId ? (
+                  <div className="cosmos-toon-panel flex items-center gap-1 px-1.5 py-1">
+                    <div
+                      role="group"
+                      aria-label="Manete de velocidade"
+                      className="flex items-center gap-0.5"
+                    >
+                      {ROCKET_THROTTLE_TIERS.map((tier) => (
+                        <button
+                          key={tier.index}
+                          type="button"
+                          aria-pressed={throttleTier === tier.index}
+                          title={`${tier.label} — ${tier.description} [tecla ${tier.index + 1}]`}
+                          onClick={() => onChangeThrottle(tier.index)}
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold transition-colors ${
+                            throttleTier === tier.index
+                              ? "border border-cosmos-ink bg-cosmos-gold text-cosmos-ink"
+                              : "text-cosmos-text-muted hover:text-cosmos-text"
+                          }`}
+                        >
+                          {tier.shortLabel}
+                        </button>
+                      ))}
+                    </div>
+                    <span
+                      className="h-3.5 w-px bg-cosmos-line-strong"
+                      aria-hidden="true"
+                    />
+                    <strong
+                      ref={speedTextRef}
+                      className="whitespace-nowrap px-1 font-mono text-[10px] font-bold text-cosmos-gold sm:text-[11px]"
+                    >
+                      0 km/s
+                    </strong>
+                  </div>
+                ) : (
+                  showControlsHint && (
+                    <button
+                      type="button"
+                      onClick={onDismissControlsHint}
+                      className="cosmos-toon-chip hidden bg-cosmos-surface/95 px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-text md:inline-flex"
+                    >
+                      {focusedDestination?.canLandOnSurface
+                        ? "Arraste para girar · P pousar · Esc volta"
+                        : "Arraste para girar · Scroll zoom · Esc volta"}
+                    </button>
+                  )
+                )}
+              </div>
             </div>
           )}
         </footer>

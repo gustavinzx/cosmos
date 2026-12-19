@@ -2,6 +2,15 @@ import { CUPOLA_BODIES, type CupolaBodyId } from "../nave/ship-graph.ts";
 
 export type CosmicSectorId = "sistema-solar" | "exoplanetas" | "galaxias";
 
+export type GalaxyVisualStyle =
+  | "spiral"
+  | "barred"
+  | "elliptical"
+  | "irregular"
+  | "sombrero"
+  | "starburst"
+  | "blackhole";
+
 export interface CosmicDestinationSpec {
   id: string;
   sector: CosmicSectorId;
@@ -18,6 +27,10 @@ export interface CosmicDestinationSpec {
   visualRadius: number;
   /** Estrela hospedeira local (para exoplanetas) */
   hostStarColorHex?: string;
+  /** Morfologia 3D para o setor de galáxias */
+  galaxyStyle?: GalaxyVisualStyle;
+  /** true quando a viagem é simulada em escala intergaláctica */
+  isSimulatedTravel?: boolean;
   /** Cores da cena de superfície pousável */
   surfaceTheme: {
     skyHex: string;
@@ -464,9 +477,141 @@ export const EXOPLANET_DESTINATIONS: readonly CosmicDestinationSpec[] = [
 
 export const GALAXY_DESTINATIONS: readonly CosmicDestinationSpec[] = [
   {
+    id: "via-lactea",
+    sector: "galaxias",
+    namePt: "Via Láctea",
+    classificationLabel: "Galáxia espiral barrada (SBbc)",
+    distanceLabel: "0 (centro a ~26.670 al)",
+    summary:
+      "Nossa galáxia hospedeira: uma espiral barrada com 100 a 400 bilhões de estrelas. Todos os exoplanetas confirmados catalogados estão aqui.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [-45, -10, 152],
+    visualRadius: 15,
+    galaxyStyle: "barred",
+    isSimulatedTravel: true,
+    bodyColorHex: "#7DD3FC",
+    bodySecondaryHex: "#FFB830",
+    surfaceTheme: {
+      skyHex: "#0B0A1F",
+      horizonHex: "#7DD3FC",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#FFB830",
+      accentHex: "#7DD3FC",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "Galáxia natal" },
+      { label: "Diâmetro", value: "~105.000 anos-luz" },
+      { label: "Estrelas", value: "100–400 bilhões" },
+      { label: "Núcleo", value: "Sagitário A*" },
+    ],
+    facts: [
+      {
+        text: "O Sistema Solar fica perto da borda interna do Braço de Órion, a cerca de 26 mil anos-luz do centro galáctico.",
+        sourceName: "NASA Science — Milky Way",
+        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
+      },
+      {
+        text: "Como estamos dentro dela, não existe fotografia externa real da Via Láctea; sua forma é inferida por rádio, infravermelho e astrometria.",
+        sourceName: "NASA/JPL",
+        sourceUrl: "https://images.nasa.gov/details/PIA19341",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/via-lactea",
+  },
+  {
+    id: "nuvem-magalhaes",
+    sector: "galaxias",
+    namePt: "Grande Nuvem de Magalhães",
+    classificationLabel: "Galáxia Satélite Irregular / Barrada",
+    distanceLabel: "163 mil anos-luz",
+    summary:
+      "Galáxia anã vizinha brilhante no céu do hemisfério sul, lar da gigantesca Nebulosa da Tarântula (berçário estelar).",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [128, -10, 138],
+    visualRadius: 12,
+    galaxyStyle: "irregular",
+    isSimulatedTravel: true,
+    bodyColorHex: "#7DD3FC",
+    bodySecondaryHex: "#FF7A4D",
+    surfaceTheme: {
+      skyHex: "#131033",
+      horizonHex: "#7DD3FC",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#7DD3FC",
+      accentHex: "#FF7A4D",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "163.000 anos-luz" },
+      { label: "Diâmetro", value: "~32.200 anos-luz" },
+      { label: "Berçário famoso", value: "Nebulosa da Tarântula" },
+      { label: "Visibilidade", value: "Hemisfério Sul" },
+    ],
+    facts: [
+      {
+        text: "Em 1987, abrigou a SN 1987A, a supernova mais próxima observada desde a invenção do telescópio.",
+        sourceName: "NASA Science — LMC",
+        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
+      },
+      {
+        text: "É facilmente visível a olho nu no Brasil em locais afastados da poluição luminosa urbana.",
+        sourceName: "ESO",
+        sourceUrl: "https://www.eso.org/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/grande-nuvem-de-magalhaes",
+  },
+  {
+    id: "pequena-nuvem-de-magalhaes",
+    sector: "galaxias",
+    namePt: "Pequena Nuvem de Magalhães",
+    classificationLabel: "Galáxia anã irregular (SB(s)m pec)",
+    distanceLabel: "200 mil anos-luz",
+    summary:
+      "Segunda maior galáxia satélite da Via Láctea, muito rica em estrelas jovens e nebulosas, visível no céu austral.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [188, -14, 72],
+    visualRadius: 11,
+    galaxyStyle: "irregular",
+    isSimulatedTravel: true,
+    bodyColorHex: "#7DD3FC",
+    bodySecondaryHex: "#FFB830",
+    surfaceTheme: {
+      skyHex: "#121033",
+      horizonHex: "#7DD3FC",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#FFB830",
+      accentHex: "#7DD3FC",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "~200.000 anos-luz" },
+      { label: "Diâmetro", value: "~18.900 anos-luz" },
+      { label: "Estrelas", value: "~3 bilhões" },
+      { label: "Constelação", value: "Tucano" },
+    ],
+    facts: [
+      {
+        text: "Foi usada por Henrietta Swan Leavitt no início do século XX para descobrir a relação período-luminosidade das Cefeidas, chave para medir distâncias cósmicas.",
+        sourceName: "NASA Science — Galaxies",
+        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
+      },
+      {
+        text: "Forma um par gravitacional com a Grande Nuvem de Magalhães e interage continuamente com a Via Láctea.",
+        sourceName: "ESA / Hubble",
+        sourceUrl: "https://esahubble.org/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/pequena-nuvem-de-magalhaes",
+  },
+  {
     id: "andromeda-m31",
     sector: "galaxias",
-    namePt: "Galáxia de Andrômeda (M31)",
+    namePt: "Andrômeda (M31)",
     classificationLabel: "Galáxia Espiral Gigante · Grupo Local",
     distanceLabel: "2,54 milhões de anos-luz",
     summary:
@@ -475,11 +620,13 @@ export const GALAXY_DESTINATIONS: readonly CosmicDestinationSpec[] = [
     gravityRatio: 1.0,
     spacePos: [0, 18, -168],
     visualRadius: 16,
+    galaxyStyle: "spiral",
+    isSimulatedTravel: true,
     bodyColorHex: "#C084FC",
     bodySecondaryHex: "#FFB830",
     surfaceTheme: {
       skyHex: "#120D33",
-      horizonHex: "#A855F7",
+      horizonHex: "#C084FC",
       groundHex: "#1E1B4B",
       craterHex: "#312E81",
       rockHex: "#C084FC",
@@ -507,17 +654,243 @@ export const GALAXY_DESTINATIONS: readonly CosmicDestinationSpec[] = [
     encyclopediaHref: "/universo/galaxias/andromeda",
   },
   {
+    id: "triangulo-m33",
+    sector: "galaxias",
+    namePt: "Galáxia do Triângulo (M33)",
+    classificationLabel: "Galáxia espiral (SA(s)cd) · Grupo Local",
+    distanceLabel: "2,73 milhões de anos-luz",
+    summary:
+      "Terceira maior galáxia do Grupo Local, com braços espirais abertos e intensa formação de estrelas.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [92, 22, -162],
+    visualRadius: 13,
+    galaxyStyle: "spiral",
+    isSimulatedTravel: true,
+    bodyColorHex: "#7DD3FC",
+    bodySecondaryHex: "#C084FC",
+    surfaceTheme: {
+      skyHex: "#101436",
+      horizonHex: "#7DD3FC",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#7DD3FC",
+      accentHex: "#C084FC",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "2,73 milhões al" },
+      { label: "Diâmetro", value: "~61.000 anos-luz" },
+      { label: "Estrelas estimadas", value: "~40 bilhões" },
+      { label: "Constelação", value: "Triângulo" },
+    ],
+    facts: [
+      {
+        text: "M33 produz estrelas a uma taxa muito mais alta por área do que Andrômeda, especialmente na nebulosa gigante NGC 604.",
+        sourceName: "NASA Hubble Messier 33",
+        sourceUrl:
+          "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-33/",
+      },
+      {
+        text: "Diferente da Via Láctea e de M31, não apresenta sinais claros de um buraco negro supermassivo central.",
+        sourceName: "ESA / Hubble",
+        sourceUrl: "https://esahubble.org/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/triangulo",
+  },
+  {
+    id: "bode-m81",
+    sector: "galaxias",
+    namePt: "M81 (Galáxia de Bode)",
+    classificationLabel: "Galáxia espiral de grande desenho (SA(s)ab)",
+    distanceLabel: "11,8 milhões de anos-luz",
+    summary:
+      "Brilhante galáxia espiral na Ursa Maior, famosa pela simetria dos braços e pelo núcleo luminoso.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [-96, 24, -158],
+    visualRadius: 14,
+    galaxyStyle: "spiral",
+    isSimulatedTravel: true,
+    bodyColorHex: "#FFB830",
+    bodySecondaryHex: "#7DD3FC",
+    surfaceTheme: {
+      skyHex: "#121033",
+      horizonHex: "#FFB830",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#FFB830",
+      accentHex: "#7DD3FC",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "11,8 milhões al" },
+      { label: "Diâmetro", value: "~96.000 anos-luz" },
+      { label: "Estrelas", value: "~250 bilhões" },
+      { label: "Constelação", value: "Ursa Maior" },
+    ],
+    facts: [
+      {
+        text: "A interação gravitacional com sua vizinha M82 há centenas de milhões de anos reforçou os braços espirais de M81.",
+        sourceName: "NASA Hubble Messier 81",
+        sourceUrl:
+          "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-81/",
+      },
+      {
+        text: "Seu buraco negro central tem cerca de 70 milhões de massas solares — mais de 15 vezes a massa de Sagitário A*.",
+        sourceName: "NASA Science",
+        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/m81",
+  },
+  {
+    id: "centaurus-a",
+    sector: "galaxias",
+    namePt: "Centaurus A (NGC 5128)",
+    classificationLabel: "Galáxia ativa / elíptica peculiar",
+    distanceLabel: "13,7 milhões de anos-luz",
+    summary:
+      "Uma das galáxias ativas mais próximas da Terra, atravessada por uma faixa escura de poeira e jatos relativísticos.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [204, 8, -32],
+    visualRadius: 14,
+    galaxyStyle: "starburst",
+    isSimulatedTravel: true,
+    bodyColorHex: "#FF7A4D",
+    bodySecondaryHex: "#FFB830",
+    surfaceTheme: {
+      skyHex: "#1B102E",
+      horizonHex: "#FF7A4D",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#FF7A4D",
+      accentHex: "#FFB830",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "13,7 milhões al" },
+      { label: "Diâmetro", value: "~60.000 anos-luz" },
+      { label: "Tipo", value: "Galáxia ativa (AGN)" },
+      { label: "Constelação", value: "Centauro" },
+    ],
+    facts: [
+      {
+        text: "É provavelmente o resultado da colisão entre uma galáxia elíptica gigante e uma espiral menor rica em gás.",
+        sourceName: "NASA Science — Centaurus A",
+        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
+      },
+      {
+        text: "Emite jatos poderosos de partículas energéticas que se estendem por milhares de anos-luz a partir do núcleo.",
+        sourceName: "Event Horizon Telescope / ESO",
+        sourceUrl: "https://www.eso.org/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/centaurus-a",
+  },
+  {
+    id: "m101-cata-vento",
+    sector: "galaxias",
+    namePt: "M101 (Cata-vento)",
+    classificationLabel: "Galáxia espiral (SAB(rs)cd)",
+    distanceLabel: "21 milhões de anos-luz",
+    summary:
+      "Enorme galáxia espiral vista de frente na constelação da Ursa Maior, com cerca de 1 trilhão de estrelas.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [-198, 12, -26],
+    visualRadius: 15,
+    galaxyStyle: "spiral",
+    isSimulatedTravel: true,
+    bodyColorHex: "#7DD3FC",
+    bodySecondaryHex: "#FFB830",
+    surfaceTheme: {
+      skyHex: "#101436",
+      horizonHex: "#7DD3FC",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#7DD3FC",
+      accentHex: "#FFB830",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "21 milhões al" },
+      { label: "Diâmetro", value: "~170.000 anos-luz" },
+      { label: "Estrelas estimadas", value: "~1 trilhão" },
+      { label: "Constelação", value: "Ursa Maior" },
+    ],
+    facts: [
+      {
+        text: "A assimetria de seus braços espirais resulta de interações gravitacionais com galáxias vizinhas menores.",
+        sourceName: "NASA Hubble Messier 101",
+        sourceUrl:
+          "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-101/",
+      },
+      {
+        text: "Em 2023, abrigou a supernova SN 2023ixf, amplamente acompanhada por astrônomos profissionais e amadores.",
+        sourceName: "NASA Science",
+        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/m101",
+  },
+  {
+    id: "redemoinho-m51",
+    sector: "galaxias",
+    namePt: "M51 (Redemoinho)",
+    classificationLabel: "Galáxia Espiral Clássica em Interação",
+    distanceLabel: "23,5 milhões de anos-luz",
+    summary:
+      "Braços espirais perfeitamente desenhados pela interação gravitacional com sua galáxia companheira NGC 5195.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [-156, 14, -108],
+    visualRadius: 14,
+    galaxyStyle: "spiral",
+    isSimulatedTravel: true,
+    bodyColorHex: "#7DD3FC",
+    bodySecondaryHex: "#FF7A4D",
+    surfaceTheme: {
+      skyHex: "#101436",
+      horizonHex: "#7DD3FC",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#7DD3FC",
+      accentHex: "#FF7A4D",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "23,5 milhões al" },
+      { label: "Diâmetro", value: "~76.000 anos-luz" },
+      { label: "Tipo", value: "Espiral grand-design" },
+      { label: "Constelação", value: "Cães de Caça" },
+    ],
+    facts: [
+      {
+        text: "Foi a primeira galáxia em que astrônomos identificaram estrutura espiral, observada por Lord Rosse em 1845.",
+        sourceName: "NASA Hubble Messier 51",
+        sourceUrl:
+          "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-51/",
+      },
+      {
+        text: "Seus braços espirais atuam como fábricas de estrelas comprimindo nuvens de gás hidrogênio.",
+        sourceName: "NASA Science",
+        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/m51",
+  },
+  {
     id: "sombreiro-m104",
     sector: "galaxias",
-    namePt: "Galáxia do Sombreiro (M104)",
+    namePt: "M104 (Sombreiro)",
     classificationLabel: "Galáxia Espiral · Faixa de poeira proeminente",
     distanceLabel: "29,3 milhões de anos-luz",
     summary:
       "Famosa pelo núcleo central brilhante e pelo denso anel de poeira escura visto quase de perfil, lembrando um chapéu mexicano.",
     canLandOnSurface: false,
     gravityRatio: 1.0,
-    spacePos: [152, 12, -88],
+    spacePos: [164, 12, -108],
     visualRadius: 14,
+    galaxyStyle: "sombrero",
+    isSimulatedTravel: true,
     bodyColorHex: "#FFB830",
     bodySecondaryHex: "#7DD3FC",
     surfaceTheme: {
@@ -547,92 +920,96 @@ export const GALAXY_DESTINATIONS: readonly CosmicDestinationSpec[] = [
         sourceUrl: "https://science.nasa.gov/mission/webb/",
       },
     ],
-    encyclopediaHref: "/universo/galaxias/galaxia-do-sombreiro",
+    encyclopediaHref: "/universo/galaxias/m104",
   },
   {
-    id: "redemoinho-m51",
+    id: "messier-87",
     sector: "galaxias",
-    namePt: "Galáxia do Redemoinho (M51)",
-    classificationLabel: "Galáxia Espiral Clássica em Interação",
-    distanceLabel: "23,5 milhões de anos-luz",
+    namePt: "Messier 87 (Virgo A)",
+    classificationLabel: "Galáxia elíptica supergigante (E0/E1)",
+    distanceLabel: "53,5 milhões de anos-luz",
     summary:
-      "Braços espirais perfeitamente desenhados pela interação gravitacional com sua galáxia companheira NGC 5195.",
+      "Colossal galáxia elíptica no centro do Aglomerado de Virgem; seu buraco negro M87* foi o primeiro fotografado pela humanidade.",
     canLandOnSurface: false,
     gravityRatio: 1.0,
-    spacePos: [-156, 14, -76],
-    visualRadius: 14,
-    bodyColorHex: "#38BDF8",
-    bodySecondaryHex: "#FF7A4D",
+    spacePos: [64, -6, 178],
+    visualRadius: 15,
+    galaxyStyle: "elliptical",
+    isSimulatedTravel: true,
+    bodyColorHex: "#FFB830",
+    bodySecondaryHex: "#7DD3FC",
     surfaceTheme: {
-      skyHex: "#101436",
-      horizonHex: "#38BDF8",
+      skyHex: "#14102B",
+      horizonHex: "#FFB830",
       groundHex: "#1E1B4B",
       craterHex: "#312E81",
-      rockHex: "#38BDF8",
-      accentHex: "#FF7A4D",
+      rockHex: "#FFB830",
+      accentHex: "#7DD3FC",
     },
     keyMetrics: [
-      { label: "Distância", value: "23,5 milhões al" },
-      { label: "Diâmetro", value: "~76.000 anos-luz" },
-      { label: "Tipo", value: "Espiral grand-design" },
-      { label: "Constelação", value: "Cães de Caça" },
+      { label: "Distância", value: "53,5 milhões al" },
+      { label: "Diâmetro", value: "~132.000 anos-luz" },
+      { label: "Buraco negro M87*", value: "~6,5 bilhões M☉" },
+      { label: "Constelação", value: "Virgem" },
     ],
     facts: [
       {
-        text: "Foi a primeira galáxia em que astrônomos identificaram estrutura espiral, observada por Lord Rosse em 1845.",
-        sourceName: "NASA Hubble Messier 51",
-        sourceUrl:
-          "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-51/",
+        text: "Em 2019, a colaboração Event Horizon Telescope revelou a primeira imagem direta da sombra de um buraco negro: M87*.",
+        sourceName: "NASA / Event Horizon Telescope",
+        sourceUrl: "https://science.nasa.gov/universe/black-holes/",
       },
       {
-        text: "Seus braços espirais atuam como fábricas de estrelas comprimindo nuvens de gás hidrogênio.",
+        text: "Lança um jato relativístico azulado de plasma que se estende por cerca de 5.000 anos-luz.",
+        sourceName: "NASA Hubble Messier 87",
+        sourceUrl:
+          "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-87/",
+      },
+    ],
+    encyclopediaHref: "/universo/galaxias/m87",
+  },
+  {
+    id: "ngc-1300",
+    sector: "galaxias",
+    namePt: "NGC 1300",
+    classificationLabel: "Galáxia espiral barrada (SB(rs)bc)",
+    distanceLabel: "61 milhões de anos-luz",
+    summary:
+      "Exemplo clássico de galáxia espiral barrada na constelação de Erídano, com uma barra central marcante ligando dois braços simétricos.",
+    canLandOnSurface: false,
+    gravityRatio: 1.0,
+    spacePos: [-194, -8, 66],
+    visualRadius: 14,
+    galaxyStyle: "barred",
+    isSimulatedTravel: true,
+    bodyColorHex: "#7DD3FC",
+    bodySecondaryHex: "#FFB830",
+    surfaceTheme: {
+      skyHex: "#121033",
+      horizonHex: "#FFB830",
+      groundHex: "#1E1B4B",
+      craterHex: "#312E81",
+      rockHex: "#7DD3FC",
+      accentHex: "#FFB830",
+    },
+    keyMetrics: [
+      { label: "Distância", value: "61 milhões al" },
+      { label: "Diâmetro", value: "~110.000 anos-luz" },
+      { label: "Tipo", value: "Espiral barrada" },
+      { label: "Constelação", value: "Erídano" },
+    ],
+    facts: [
+      {
+        text: "No centro de sua grande barra existe uma estrutura espiral menor com cerca de 3.300 anos-luz de largura.",
+        sourceName: "ESA / Hubble — NGC 1300",
+        sourceUrl: "https://esahubble.org/",
+      },
+      {
+        text: "Estudar galáxias barradas como NGC 1300 ajuda os astrônomos a entender melhor a própria estrutura da Via Láctea.",
         sourceName: "NASA Science",
         sourceUrl: "https://science.nasa.gov/universe/galaxies/",
       },
     ],
-    encyclopediaHref: "/universo/galaxias/galaxia-do-redemoinho",
-  },
-  {
-    id: "nuvem-magalhaes",
-    sector: "galaxias",
-    namePt: "Grande Nuvem de Magalhães",
-    classificationLabel: "Galáxia Satélite da Via Láctea",
-    distanceLabel: "163 mil anos-luz",
-    summary:
-      "Galáxia anã vizinha brilhante no céu do hemisfério sul, lar da gigantesca Nebulosa da Tarântula (berçário estelar).",
-    canLandOnSurface: false,
-    gravityRatio: 1.0,
-    spacePos: [128, -10, 118],
-    visualRadius: 12,
-    bodyColorHex: "#7DD3FC",
-    bodySecondaryHex: "#F472B6",
-    surfaceTheme: {
-      skyHex: "#131033",
-      horizonHex: "#F472B6",
-      groundHex: "#1E1B4B",
-      craterHex: "#312E81",
-      rockHex: "#7DD3FC",
-      accentHex: "#F472B6",
-    },
-    keyMetrics: [
-      { label: "Distância", value: "163.000 anos-luz" },
-      { label: "Diâmetro", value: "~32.200 anos-luz" },
-      { label: "Berçário famoso", value: "Nebulosa da Tarântula" },
-      { label: "Visibilidade", value: "Hemisfério Sul" },
-    ],
-    facts: [
-      {
-        text: "Em 1987, abrigou a SN 1987A, a supernova mais próxima observada desde a invenção do telescópio.",
-        sourceName: "NASA Science — LMC",
-        sourceUrl: "https://science.nasa.gov/universe/galaxies/",
-      },
-      {
-        text: "É facilmente visível a olho nu no Brasil em locais afastados da poluição luminosa urbana.",
-        sourceName: "ESO",
-        sourceUrl: "https://www.eso.org/",
-      },
-    ],
-    encyclopediaHref: "/universo/galaxias/grande-nuvem-de-magalhaes",
+    encyclopediaHref: "/universo/galaxias/ngc-1300",
   },
   {
     id: "sagitario-a",
@@ -646,6 +1023,8 @@ export const GALAXY_DESTINATIONS: readonly CosmicDestinationSpec[] = [
     gravityRatio: 1.0,
     spacePos: [-126, 8, 128],
     visualRadius: 12,
+    galaxyStyle: "blackhole",
+    isSimulatedTravel: true,
     bodyColorHex: "#FF7A4D",
     bodySecondaryHex: "#FFB830",
     surfaceTheme: {
@@ -654,7 +1033,7 @@ export const GALAXY_DESTINATIONS: readonly CosmicDestinationSpec[] = [
       groundHex: "#14102B",
       craterHex: "#09071A",
       rockHex: "#FFB830",
-      accentHex: "#A78BFA",
+      accentHex: "#C084FC",
     },
     keyMetrics: [
       { label: "Distância", value: "26.670 anos-luz" },
@@ -704,7 +1083,7 @@ export const SECTOR_JUMP_POINTS: Record<
     pos: [0, 22, -112],
     yaw: 0,
     label: "Outras Galáxias",
-    badge: "5 destinos",
+    badge: "13 destinos",
   },
 };
 

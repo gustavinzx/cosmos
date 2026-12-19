@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, Rocket } from "lucide-react";
+import { ArrowDownToLine, Compass, Rocket } from "lucide-react";
 import Link from "next/link";
 import type { GameViewMode } from "@/components/game/CosmosGameScene";
 import { cosmosSound } from "@/lib/game/sound-fx";
@@ -16,6 +16,9 @@ interface DestinationInspectorDrawerProps {
   onAutopilot: (dest: CosmicDestinationSpec) => void;
   onTakeOff: () => void;
   onSwitchToOrrery: () => void;
+  galaxyTourLabel?: string | null;
+  onNextGalaxyInTour?: () => void;
+  onStopGalaxyTour?: () => void;
 }
 
 export function DestinationInspectorDrawer({
@@ -27,6 +30,9 @@ export function DestinationInspectorDrawer({
   onAutopilot,
   onTakeOff,
   onSwitchToOrrery,
+  galaxyTourLabel,
+  onNextGalaxyInTour,
+  onStopGalaxyTour,
 }: DestinationInspectorDrawerProps) {
   return (
     <aside
@@ -56,6 +62,35 @@ export function DestinationInspectorDrawer({
           Esc
         </button>
       </div>
+
+      {destination.isSimulatedTravel && (
+        <p className="mt-3 rounded-xl border-2 border-cosmos-ink bg-cosmos-elevated px-3 py-2 font-mono text-[10px] font-bold text-cosmos-gold">
+          Viagem intergaláctica simulada · sem planetas inventados fora da Via
+          Láctea.
+        </p>
+      )}
+
+      {galaxyTourLabel && onNextGalaxyInTour && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onNextGalaxyInTour}
+            className="cosmos-btn-primary flex-1 text-xs"
+          >
+            <Compass className="h-4 w-4" aria-hidden="true" />
+            <span>{galaxyTourLabel} →</span>
+          </button>
+          {onStopGalaxyTour && (
+            <button
+              type="button"
+              onClick={onStopGalaxyTour}
+              className="cosmos-btn-secondary text-xs"
+            >
+              Sair
+            </button>
+          )}
+        </div>
+      )}
 
       {viewMode === "solar" && (
         <div className="mt-3.5 flex flex-col gap-2">

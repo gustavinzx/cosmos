@@ -10,14 +10,18 @@ import {
 } from "./universe-destinations.ts";
 
 describe("Universe Flight Destinations (Sistema Solar + Exoplanetas + Galáxias)", () => {
-  it("contém 19 destinos completos distribuídos nos 3 setores voadores", () => {
+  it("contém 27 destinos completos distribuídos nos 3 setores voadores (incluindo todas as 12 galáxias + Sagitário A*)", () => {
     assert.equal(SOLAR_DESTINATIONS.length, 9);
     assert.equal(EXOPLANET_DESTINATIONS.length, 5);
-    assert.equal(GALAXY_DESTINATIONS.length, 5);
-    assert.equal(ALL_COSMIC_DESTINATIONS.length, 19);
+    assert.equal(GALAXY_DESTINATIONS.length, 13);
+    assert.equal(ALL_COSMIC_DESTINATIONS.length, 27);
     assert.ok(SECTOR_JUMP_POINTS["sistema-solar"]);
     assert.ok(SECTOR_JUMP_POINTS.exoplanetas);
     assert.ok(SECTOR_JUMP_POINTS.galaxias);
+    for (const gal of GALAXY_DESTINATIONS) {
+      assert.equal(gal.canLandOnSurface, false);
+      assert.equal(gal.isSimulatedTravel, true);
+    }
   });
 
   it("permite pouso em todos os planetas e exoplanetas com gravidade real positiva e fontes verificadas", () => {

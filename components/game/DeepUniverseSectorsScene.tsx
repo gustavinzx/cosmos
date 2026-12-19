@@ -398,26 +398,33 @@ function SpiralGalaxyCluster({
   onSelect: () => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const isSombrero = dest.id === "sombreiro-m104";
-  const isLmc = dest.id === "nuvem-magalhaes";
+  const style = dest.galaxyStyle ?? "spiral";
+  const isSombrero = style === "sombrero";
+  const isIrregular = style === "irregular";
+  const isBarred = style === "barred";
+  const isElliptical = style === "elliptical";
+  const isStarburst = style === "starburst";
+  const isM87 = dest.id === "messier-87";
 
-  const pointCount = liteMode ? 360 : 880;
+  const pointCount = liteMode ? 220 : 420;
   const geom = useMemo(
     () =>
       createSpiralGalaxyGeometry(
         pointCount,
         dest.visualRadius,
-        isLmc ? 2 : isSombrero ? 4 : 3,
+        isIrregular ? 2 : isSombrero ? 4 : isBarred ? 2 : isElliptical ? 5 : 3,
         dest.bodyColorHex,
         dest.bodySecondaryHex,
         (index + 1) * 997,
-        isLmc
+        isIrregular || isElliptical
       ),
     [
       pointCount,
       dest.visualRadius,
-      isLmc,
+      isIrregular,
       isSombrero,
+      isBarred,
+      isElliptical,
       dest.bodyColorHex,
       dest.bodySecondaryHex,
       index,
@@ -428,21 +435,24 @@ function SpiralGalaxyCluster({
 
   useFrame((_, delta) => {
     if (!groupRef.current || effectsReduced) return;
-    groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.14;
+    groupRef.current.rotation.y +=
+      Math.min(delta, 0.05) * (isElliptical ? 0.05 : 0.14);
   });
 
   const tilt: [number, number, number] = isSombrero
     ? [0.16, 0.2, 0.08]
-    : isLmc
+    : isIrregular
       ? [0.55, 0.1, -0.35]
-      : [0.42, 0.15 * index, -0.24];
+      : isStarburst
+        ? [0.32, 0.25 * index, -0.18]
+        : [0.42, 0.18 * index, -0.24];
 
   return (
     <group position={dest.spacePos} rotation={tilt}>
       <group ref={groupRef}>
         <points geometry={geom}>
           <pointsMaterial
-            size={liteMode ? 0.95 : 1.15}
+            size={liteMode ? 0.95 : 1.18}
             map={starMap}
             alphaTest={0.08}
             vertexColors
@@ -453,20 +463,36 @@ function SpiralGalaxyCluster({
           />
         </points>
 
-        <mesh>
-          <sphereGeometry args={[dest.visualRadius * 0.19, 20, 20]} />
+        <mesh scale={isElliptical ? [1.35, 1.0, 1.15] : [1, 1, 1]}>
+          <sphereGeometry args={[dest.visualRadius * 0.19, 18, 18]} />
           <meshBasicMaterial color="#FFFDF5" />
         </mesh>
-        <mesh scale={1.75}>
-          <sphereGeometry args={[dest.visualRadius * 0.19, 18, 18]} />
+        <mesh scale={isElliptical ? [2.9, 2.2, 2.5] : [1.75, 1.75, 1.75]}>
+          <sphereGeometry args={[dest.visualRadius * 0.19, 16, 16]} />
           <meshBasicMaterial
             color={dest.bodySecondaryHex}
             transparent
-            opacity={0.28}
+            opacity={isElliptical ? 0.34 : 0.28}
             depthWrite={false}
           />
         </mesh>
 
+        {/* Barra central brilhante em galáxias espirais barradas (Via Láctea, NGC 1300) */}
+        {isBarred && (
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <capsuleGeometry
+              args={[dest.visualRadius * 0.11, dest.visualRadius * 0.56, 6, 12]}
+            />
+            <meshBasicMaterial
+              color={dest.bodySecondaryHex}
+              transparent
+              opacity={0.55}
+              depthWrite={false}
+            />
+          </mesh>
+        )}
+
+        {/* Anel de poeira característico da Galáxia do Sombreiro (M104) */}
         {isSombrero && (
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[dest.visualRadius * 0.85, 0.55, 10, 44]} />
@@ -477,6 +503,51 @@ function SpiralGalaxyCluster({
               depthWrite={false}
             />
           </mesh>
+        )}
+
+        {/* Plumas/jatos bipolares em galáxias ativas (Centaurus A, M87) */}
+        {(isStarburst || isM87) && (
+          <>
+            <mesh position={[0, dest.visualRadius * 0.65, 0]}>
+              <coneGeometry
+                args={[
+                  dest.visualRadius * (isM87 ? 0.08 : 0.18),
+                  dest.visualRadius * 1.15,
+                  12,
+                  1,
+                  true,
+                ]}
+              />
+              <meshBasicMaterial
+                color={isM87 ? "#7DD3FC" : "#FF7A4D"}
+                transparent
+                opacity={isM87 ? 0.45 : 0.34}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+              />
+            </mesh>
+            <mesh
+              position={[0, -dest.visualRadius * 0.65, 0]}
+              rotation={[Math.PI, 0, 0]}
+            >
+              <coneGeometry
+                args={[
+                  dest.visualRadius * (isM87 ? 0.08 : 0.18),
+                  dest.visualRadius * 1.15,
+                  12,
+                  1,
+                  true,
+                ]}
+              />
+              <meshBasicMaterial
+                color={isM87 ? "#7DD3FC" : "#FF7A4D"}
+                transparent
+                opacity={isM87 ? 0.45 : 0.34}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+              />
+            </mesh>
+          </>
         )}
       </group>
 
