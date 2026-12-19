@@ -20,12 +20,13 @@ export interface ActiveDiscoveryState {
 
 interface GameBottomHudProps {
   viewMode: GameViewMode;
-  fps: number;
   rocketFlightMode: boolean;
   guidedTourStep: number | null;
   terminalOpen: boolean;
   mapOpen: boolean;
   simpleModeOpen: boolean;
+  settingsOpen: boolean;
+  showControlsHint: boolean;
   promptLabel: string | null;
   nearbyDestination: CosmicDestinationSpec | null;
   focusedDestination: CosmicDestinationSpec | null;
@@ -38,6 +39,7 @@ interface GameBottomHudProps {
   speedTextRef: RefObject<HTMLElement | null>;
   onJoystickChange: (x: number, y: number) => void;
   onJumpChange: (pressed: boolean) => void;
+  onDismissControlsHint: () => void;
   onCloseDiscovery: () => void;
   onOpenMap: () => void;
   onRequestWarp: () => void;
@@ -49,12 +51,13 @@ interface GameBottomHudProps {
 
 export function GameBottomHud({
   viewMode,
-  fps,
   rocketFlightMode,
   guidedTourStep,
   terminalOpen,
   mapOpen,
   simpleModeOpen,
+  settingsOpen,
+  showControlsHint,
   promptLabel,
   nearbyDestination,
   focusedDestination,
@@ -67,6 +70,7 @@ export function GameBottomHud({
   speedTextRef,
   onJoystickChange,
   onJumpChange,
+  onDismissControlsHint,
   onCloseDiscovery,
   onOpenMap,
   onRequestWarp,
@@ -75,12 +79,15 @@ export function GameBottomHud({
   onSelectDestination,
   onOpenSurfaceDetails,
 }: GameBottomHudProps) {
+  const anyOverlayOpen =
+    terminalOpen || mapOpen || simpleModeOpen || settingsOpen;
+
   return (
     <>
-      {activeDiscovery && !terminalOpen && !mapOpen && !simpleModeOpen && (
+      {activeDiscovery && !anyOverlayOpen && (
         <aside
           aria-label="Descoberta científica"
-          className="cosmos-toon-panel fixed bottom-36 right-3 z-30 w-[calc(100%-1.5rem)] max-w-[380px] p-4 sm:bottom-20 sm:right-5"
+          className="cosmos-toon-panel fixed bottom-28 right-3 z-30 w-[calc(100%-1.5rem)] max-w-[360px] p-4 sm:bottom-20 sm:right-5"
         >
           <div className="flex items-start justify-between gap-2">
             <span className="cosmos-toon-chip bg-cosmos-gold px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink">
@@ -90,7 +97,7 @@ export function GameBottomHud({
               type="button"
               onClick={onCloseDiscovery}
               aria-label="Fechar card de descoberta"
-              className="cosmos-toon-btn inline-flex h-6 w-6 items-center justify-center bg-cosmos-elevated text-cosmos-text"
+              className="cosmos-toon-btn inline-flex h-7 w-7 items-center justify-center bg-cosmos-elevated text-cosmos-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -112,27 +119,28 @@ export function GameBottomHud({
         </aside>
       )}
 
-      {promptLabel && !terminalOpen && !mapOpen && !simpleModeOpen && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-44 z-30 flex flex-wrap items-center justify-center gap-2.5 px-4 sm:bottom-24">
+      {/* Prompt contextual [E] / [P] em zona segura acima do joystick/ações */}
+      {promptLabel && !anyOverlayOpen && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-28 z-30 flex flex-wrap items-center justify-center gap-2 px-3 sm:bottom-20 [@media(max-height:480px)]:bottom-16">
           {viewMode === "solar" && nearbyDestination?.canLandOnSurface && (
             <button
               type="button"
               onClick={() => onLand(nearbyDestination.id)}
-              className="cosmos-btn-glow pointer-events-auto inline-flex items-center gap-2 px-5 py-2.5 text-sm sm:text-base"
+              className="cosmos-btn-glow pointer-events-auto inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-xs sm:text-sm"
             >
-              <span className="rounded-tag border-2 border-cosmos-ink bg-cosmos-cream px-2 py-0.5 font-mono text-xs font-bold text-cosmos-ink">
+              <span className="rounded-tag border-2 border-cosmos-ink bg-cosmos-cream px-1.5 py-0.5 font-mono text-[11px] font-bold text-cosmos-ink">
                 P
               </span>
               <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
-              <span>Pousar em {nearbyDestination.namePt}!</span>
+              <span>Pousar em {nearbyDestination.namePt}</span>
             </button>
           )}
           <button
             type="button"
             onClick={onInteract}
-            className="cosmos-toon-btn pointer-events-auto inline-flex items-center gap-2.5 bg-cosmos-gold px-5 py-2.5 font-display text-sm font-bold text-cosmos-ink sm:text-base"
+            className="cosmos-toon-btn pointer-events-auto inline-flex min-h-[42px] items-center gap-2 bg-cosmos-gold px-4 py-2 font-display text-xs font-bold text-cosmos-ink sm:text-sm"
           >
-            <span className="rounded-tag border-2 border-cosmos-ink bg-cosmos-cream px-2 py-0.5 font-mono text-xs font-bold text-cosmos-ink">
+            <span className="rounded-tag border-2 border-cosmos-ink bg-cosmos-cream px-1.5 py-0.5 font-mono text-[11px] font-bold text-cosmos-ink">
               E
             </span>
             <span>{promptLabel}</span>
@@ -141,98 +149,121 @@ export function GameBottomHud({
       )}
 
       {guidedTourStep === null && (
-        <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 px-3 py-3 sm:px-5">
+        <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2 sm:gap-3 sm:px-4 sm:pb-4">
           {viewMode === "hall" ? (
             <>
-              <div className="pointer-events-auto flex items-end gap-3">
+              <div className="pointer-events-auto flex items-end gap-2.5">
                 <ObservatoryRadarMinimap
                   arrowRef={radarArrowRef}
                   collectedStars={collectedStars}
                   onOpenMap={onOpenMap}
                 />
                 <VirtualTouchJoystick onChange={onJoystickChange} />
-                <div className="cosmos-toon-chip hidden items-center gap-2.5 bg-cosmos-surface/95 px-3.5 py-2 font-mono text-[11px] font-bold text-cosmos-text-muted lg:flex">
-                  <Gamepad2
-                    className="h-4 w-4 text-cosmos-gold"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    WASD mover · Shift correr · Espaço pular/jetpack · Arrastar
-                    girar câmera · E interagir
-                  </span>
-                </div>
+                {showControlsHint && (
+                  <button
+                    type="button"
+                    onClick={onDismissControlsHint}
+                    title="Clique para ocultar (tecla H mostra novamente)"
+                    aria-label="Dicas de controle: WASD mover, Shift correr, Espaço pular ou jetpack, arrastar girar câmera, E interagir. Clique para ocultar."
+                    className="cosmos-toon-chip hidden items-center gap-2 bg-cosmos-surface/95 px-3 py-1.5 text-left font-mono text-[11px] font-bold text-cosmos-text-muted transition-opacity hover:text-cosmos-text lg:flex"
+                  >
+                    <Gamepad2
+                      className="h-3.5 w-3.5 shrink-0 text-cosmos-gold"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      WASD mover · Espaço jetpack · E interagir · H ocultar
+                    </span>
+                  </button>
+                )}
               </div>
 
-              <div className="pointer-events-auto flex items-center gap-2">
+              <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2">
                 <button
                   type="button"
-                  onPointerDown={() => onJumpChange(true)}
-                  onPointerUp={() => onJumpChange(false)}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    onJumpChange(true);
+                  }}
+                  onPointerUp={(e) => {
+                    e.stopPropagation();
+                    onJumpChange(false);
+                  }}
                   onPointerLeave={() => onJumpChange(false)}
-                  className="cosmos-toon-btn bg-cosmos-cold px-3.5 py-2.5 font-display text-xs font-bold text-cosmos-ink sm:hidden"
+                  onPointerCancel={() => onJumpChange(false)}
+                  className="cosmos-toon-btn min-h-[40px] touch-none bg-cosmos-cold px-3 py-2 font-display text-xs font-bold text-cosmos-ink sm:hidden [@media(max-height:480px)]:inline-flex [@media(max-height:480px)]:items-center"
                 >
                   Jetpack
                 </button>
                 <button
                   type="button"
                   onClick={onRequestWarp}
-                  className="cosmos-btn-glow inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs sm:px-4 sm:text-sm"
+                  className="cosmos-btn-glow inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs sm:px-4 sm:text-sm"
                 >
                   <Rocket className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="sm:hidden">Voar 3D →</span>
+                  <span className="sm:hidden">Voar 3D</span>
                   <span className="hidden sm:inline">
                     Voar no Universo 3D →
                   </span>
                 </button>
-                <span className="cosmos-toon-chip hidden whitespace-nowrap bg-cosmos-surface/95 px-2.5 py-2 font-mono text-[11px] font-bold text-cosmos-cold sm:inline-block">
-                  {fps} FPS
-                </span>
               </div>
             </>
           ) : viewMode === "surface" && surfaceDestination ? (
             <>
-              <div className="pointer-events-auto flex items-end gap-3">
+              <div className="pointer-events-auto flex items-end gap-2.5">
                 <VirtualTouchJoystick onChange={onJoystickChange} />
-                <div className="cosmos-toon-chip hidden items-center gap-2.5 bg-cosmos-surface/95 px-3.5 py-2 font-mono text-[11px] font-bold text-cosmos-text lg:flex">
-                  <Gamepad2
-                    className="h-4 w-4 text-cosmos-gold"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    WASD caminhar · Espaço pular (
-                    {surfaceDestination.gravityRatio
-                      .toFixed(2)
-                      .replace(".", ",")}
-                    g) · E detalhes · L decolar
-                  </span>
-                </div>
+                {showControlsHint && (
+                  <button
+                    type="button"
+                    onClick={onDismissControlsHint}
+                    aria-label="Dicas de controle na superfície. Clique para ocultar."
+                    className="cosmos-toon-chip hidden items-center gap-2 bg-cosmos-surface/95 px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-text lg:flex"
+                  >
+                    <Gamepad2
+                      className="h-3.5 w-3.5 shrink-0 text-cosmos-gold"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      WASD caminhar · Espaço pular (
+                      {surfaceDestination.gravityRatio
+                        .toFixed(2)
+                        .replace(".", ",")}
+                      g) · L decolar · H ocultar
+                    </span>
+                  </button>
+                )}
               </div>
-              <div className="pointer-events-auto flex items-center gap-2">
+              <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2">
                 <button
                   type="button"
-                  onPointerDown={() => onJumpChange(true)}
-                  onPointerUp={() => onJumpChange(false)}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    onJumpChange(true);
+                  }}
+                  onPointerUp={(e) => {
+                    e.stopPropagation();
+                    onJumpChange(false);
+                  }}
                   onPointerLeave={() => onJumpChange(false)}
-                  className="cosmos-toon-btn bg-cosmos-cold px-3.5 py-2.5 font-display text-xs font-bold text-cosmos-ink sm:hidden"
+                  onPointerCancel={() => onJumpChange(false)}
+                  className="cosmos-toon-btn min-h-[40px] touch-none bg-cosmos-cold px-3 py-2 font-display text-xs font-bold text-cosmos-ink sm:hidden [@media(max-height:480px)]:inline-flex [@media(max-height:480px)]:items-center"
                 >
                   Pular
                 </button>
                 <button
                   type="button"
                   onClick={onOpenSurfaceDetails}
-                  className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-gold px-3.5 py-2 font-display text-xs font-bold text-cosmos-ink sm:text-sm"
+                  className="cosmos-toon-btn inline-flex min-h-[40px] items-center gap-1.5 bg-cosmos-gold px-3 py-2 font-display text-xs font-bold text-cosmos-ink sm:px-3.5 sm:text-sm"
                 >
                   <Info className="h-4 w-4" aria-hidden="true" />
-                  <span>Ver Detalhes</span>
+                  <span className="sm:hidden">Ficha</span>
+                  <span className="hidden sm:inline">Ver Detalhes</span>
                 </button>
-                <span className="cosmos-toon-chip hidden whitespace-nowrap bg-cosmos-surface/95 px-2.5 py-2 font-mono text-[11px] font-bold text-cosmos-cold sm:inline-block">
-                  {fps} FPS
-                </span>
               </div>
             </>
           ) : (
             <div className="pointer-events-auto flex w-full flex-wrap items-center justify-between gap-2">
-              <div className="cosmos-toon-panel flex max-w-full items-center gap-1 overflow-x-auto px-2 py-1.5">
+              <div className="cosmos-toon-panel flex max-w-full items-center gap-1 overflow-x-auto px-1.5 py-1">
                 {sectorDestinations.map((dest) => {
                   const active = selectedDestinationId === dest.id;
                   return (
@@ -243,7 +274,7 @@ export function GameBottomHud({
                         cosmosSound.playUiClick();
                         onSelectDestination(active ? null : dest.id);
                       }}
-                      className={`whitespace-nowrap rounded-tag px-2.5 py-1 font-display text-xs font-bold transition-colors ${
+                      className={`min-h-[34px] whitespace-nowrap rounded-tag px-2.5 py-1 font-display text-xs font-bold transition-colors ${
                         active
                           ? "border-2 border-cosmos-ink bg-cosmos-ignition text-cosmos-ink"
                           : "text-cosmos-text hover:bg-cosmos-elevated"
@@ -255,22 +286,30 @@ export function GameBottomHud({
                 })}
               </div>
 
-              <div className="cosmos-toon-chip flex items-center gap-2.5 bg-cosmos-surface/95 px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-text">
-                {rocketFlightMode && !selectedDestinationId ? (
-                  <span>
-                    WASD voar · Shift acelerar · Espaço/C subir/descer · P
-                    pousar ·{" "}
-                    <strong ref={speedTextRef} className="text-cosmos-gold">
-                      0 km/s
-                    </strong>
-                  </span>
-                ) : focusedDestination?.canLandOnSurface ? (
-                  <span>Arraste para girar · P pousar · Esc volta</span>
-                ) : (
-                  <span>Arraste para girar · Scroll zoom · Esc volta</span>
-                )}
-                <span className="text-cosmos-cold">{fps} FPS</span>
-              </div>
+              {rocketFlightMode && !selectedDestinationId ? (
+                <div className="cosmos-toon-chip flex items-center gap-2 bg-cosmos-surface/95 px-2.5 py-1.5 font-mono text-[11px] font-bold text-cosmos-text">
+                  <strong ref={speedTextRef} className="text-cosmos-gold">
+                    0 km/s
+                  </strong>
+                  {showControlsHint && (
+                    <span className="hidden text-cosmos-text-muted md:inline">
+                      · WASD voar · Shift acelerar · P pousar
+                    </span>
+                  )}
+                </div>
+              ) : (
+                showControlsHint && (
+                  <button
+                    type="button"
+                    onClick={onDismissControlsHint}
+                    className="cosmos-toon-chip hidden bg-cosmos-surface/95 px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-text md:inline-flex"
+                  >
+                    {focusedDestination?.canLandOnSurface
+                      ? "Arraste para girar · P pousar · Esc volta"
+                      : "Arraste para girar · Scroll zoom · Esc volta"}
+                  </button>
+                )
+              )}
             </div>
           )}
         </footer>

@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { CosmicCultureHub } from "@/components/culture/CosmicCultureHub";
+import { AccessibleDialog } from "@/components/game/hub/AccessibleDialog";
 import type { SquadStatus } from "@/components/game/hub/useCosmosSquad";
 import { CosmosAcademyHub } from "@/components/study/CosmosAcademyHub";
 import { CosmosLogo } from "@/components/ui/CosmosLogo";
@@ -207,76 +208,145 @@ export function GameOverlaysModals(p: {
   return (
     <>
       {p.academyOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Academia Cosmos: Trilhas de Estudo e Sala com Amigos estilo Kahoot"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/82 p-3 backdrop-blur-sm sm:p-5"
-          onClick={p.onCloseAcademy}
+        <AccessibleDialog
+          ariaLabel="Academia Cosmos: Trilhas de Estudo e Sala com Amigos estilo Kahoot"
+          maxWidthClass="max-w-[1040px]"
+          panelClassName="p-4 sm:p-7"
+          backdropClassName="bg-cosmos-ink/82"
+          onClose={p.onCloseAcademy}
         >
-          <div
-            className="cosmos-toon-panel max-h-[90vh] w-full max-w-[1040px] overflow-y-auto p-5 sm:p-7"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <CosmosAcademyHub
-              progress={p.academyProgress}
-              onGainXp={p.onGainXp}
-              onClose={p.onCloseAcademy}
-              onJumpToSpace={p.onJumpToSpace}
-              onSummonAlien={p.onSummonAlien}
-            />
-          </div>
-        </div>
+          <CosmosAcademyHub
+            progress={p.academyProgress}
+            onGainXp={p.onGainXp}
+            onClose={p.onCloseAcademy}
+            onJumpToSpace={p.onJumpToSpace}
+            onSummonAlien={p.onSummonAlien}
+          />
+        </AccessibleDialog>
       )}
 
       {p.alienModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Missão secreta de ${p.activeAlienMission.alienName}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/80 p-4 backdrop-blur-sm"
-          onClick={p.onCloseAlien}
+        <AccessibleDialog
+          ariaLabel={`Missão secreta de ${p.activeAlienMission.alienName}`}
+          maxWidthClass="max-w-[560px]"
+          onClose={p.onCloseAlien}
         >
-          <div
-            className="cosmos-toon-panel w-full max-w-[560px] p-5 sm:p-6"
-            onClick={(e) => e.stopPropagation()}
+          <div className="flex items-start justify-between gap-3 border-b-2 border-cosmos-ink pb-3">
+            <div>
+              <span className="cosmos-toon-chip bg-cosmos-success px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-ink">
+                Easter Egg Alienígena · +{p.activeAlienMission.xpReward} XP
+              </span>
+              <h2 className="mt-1.5 font-display text-2xl font-bold text-cosmos-text">
+                {p.activeAlienMission.alienName}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={p.onCloseAlien}
+              className="cosmos-toon-btn min-h-[36px] bg-cosmos-elevated px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
+            >
+              Esc
+            </button>
+          </div>
+          <p className="mt-3 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3 text-xs italic text-cosmos-cold">
+            &ldquo;{p.activeAlienMission.greeting}&rdquo;
+          </p>
+          <p className="mt-3 font-display text-base font-bold text-cosmos-text">
+            {p.activeAlienMission.riddle}
+          </p>
+          <div className="mt-3 space-y-2">
+            {p.activeAlienMission.options.map((opt, idx) => (
+              <button
+                key={idx}
+                type="button"
+                disabled={alienAnswered}
+                onClick={() => p.onAnswerAlien(idx)}
+                className={`cosmos-toon-btn w-full px-3.5 py-2.5 text-left text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold ${
+                  !alienAnswered
+                    ? "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
+                    : idx === p.activeAlienMission.correctIndex
+                      ? "bg-cosmos-success font-extrabold text-cosmos-ink"
+                      : idx === p.alienPickedOption
+                        ? "bg-cosmos-ignition text-cosmos-ink"
+                        : "bg-cosmos-bg/60 text-cosmos-text-muted"
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+          {alienAnswered && (
+            <div className="mt-4 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3.5">
+              <p className="font-mono text-xs font-extrabold uppercase text-cosmos-gold">
+                {alienWon
+                  ? `Transmissão decodificada! +${p.activeAlienMission.xpReward} XP!`
+                  : "Zorg mostrou a resposta correta:"}
+              </p>
+              <p className="mt-1 text-xs text-cosmos-text">
+                {p.activeAlienMission.rewardText}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={p.onNextAlienMission}
+                  className="cosmos-toon-btn bg-cosmos-gold px-4 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink"
+                >
+                  Próximo Enigma do Zorg
+                </button>
+                <button
+                  type="button"
+                  onClick={p.onCloseAlien}
+                  className="cosmos-toon-btn bg-cosmos-surface px-4 py-1.5 font-mono text-xs font-bold text-cosmos-text"
+                >
+                  Voltar à Nave
+                </button>
+              </div>
+            </div>
+          )}
+        </AccessibleDialog>
+      )}
+
+      {p.planetChallengeOpen &&
+        p.surfaceDestination &&
+        p.activePlanetChallenge && (
+          <AccessibleDialog
+            ariaLabel={`Desafio de conquista de ${p.surfaceDestination.namePt}`}
+            maxWidthClass="max-w-[540px]"
+            onClose={p.onClosePlanetChallenge}
           >
             <div className="flex items-start justify-between gap-3 border-b-2 border-cosmos-ink pb-3">
               <div>
-                <span className="cosmos-toon-chip bg-cosmos-success px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-ink">
-                  Easter Egg Alienígena · +{p.activeAlienMission.xpReward} XP
+                <span className="cosmos-toon-chip bg-cosmos-gold px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-ink">
+                  Conquista de Campo · {p.surfaceDestination.namePt} (+100 XP)
                 </span>
                 <h2 className="mt-1.5 font-display text-2xl font-bold text-cosmos-text">
-                  {p.activeAlienMission.alienName}
+                  Amostras coletadas: {p.collectedSurfaceSamplesSize}/3
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={p.onCloseAlien}
-                className="cosmos-toon-btn bg-cosmos-elevated px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text"
+                onClick={p.onClosePlanetChallenge}
+                className="cosmos-toon-btn min-h-[36px] bg-cosmos-elevated px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
               >
                 Esc
               </button>
             </div>
-            <p className="mt-3 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3 text-xs italic text-cosmos-cold">
-              &ldquo;{p.activeAlienMission.greeting}&rdquo;
-            </p>
             <p className="mt-3 font-display text-base font-bold text-cosmos-text">
-              {p.activeAlienMission.riddle}
+              {p.activePlanetChallenge.question}
             </p>
             <div className="mt-3 space-y-2">
-              {p.activeAlienMission.options.map((opt, idx) => (
+              {p.activePlanetChallenge.options.map((opt, idx) => (
                 <button
                   key={idx}
                   type="button"
-                  disabled={alienAnswered}
-                  onClick={() => p.onAnswerAlien(idx)}
-                  className={`cosmos-toon-btn w-full px-3.5 py-2.5 text-left text-xs font-bold ${
-                    !alienAnswered
+                  disabled={pcAnswered}
+                  onClick={() => p.onAnswerPlanetChallenge(idx)}
+                  className={`cosmos-toon-btn w-full px-3.5 py-2.5 text-left text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold ${
+                    !pcAnswered
                       ? "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
-                      : idx === p.activeAlienMission.correctIndex
+                      : idx === p.activePlanetChallenge!.correctIndex
                         ? "bg-cosmos-success font-extrabold text-cosmos-ink"
-                        : idx === p.alienPickedOption
+                        : idx === p.planetChallengePicked
                           ? "bg-cosmos-ignition text-cosmos-ink"
                           : "bg-cosmos-bg/60 text-cosmos-text-muted"
                   }`}
@@ -285,180 +355,84 @@ export function GameOverlaysModals(p: {
                 </button>
               ))}
             </div>
-            {alienAnswered && (
+            {pcAnswered && (
               <div className="mt-4 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3.5">
-                <p className="font-mono text-xs font-extrabold uppercase text-cosmos-gold">
-                  {alienWon
-                    ? `Transmissão decodificada! +${p.activeAlienMission.xpReward} XP!`
-                    : "Zorg mostrou a resposta correta:"}
+                <p className="font-mono text-xs font-extrabold uppercase text-cosmos-success">
+                  {pcWon
+                    ? `${p.surfaceDestination.namePt} conquistado! +100 XP!`
+                    : "Quase lá — tente novamente."}
                 </p>
                 <p className="mt-1 text-xs text-cosmos-text">
-                  {p.activeAlienMission.rewardText}
+                  {p.activePlanetChallenge.factReward}
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={p.onNextAlienMission}
-                    className="cosmos-toon-btn bg-cosmos-gold px-4 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink"
-                  >
-                    Próximo Enigma do Zorg
-                  </button>
-                  <button
-                    type="button"
-                    onClick={p.onCloseAlien}
-                    className="cosmos-toon-btn bg-cosmos-surface px-4 py-1.5 font-mono text-xs font-bold text-cosmos-text"
-                  >
-                    Voltar à Nave
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {p.planetChallengeOpen &&
-        p.surfaceDestination &&
-        p.activePlanetChallenge && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Desafio de conquista de ${p.surfaceDestination.namePt}`}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/80 p-4 backdrop-blur-sm"
-            onClick={p.onClosePlanetChallenge}
-          >
-            <div
-              className="cosmos-toon-panel w-full max-w-[540px] p-5 sm:p-6"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-3 border-b-2 border-cosmos-ink pb-3">
-                <div>
-                  <span className="cosmos-toon-chip bg-cosmos-gold px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-ink">
-                    Conquista de Campo · {p.surfaceDestination.namePt} (+100 XP)
-                  </span>
-                  <h2 className="mt-1.5 font-display text-2xl font-bold text-cosmos-text">
-                    Amostras coletadas: {p.collectedSurfaceSamplesSize}/3
-                  </h2>
-                </div>
                 <button
                   type="button"
                   onClick={p.onClosePlanetChallenge}
-                  className="cosmos-toon-btn bg-cosmos-elevated px-2.5 py-1 font-mono text-xs font-bold text-cosmos-text"
+                  className="cosmos-toon-btn mt-3 bg-cosmos-gold px-4 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink"
                 >
-                  Esc
+                  Continuar Exploração
                 </button>
               </div>
-              <p className="mt-3 font-display text-base font-bold text-cosmos-text">
-                {p.activePlanetChallenge.question}
-              </p>
-              <div className="mt-3 space-y-2">
-                {p.activePlanetChallenge.options.map((opt, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={pcAnswered}
-                    onClick={() => p.onAnswerPlanetChallenge(idx)}
-                    className={`cosmos-toon-btn w-full px-3.5 py-2.5 text-left text-xs font-bold ${
-                      !pcAnswered
-                        ? "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
-                        : idx === p.activePlanetChallenge!.correctIndex
-                          ? "bg-cosmos-success font-extrabold text-cosmos-ink"
-                          : idx === p.planetChallengePicked
-                            ? "bg-cosmos-ignition text-cosmos-ink"
-                            : "bg-cosmos-bg/60 text-cosmos-text-muted"
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {pcAnswered && (
-                <div className="mt-4 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3.5">
-                  <p className="font-mono text-xs font-extrabold uppercase text-cosmos-success">
-                    {pcWon
-                      ? `${p.surfaceDestination.namePt} conquistado! +100 XP!`
-                      : "Quase lá — tente novamente."}
-                  </p>
-                  <p className="mt-1 text-xs text-cosmos-text">
-                    {p.activePlanetChallenge.factReward}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={p.onClosePlanetChallenge}
-                    className="cosmos-toon-btn mt-3 bg-cosmos-gold px-4 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink"
-                  >
-                    Continuar Exploração
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+            )}
+          </AccessibleDialog>
         )}
 
       {p.cultureOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Console da Biblioteca Cósmica, Teorias e Enigmas"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/82 p-3 backdrop-blur-sm sm:p-5"
-          onClick={p.onCloseCulture}
+        <AccessibleDialog
+          ariaLabel="Console da Biblioteca Cósmica, Teorias e Enigmas"
+          maxWidthClass="max-w-[1040px]"
+          panelClassName="p-4 sm:p-7"
+          backdropClassName="bg-cosmos-ink/82"
+          onClose={p.onCloseCulture}
         >
-          <div
-            className="cosmos-toon-panel max-h-[90vh] w-full max-w-[1040px] overflow-y-auto p-5 sm:p-7"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <CosmicCultureHub
-              embedded
-              onCloseEmbedded={p.onCloseCulture}
-              onJumpToSpace={p.onJumpToSpace}
-            />
-          </div>
-        </div>
+          <CosmicCultureHub
+            embedded
+            onCloseEmbedded={p.onCloseCulture}
+            onJumpToSpace={p.onJumpToSpace}
+          />
+        </AccessibleDialog>
       )}
 
       {p.simpleModeOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navegação por páginas diretas"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-cosmos-ink/80 p-4 backdrop-blur-sm"
-          onClick={p.onCloseSimpleMode}
+        <AccessibleDialog
+          ariaLabelledBy="cosmos-pages-title"
+          maxWidthClass="max-w-[680px]"
+          panelClassName="p-5 sm:p-6"
+          onClose={p.onCloseSimpleMode}
         >
-          <div
-            className="cosmos-toon-panel max-h-[86vh] w-full max-w-[680px] overflow-y-auto p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b-2 border-cosmos-ink pb-4">
-              <h2 className="font-display text-2xl font-bold text-cosmos-text">
-                Todas as páginas do Cosmos
-              </h2>
-              <button
-                type="button"
-                onClick={p.onCloseSimpleMode}
-                className="cosmos-toon-btn bg-cosmos-elevated px-3 py-1.5 font-mono text-xs font-bold text-cosmos-text"
-              >
-                Fechar [Esc]
-              </button>
-            </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {SIMPLE_MODE_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={p.onCloseSimpleMode}
-                  className="cosmos-toon-btn bg-cosmos-elevated/90 p-4 hover:bg-cosmos-surface"
-                >
-                  <p className="font-display text-base font-bold text-cosmos-text">
-                    {item.label}
-                  </p>
-                  <p className="mt-1 text-xs text-cosmos-text-muted">
-                    {item.description}
-                  </p>
-                </Link>
-              ))}
-            </div>
+          <div className="flex items-center justify-between gap-3 border-b-2 border-cosmos-ink pb-4">
+            <h2
+              id="cosmos-pages-title"
+              className="font-display text-2xl font-bold text-cosmos-text"
+            >
+              Todas as páginas do Cosmos
+            </h2>
+            <button
+              type="button"
+              onClick={p.onCloseSimpleMode}
+              className="cosmos-toon-btn min-h-[38px] shrink-0 bg-cosmos-elevated px-3 py-1.5 font-mono text-xs font-bold text-cosmos-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
+            >
+              Fechar [Esc]
+            </button>
           </div>
-        </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {SIMPLE_MODE_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={p.onCloseSimpleMode}
+                className="cosmos-toon-btn bg-cosmos-elevated/90 p-4 hover:bg-cosmos-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
+              >
+                <p className="font-display text-base font-bold text-cosmos-text">
+                  {item.label}
+                </p>
+                <p className="mt-1 text-xs text-cosmos-text-muted">
+                  {item.description}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </AccessibleDialog>
       )}
     </>
   );

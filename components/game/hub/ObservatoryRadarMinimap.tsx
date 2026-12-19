@@ -30,7 +30,7 @@ export function ObservatoryRadarMinimap({
       onClick={onOpenMap}
       title="Abrir Mapa Completo e Teleporte"
       aria-label="Minimapa radar do Observatório Cosmos — clique para abrir o mapa de teleporte"
-      className="cosmos-toon-panel group relative hidden h-[132px] w-[132px] items-center justify-center overflow-hidden p-1.5 transition-transform hover:scale-105 sm:flex"
+      className="cosmos-toon-panel group relative hidden h-[132px] w-[132px] items-center justify-center overflow-hidden p-1.5 transition-transform hover:scale-105 sm:flex [@media(max-height:480px)]:hidden"
     >
       <svg viewBox="0 0 120 120" className="h-full w-full">
         <rect
@@ -187,10 +187,10 @@ export function VirtualTouchJoystick({
       onPointerUp={handleUp}
       onPointerCancel={handleUp}
       aria-label="Joystick virtual para movimentação"
-      className="cosmos-toon-panel relative flex h-28 w-28 touch-none items-center justify-center rounded-full sm:hidden"
+      className="cosmos-toon-panel relative flex h-24 w-24 touch-none select-none items-center justify-center rounded-full sm:hidden [@media(max-height:480px)]:flex [@media(max-height:480px)]:h-20 [@media(max-height:480px)]:w-20"
     >
       <div
-        className="h-11 w-11 rounded-full border-2 border-cosmos-ink bg-cosmos-ignition shadow-[2px_2px_0_var(--cosmos-ink)]"
+        className="h-10 w-10 rounded-full border-2 border-cosmos-ink bg-cosmos-ignition shadow-[2px_2px_0_var(--cosmos-ink)] [@media(max-height:480px)]:h-8 [@media(max-height:480px)]:w-8"
         style={{
           transform: `translate(${knob.x.toFixed(1)}px, ${knob.y.toFixed(1)}px)`,
         }}

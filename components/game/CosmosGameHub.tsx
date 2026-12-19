@@ -19,6 +19,7 @@ import {
   SquadPanel,
   WebglFallbackView,
 } from "@/components/game/hub/GameOverlaysModals";
+import { GameSettingsModal } from "@/components/game/hub/GameSettingsModal";
 import { GameTopHud } from "@/components/game/hub/GameTopHud";
 import {
   DEFAULT_ACADEMY_PROGRESS,
@@ -114,6 +115,8 @@ export function CosmosGameHub({
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [simpleModeOpen, setSimpleModeOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [controlsHintVisible, setControlsHintVisible] = useState(true);
   const [cultureOpen, setCultureOpen] = useState(false);
   const [academyOpen, setAcademyOpen] = useState(false);
   const [realScaleMode, setRealScaleMode] = useState(false);
@@ -168,6 +171,8 @@ export function CosmosGameHub({
   const lastWingRef = useRef<GameWingId>("central");
   const lastSectorRef = useRef<CosmicSectorId>("sistema-solar");
   const toastTimerRef = useRef<number | null>(null);
+  const hintTimerRef = useRef<number | null>(null);
+  const hintInteractedRef = useRef(false);
   const surfaceTakeOffAtRef = useRef(0);
   const markerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const inputRef = useRef<GameInputState>({
@@ -184,14 +189,43 @@ export function CosmosGameHub({
     dragPitchDelta: 0,
     wheelZoomDelta: 0,
   });
-  const dragRef = useRef({
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    pointerType: string;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    moved: number;
+  }>({
     active: false,
+    pointerId: null,
+    pointerType: "mouse",
     startX: 0,
     startY: 0,
     lastX: 0,
     lastY: 0,
     moved: 0,
   });
+
+  const scheduleHideControlsHint = useCallback((delayMs: number) => {
+    if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
+    hintTimerRef.current = window.setTimeout(() => {
+      setControlsHintVisible(false);
+    }, delayMs);
+  }, []);
+
+  const handleUserMoveHint = useCallback(() => {
+    if (hintInteractedRef.current) return;
+    hintInteractedRef.current = true;
+    scheduleHideControlsHint(2000);
+  }, [scheduleHideControlsHint]);
+
+  const toggleControlsHint = useCallback(() => {
+    if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
+    setControlsHintVisible((prev) => !prev);
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -211,6 +245,19 @@ export function CosmosGameHub({
   useEffect(() => {
     viewModeRef.current = viewMode;
   }, [viewMode]);
+
+  useEffect(() => {
+    if (guidedTourStep !== null) return;
+    hintInteractedRef.current = false;
+    const rafId = window.requestAnimationFrame(() => {
+      setControlsHintVisible(true);
+      scheduleHideControlsHint(7000);
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
+    };
+  }, [viewMode, guidedTourStep, scheduleHideControlsHint]);
 
   useEffect(() => {
     const onVis = () => setTabHidden(document.hidden);
@@ -700,6 +747,7 @@ export function CosmosGameHub({
     academyOpen,
     cultureOpen,
     simpleModeOpen,
+    settingsOpen,
     mapOpen,
     terminalOpen,
     surfaceDetailsOpen,
@@ -711,6 +759,7 @@ export function CosmosGameHub({
     setAcademyOpen,
     setCultureOpen,
     setSimpleModeOpen,
+    setSettingsOpen,
     setMapOpen,
     setTerminalOpen,
     setSurfaceDetailsOpen,
@@ -729,6 +778,8 @@ export function CosmosGameHub({
     cycleCameraMode,
     handleToggleZeroG: exhibits.handleToggleZeroG,
     toggleSound,
+    toggleControlsHint,
+    onUserMoveHint: handleUserMoveHint,
   });
 
   const focusedDestination = useMemo(() => {
@@ -793,10 +844,13 @@ export function CosmosGameHub({
       data-view-mode={viewMode}
     >
       <div
-        className="absolute inset-0 cursor-grab active:cursor-grabbing"
+        className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
         onPointerDown={(e) => {
+          if (dragRef.current.active) return;
           dragRef.current = {
             active: true,
+            pointerId: e.pointerId,
+            pointerType: e.pointerType || "mouse",
             startX: e.clientX,
             startY: e.clientY,
             lastX: e.clientX,
@@ -805,18 +859,30 @@ export function CosmosGameHub({
           };
         }}
         onPointerMove={(e) => {
-          if (!dragRef.current.active) return;
+          if (
+            !dragRef.current.active ||
+            e.pointerId !== dragRef.current.pointerId
+          )
+            return;
           const dx = e.clientX - dragRef.current.lastX;
           const dy = e.clientY - dragRef.current.lastY;
           dragRef.current.lastX = e.clientX;
           dragRef.current.lastY = e.clientY;
           dragRef.current.moved += Math.hypot(dx, dy);
-          inputRef.current.dragYawDelta += dx * 0.0055;
-          inputRef.current.dragPitchDelta += dy * 0.0045;
+          if (dragRef.current.moved > 10) handleUserMoveHint();
+          const isTouch = dragRef.current.pointerType === "touch";
+          inputRef.current.dragYawDelta += dx * (isTouch ? 0.0068 : 0.0055);
+          inputRef.current.dragPitchDelta += dy * (isTouch ? 0.0052 : 0.0045);
         }}
-        onPointerUp={() => {
-          const wasClick = dragRef.current.active && dragRef.current.moved < 8;
+        onPointerUp={(e) => {
+          if (
+            !dragRef.current.active ||
+            e.pointerId !== dragRef.current.pointerId
+          )
+            return;
+          const wasClick = dragRef.current.moved < 8;
           dragRef.current.active = false;
+          dragRef.current.pointerId = null;
           if (
             wasClick &&
             viewMode === "surface" &&
@@ -831,8 +897,10 @@ export function CosmosGameHub({
             }, 30);
           }
         }}
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
+          if (e.pointerId !== dragRef.current.pointerId) return;
           dragRef.current.active = false;
+          dragRef.current.pointerId = null;
         }}
         onWheel={(e) => {
           inputRef.current.wheelZoomDelta += e.deltaY;
@@ -955,6 +1023,14 @@ export function CosmosGameHub({
         </div>
       )}
 
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {viewMode === "hall"
+          ? `Nave Cosmos — ${WING_META[currentWing].name}`
+          : viewMode === "surface" && surfaceDestination
+            ? `Superfície de ${surfaceDestination.namePt}`
+            : `${SECTOR_JUMP_POINTS[currentSpaceSector].label} — modo ${solarMode}`}
+      </div>
+
       {guidedTourStep === null && (
         <GameTopHud
           viewMode={viewMode}
@@ -969,19 +1045,14 @@ export function CosmosGameHub({
           collectedSurfaceSamples={collectedSurfaceSamples}
           collectedStarsSize={collectedStars.size}
           discoveredToysSize={exhibits.discoveredToys.size}
-          cameraMode={cameraMode}
-          zeroG={exhibits.zeroG}
-          soundOn={soundOn}
-          realScaleMode={realScaleMode}
           squadStatus={squad.squadStatus}
           squadPeerCount={squad.squadPeers.length}
           academyOpen={academyOpen}
           cultureOpen={cultureOpen}
+          settingsOpen={settingsOpen}
           academyProgress={exhibits.academyProgress}
-          alienActive={alienActive}
           liteMode={liteMode}
           autoLiteTriggered={autoLiteTriggered}
-          performanceProfile={performanceProfile}
           softwareWebglRenderer={softwareWebglRenderer}
           braveTipDismissed={braveTipDismissed}
           mapOpen={mapOpen}
@@ -994,51 +1065,47 @@ export function CosmosGameHub({
           onOpenMap={() => setMapOpen(true)}
           onToggleMap={() => {
             cosmosSound.playUiClick();
+            setSettingsOpen(false);
+            setSimpleModeOpen(false);
+            setAcademyOpen(false);
+            setCultureOpen(false);
             setMapOpen((prev) => !prev);
-          }}
-          onCycleCamera={cycleCameraMode}
-          onToggleZeroG={exhibits.handleToggleZeroG}
-          onToggleSurfaceDetails={() => {
-            cosmosSound.playScannerBeep();
-            setSurfaceDetailsOpen((prev) => !prev);
           }}
           onSelectSolarMode={handleSelectSolarMode}
           onChangeOrreryDate={setOrreryDateIso}
-          onToggleSound={toggleSound}
-          onStartTour={() => {
-            cosmosSound.playAstroVoiceBlip(0);
-            setCultureOpen(false);
-            setTerminalOpen(false);
-            setMapOpen(false);
-            setViewMode("hall");
-            setGuidedTourStep(0);
-          }}
-          onToggleRealScale={() => {
-            cosmosSound.playUiClick();
-            setRealScaleMode((p) => !p);
-          }}
-          onToggleSquad={() => {
-            cosmosSound.playUiClick();
-            squad.setSquadOpen((p) => !p);
-          }}
           onToggleAcademy={() => {
             cosmosSound.playUiClick();
             setMapOpen(false);
             setTerminalOpen(false);
             setCultureOpen(false);
+            setSettingsOpen(false);
+            setSimpleModeOpen(false);
             setAcademyOpen((prev) => !prev);
           }}
-          onSummonAlien={handleSummonAlien}
           onToggleCulture={() => {
             cosmosSound.playUiClick();
             setMapOpen(false);
             setTerminalOpen(false);
             setAcademyOpen(false);
+            setSettingsOpen(false);
+            setSimpleModeOpen(false);
             setCultureOpen((prev) => !prev);
           }}
-          onToggleLite={toggleLiteMode}
+          onToggleSettings={() => {
+            cosmosSound.playUiClick();
+            setMapOpen(false);
+            setTerminalOpen(false);
+            setAcademyOpen(false);
+            setCultureOpen(false);
+            setSimpleModeOpen(false);
+            setSettingsOpen((prev) => !prev);
+          }}
           onToggleSimpleMode={() => {
             cosmosSound.playUiClick();
+            setMapOpen(false);
+            setSettingsOpen(false);
+            setAcademyOpen(false);
+            setCultureOpen(false);
             setSimpleModeOpen((prev) => !prev);
           }}
           onJumpToSector={handleJumpToSector}
@@ -1050,29 +1117,15 @@ export function CosmosGameHub({
         />
       )}
 
-      {squad.squadOpen && (
-        <SquadPanel
-          squadName={squad.squadName}
-          squadCodeInput={squad.squadCodeInput}
-          squadStatus={squad.squadStatus}
-          squadPeers={squad.squadPeers}
-          squadChat={squad.squadChat}
-          squadChatInput={squad.squadChatInput}
-          onNameChange={squad.setSquadName}
-          onCodeChange={squad.setSquadCodeInput}
-          onChatInputChange={squad.setSquadChatInput}
-          onJoin={squad.joinSquad}
-          onLeave={squad.leaveSquad}
-          onSendChat={squad.sendChat}
-          onClose={() => squad.setSquadOpen(false)}
-        />
-      )}
-
       {toastMsg && (
-        <div className="pointer-events-none fixed inset-x-0 top-28 z-40 flex justify-center px-4">
-          <div className="cosmos-toon-chip inline-flex items-center gap-2 bg-cosmos-cream px-4 py-2 font-display text-sm font-bold text-cosmos-ink">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4 sm:top-20"
+        >
+          <div className="cosmos-toon-chip inline-flex items-center gap-2 bg-cosmos-cream px-4 py-2 font-display text-xs font-bold text-cosmos-ink sm:text-sm">
             <Sparkles
-              className="h-4 w-4 text-cosmos-ignition"
+              className="h-4 w-4 shrink-0 text-cosmos-ignition"
               aria-hidden="true"
             />
             <span>{toastMsg}</span>
@@ -1082,12 +1135,13 @@ export function CosmosGameHub({
 
       <GameBottomHud
         viewMode={viewMode}
-        fps={fps}
         rocketFlightMode={rocketFlightMode}
         guidedTourStep={guidedTourStep}
         terminalOpen={terminalOpen}
         mapOpen={mapOpen}
         simpleModeOpen={simpleModeOpen}
+        settingsOpen={settingsOpen}
+        showControlsHint={controlsHintVisible}
         promptLabel={promptLabel}
         nearbyDestination={nearbyDestination}
         focusedDestination={focusedDestination}
@@ -1101,9 +1155,14 @@ export function CosmosGameHub({
         onJoystickChange={(x, y) => {
           inputRef.current.joyX = x;
           inputRef.current.joyY = y;
+          if (Math.hypot(x, y) > 0.12) handleUserMoveHint();
         }}
         onJumpChange={(pressed) => {
           inputRef.current.jump = pressed;
+        }}
+        onDismissControlsHint={() => {
+          if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
+          setControlsHintVisible(false);
         }}
         onCloseDiscovery={() => exhibits.setActiveDiscovery(null)}
         onOpenMap={() => setMapOpen(true)}
@@ -1191,6 +1250,78 @@ export function CosmosGameHub({
             />
           </div>
         </aside>
+      )}
+
+      {squad.squadOpen && (
+        <SquadPanel
+          squadName={squad.squadName}
+          squadCodeInput={squad.squadCodeInput}
+          squadStatus={squad.squadStatus}
+          squadPeers={squad.squadPeers}
+          squadChat={squad.squadChat}
+          squadChatInput={squad.squadChatInput}
+          onNameChange={squad.setSquadName}
+          onCodeChange={squad.setSquadCodeInput}
+          onChatInputChange={squad.setSquadChatInput}
+          onJoin={squad.joinSquad}
+          onLeave={squad.leaveSquad}
+          onSendChat={squad.sendChat}
+          onClose={() => squad.setSquadOpen(false)}
+        />
+      )}
+
+      {settingsOpen && (
+        <GameSettingsModal
+          viewMode={viewMode}
+          cameraMode={cameraMode}
+          zeroG={exhibits.zeroG}
+          soundOn={soundOn}
+          liteMode={liteMode}
+          autoLiteTriggered={autoLiteTriggered}
+          performanceProfile={performanceProfile}
+          fps={fps}
+          realScaleMode={realScaleMode}
+          squadStatus={squad.squadStatus}
+          squadPeerCount={squad.squadPeers.length}
+          controlsHintVisible={controlsHintVisible}
+          alienActive={alienActive}
+          onClose={() => setSettingsOpen(false)}
+          onCycleCamera={cycleCameraMode}
+          onToggleZeroG={exhibits.handleToggleZeroG}
+          onToggleSound={toggleSound}
+          onToggleLite={toggleLiteMode}
+          onToggleRealScale={() => {
+            cosmosSound.playUiClick();
+            setRealScaleMode((p) => !p);
+          }}
+          onOpenSquad={() => {
+            cosmosSound.playUiClick();
+            setSettingsOpen(false);
+            squad.setSquadOpen(true);
+          }}
+          onStartTour={() => {
+            cosmosSound.playAstroVoiceBlip(0);
+            setSettingsOpen(false);
+            setCultureOpen(false);
+            setTerminalOpen(false);
+            setMapOpen(false);
+            setViewMode("hall");
+            setGuidedTourStep(0);
+          }}
+          onOpenSimpleMode={() => {
+            cosmosSound.playUiClick();
+            setSettingsOpen(false);
+            setSimpleModeOpen(true);
+          }}
+          onToggleControlsHint={() => {
+            toggleControlsHint();
+            setSettingsOpen(false);
+          }}
+          onSummonAlien={() => {
+            setSettingsOpen(false);
+            handleSummonAlien();
+          }}
+        />
       )}
 
       {mapOpen && (

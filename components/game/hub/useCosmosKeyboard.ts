@@ -16,6 +16,7 @@ interface UseCosmosKeyboardArgs {
   academyOpen: boolean;
   cultureOpen: boolean;
   simpleModeOpen: boolean;
+  settingsOpen: boolean;
   mapOpen: boolean;
   terminalOpen: boolean;
   surfaceDetailsOpen: boolean;
@@ -27,6 +28,7 @@ interface UseCosmosKeyboardArgs {
   setAcademyOpen: (v: boolean) => void;
   setCultureOpen: (v: boolean) => void;
   setSimpleModeOpen: (v: boolean) => void;
+  setSettingsOpen: (v: boolean) => void;
   setMapOpen: (v: boolean) => void;
   setTerminalOpen: (v: boolean) => void;
   setSurfaceDetailsOpen: (v: boolean) => void;
@@ -40,6 +42,8 @@ interface UseCosmosKeyboardArgs {
   cycleCameraMode: () => void;
   handleToggleZeroG: () => void;
   toggleSound: () => void;
+  toggleControlsHint: () => void;
+  onUserMoveHint?: () => void;
 }
 
 /**
@@ -55,6 +59,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     academyOpen,
     cultureOpen,
     simpleModeOpen,
+    settingsOpen,
     mapOpen,
     terminalOpen,
     surfaceDetailsOpen,
@@ -66,6 +71,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     setAcademyOpen,
     setCultureOpen,
     setSimpleModeOpen,
+    setSettingsOpen,
     setMapOpen,
     setTerminalOpen,
     setSurfaceDetailsOpen,
@@ -79,6 +85,8 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     cycleCameraMode,
     handleToggleZeroG,
     toggleSound,
+    toggleControlsHint,
+    onUserMoveHint,
   } = args;
 
   useEffect(() => {
@@ -96,6 +104,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         else if (planetChallengeOpen) setPlanetChallengeOpen(false);
         else if (academyOpen) setAcademyOpen(false);
         else if (cultureOpen) setCultureOpen(false);
+        else if (settingsOpen) setSettingsOpen(false);
         else if (simpleModeOpen) setSimpleModeOpen(false);
         else if (mapOpen) setMapOpen(false);
         else if (terminalOpen) setTerminalOpen(false);
@@ -141,6 +150,10 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         toggleSound();
         return;
       }
+      if (code === "KeyH") {
+        toggleControlsHint();
+        return;
+      }
 
       if (
         guidedTourStep !== null ||
@@ -148,11 +161,26 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         alienModalOpen ||
         planetChallengeOpen ||
         cultureOpen ||
+        settingsOpen ||
         terminalOpen ||
         mapOpen ||
         simpleModeOpen
       )
         return;
+
+      if (
+        onUserMoveHint &&
+        (code === "KeyW" ||
+          code === "KeyS" ||
+          code === "KeyA" ||
+          code === "KeyD" ||
+          code === "ArrowUp" ||
+          code === "ArrowDown" ||
+          code === "ArrowLeft" ||
+          code === "ArrowRight")
+      ) {
+        onUserMoveHint();
+      }
 
       if (
         autopilotTargetId &&
@@ -217,6 +245,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     academyOpen,
     cultureOpen,
     simpleModeOpen,
+    settingsOpen,
     mapOpen,
     terminalOpen,
     surfaceDetailsOpen,
@@ -228,6 +257,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     setAcademyOpen,
     setCultureOpen,
     setSimpleModeOpen,
+    setSettingsOpen,
     setMapOpen,
     setTerminalOpen,
     setSurfaceDetailsOpen,
@@ -241,5 +271,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     cycleCameraMode,
     handleToggleZeroG,
     toggleSound,
+    toggleControlsHint,
+    onUserMoveHint,
   ]);
 }
