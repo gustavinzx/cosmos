@@ -42,12 +42,12 @@ export function Footer({ customLogoSrc }: FooterProps) {
             </Link>
 
             <p className="font-display text-base font-bold text-cosmos-gold">
-              Explore. Aprenda. Descubra o universo ilustrado.
+              Computador de bordo Cosmos · Telemetria orbital e acervo público.
             </p>
 
             <p className="max-w-md text-sm leading-relaxed text-cosmos-text-muted">
-              Uma plataforma interativa em estilo HQ espacial com 12 modelos 3D
-              oficiais da NASA e telemetria real de astronomia.
+              Observatório 3D com 17 modelos oficiais da NASA, 433 verbetes
+              verificados e dados públicos ao vivo. Gravidade opcional.
             </p>
 
             <div className="flex items-center gap-2.5 pt-1">

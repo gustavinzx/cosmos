@@ -1,4 +1,4 @@
-# Créditos, Fontes e Licenças — Cosmos 4.0 "Nave"
+# Créditos, Fontes e Licenças — Cosmos v5 ("HQ Espacial")
 
 > Projeto educativo independente, **sem afiliação institucional com a NASA, ESA, JPL, NOAA ou SpaceX**. Todos os assets 3D, texturas, imagens científicas, APIs públicas, fontes tipográficas e bibliotecas têm origem e licença verificadas abaixo.
 
@@ -55,10 +55,11 @@ Auditoria completa em [`docs/ASSETS-3D.md`](ASSETS-3D.md) (todos aguardando down
 - **NOAA Space Weather Prediction Center (GOES)** — Dados públicos de erupções em raios X (`https://www.swpc.noaa.gov/`).
 - **Where the ISS at?** (`NORAD 25544`) — Rastreamento orbital público em tempo real (`https://wheretheiss.at/`).
 - **The Space Devs — Launch Library 2** — Agenda global de lançamentos espaciais (`https://thespacedevs.com/llapi`).
+- **Catálogos astronômicos abertos (IAU, Messier, SETI Institute)** — Referências para constelações, objetos Messier e contexto histórico dos Arquivos Classificados e Easter Eggs.
 
 ## 5. Tipografia e Ícones
 
-- **Fontes:** `Unbounded` (Display), `DM Sans` (Corpo/UI) e `JetBrains Mono` (Dados/Telemetria) — licença **SIL Open Font License 1.1**, carregadas via `next/font/google`.
+- **Fontes:** `Fredoka` (Display/Títulos), `Nunito` (Corpo/UI) e `Space Mono` (Dados/Telemetria) — licença **SIL Open Font License 1.1**, carregadas via `next/font/google`.
 - **Ícones:** `lucide-react` — licença **ISC**.
 
 ## 6. Materiais PBR do Casco e Shaders GLSL Autorais

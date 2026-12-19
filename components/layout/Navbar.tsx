@@ -296,7 +296,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
               </nav>
 
               <p className="border-t-2 border-cosmos-ink pt-4 font-mono text-xs leading-relaxed text-cosmos-text-muted">
-                Explore. Aprenda. Descubra. Dados científicos abertos da NASA.
+                Computador de bordo Cosmos · Dados públicos da NASA, JPL e NOAA.
               </p>
             </motion.div>
           </div>

@@ -37,11 +37,11 @@ export interface GuidedTourStop {
 export const GUIDED_TOUR_STOPS: readonly GuidedTourStop[] = [
   {
     step: 0,
-    badge: "01/03 · BEM-VINDO",
-    title: "Oi! Sou o Comandante Astro.",
+    badge: "01/03 · TELEMETRIA INICIAL",
+    title: "Comandante Astro na escuta.",
     speech:
-      "Esta é a Nave Cosmos: explore usando WASD (ou joystick no celular) e arraste a tela para girar a câmera.",
-    tip: "Você pode pular quando quiser com [Esc].",
+      "Nave Cosmos operacional. Desloque-se com WASD (ou joystick no toque) e arraste para orientar a câmera. A gravidade interna é desligável.",
+    tip: "Encerre o briefing quando quiser com [Esc].",
     wing: "central",
     astroPos: [0, 0, 3.3],
     astroYaw: Math.PI,
@@ -52,11 +52,11 @@ export const GUIDED_TOUR_STOPS: readonly GuidedTourStop[] = [
   },
   {
     step: 1,
-    badge: "02/03 · ESTAÇÕES",
-    title: "Dados reais em cada ala.",
+    badge: "02/03 · CONSOLES E DADOS",
+    title: "Cada ala lê fontes reais.",
     speech:
-      "Chegue perto de um console ou experimento e aperte [E] para abrir dados ao vivo da NASA, ESA e NOAA e ganhar estrelas e XP.",
-    tip: "Ajustes de câmera, som, Zero-G e Modo Leve ficam em Config.",
+      "Aproxime-se de um console e pressione [E] para consultar dados públicos da NASA, JPL e NOAA. Zero chutes; cada número traz origem.",
+    tip: "Câmera, áudio, Zero-G, Esquadrão e Modo Leve ficam em Config.",
     wing: "central",
     astroPos: [3.8, 0, -2.8],
     astroYaw: 0.7,
@@ -67,11 +67,11 @@ export const GUIDED_TOUR_STOPS: readonly GuidedTourStop[] = [
   },
   {
     step: 2,
-    badge: "03/03 · UNIVERSO 3D",
-    title: "Voe pelo Sistema Solar e além.",
+    badge: "03/03 · SETOR EXTERNO",
+    title: "Sistema Solar e além.",
     speech:
-      "Atravesse o Portal Norte (ou clique em Voar 3D) para pilotar até planetas, exoplanetas e galáxias — e pousar na superfície.",
-    tip: "Pronto para decolar?",
+      "Cruze o Portal Norte (ou acione Voar 3D) para pilotar até planetas, exoplanetas e 12 galáxias — viagens intergalácticas são simuladas e rotuladas.",
+    tip: "Propulsores prontos. Autorização de decolagem concedida.",
     wing: "norte",
     astroPos: [0, 0, -19.2],
     astroYaw: Math.PI,

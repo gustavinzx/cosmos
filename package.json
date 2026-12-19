@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "check:tokens": "node scripts/check-design-tokens.ts",
+    "audit:style": "node scripts/audit-style.ts",
     "check:assets": "node --test \"lib/assets/manifest.test.ts\"",
     "assets:optimize": "node scripts/otimizar-modelos.mjs",
     "clean": "node -e \"const fs=require('node:fs'); for (const d of ['.next','.next-dev']) fs.rmSync(d,{recursive:true,force:true});\"",

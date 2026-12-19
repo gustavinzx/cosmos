@@ -132,9 +132,9 @@ export function DesignShowcase({ customLogoSrc }: DesignShowcaseProps) {
         className="border-t border-cosmos-border py-12"
       >
         <SectionTitle
-          meta="01 · Specimen em português (Estágio H1)"
-          title="Comparativo tipográfico com diacríticos"
-          description="Teste real de acentuação em português para validar a escolha entre o conjunto principal (Unbounded + DM Sans + JetBrains Mono) e a alternativa (Sora + Inter + IBM Plex Mono)."
+          meta="01 · Specimen em português (Design v5)"
+          title="Tipografia ativa com diacríticos"
+          description="Teste real de acentuação em português para o conjunto ativo do Design System v5 (Fredoka + Nunito + Space Mono)."
         />
 
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -143,13 +143,13 @@ export function DesignShowcase({ customLogoSrc }: DesignShowcaseProps) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant="accent">Conjunto Principal (Ativo)</Badge>
               <span className="font-mono text-xs text-cosmos-text-muted">
-                Unbounded + DM Sans + JetBrains Mono
+                Fredoka + Nunito + Space Mono
               </span>
             </div>
 
             <div className="space-y-2 border-t border-cosmos-border pt-4">
               <p className="font-mono text-xs text-cosmos-text-muted">
-                Display · Unbounded (600)
+                Display · Fredoka (600 / 700)
               </p>
               <p className="font-display text-3xl leading-tight font-semibold text-cosmos-text sm:text-4xl">
                 {SPECIMEN_TEXT}
@@ -161,7 +161,7 @@ export function DesignShowcase({ customLogoSrc }: DesignShowcaseProps) {
 
             <div className="space-y-1.5 border-t border-cosmos-border pt-4">
               <p className="font-mono text-xs text-cosmos-text-muted">
-                Interface · DM Sans (400 / 600)
+                Interface · Nunito (400 / 700)
               </p>
               <p className="font-sans text-base leading-relaxed text-cosmos-text">
                 {SPECIMEN_TEXT}. Exploração espacial com dados públicos da NASA,
@@ -171,7 +171,7 @@ export function DesignShowcase({ customLogoSrc }: DesignShowcaseProps) {
 
             <div className="space-y-1.5 border-t border-cosmos-border pt-4">
               <p className="font-mono text-xs text-cosmos-text-muted">
-                Dados · JetBrains Mono (400 / 500)
+                Dados · Space Mono (400 / 700)
               </p>
               <p className="font-mono text-sm text-cosmos-cold">
                 {SPECIMEN_TEXT} · 149 597 870 km · 255 K · 1,00 UA

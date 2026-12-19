@@ -132,7 +132,7 @@ export default function SobrePage() {
             <ul className="space-y-3.5 pt-1">
               {[
                 "Dados da NASA e fontes confiáveis",
-                "Experiência 3D imersiva",
+                "Nave 3D em tempo real com modo leve e fallback sem WebGL",
                 "Aprendizado interativo",
               ].map((item) => (
                 <li

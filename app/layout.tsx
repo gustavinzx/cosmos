@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
   ),
   title: {
-    default: "Cosmos — Explore o Universo em 3D",
+    default: "Cosmos · Observatório Orbital 3D",
     template: "%s | Cosmos",
   },
   description:
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     "educação",
   ],
   openGraph: {
-    title: "Cosmos — Explore o Universo em 3D",
+    title: "Cosmos · Observatório Orbital 3D",
     description:
       "Sistema Solar em 3D, camadas da Terra, constelações, exoplanetas e Quiz Espacial 3D com dados da NASA.",
     locale: "pt_BR",
