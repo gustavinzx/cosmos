@@ -231,6 +231,88 @@ textarea:focus {
   box-shadow: 1.5px 1.5px 0 0 var(--cosmos-ink);
 }
 
+/* ==========================================================================
+   Estágio M2 — Componentes disciplinados (3 chips + 2 botões)
+   Ação = laranja | Informação = ciano | Recompensa/XP = amarelo
+   ========================================================================== */
+.cosmos-chip-info,
+.cosmos-chip-action,
+.cosmos-chip-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 2px solid var(--cosmos-ink);
+  border-radius: 8px;
+  padding: 0.1875rem 0.5rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 2px 2px 0 0 var(--cosmos-ink);
+}
+
+.cosmos-chip-info {
+  background-color: var(--cosmos-surface);
+  color: var(--cosmos-cold);
+}
+
+.cosmos-chip-action {
+  background-color: var(--cosmos-ignition);
+  color: var(--cosmos-ink);
+}
+
+.cosmos-chip-reward {
+  background-color: var(--cosmos-gold);
+  color: var(--cosmos-ink);
+}
+
+.cosmos-btn-primary,
+.cosmos-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 2.5px solid var(--cosmos-ink);
+  border-radius: 12px;
+  padding: 0.5rem 0.875rem;
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: 3px 3px 0 0 var(--cosmos-ink);
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease;
+}
+
+.cosmos-btn-primary {
+  background-color: var(--cosmos-ignition);
+  color: var(--cosmos-ink);
+}
+
+.cosmos-btn-primary:hover {
+  background-color: var(--cosmos-ignition-hover);
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0 0 var(--cosmos-ink);
+}
+
+.cosmos-btn-secondary {
+  background-color: var(--cosmos-surface);
+  color: var(--cosmos-text);
+}
+
+.cosmos-btn-secondary:hover {
+  background-color: var(--cosmos-elevated);
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0 0 var(--cosmos-ink);
+}
+
+.cosmos-btn-primary:active,
+.cosmos-btn-secondary:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1.5px 1.5px 0 0 var(--cosmos-ink);
+}
+
 /* Moldura de foto estilo quadrinho */
 .cosmos-image-veil {
   position: relative;

@@ -13,6 +13,7 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { PlayerKinematicState } from "@/components/game/PlayableAstronautScene";
+import { ShipWingArchitectureScene } from "@/components/game/ShipWingArchitectureScene";
 import {
   DeepSpaceExteriorVista,
   InteriorSpaceFurniture,
@@ -321,32 +322,193 @@ function StationShowcase({
         />
       </mesh>
 
-      {/* Pedestal principal cartoon */}
-      <mesh position={[0, 0.55, 0]}>
-        <cylinderGeometry
-          args={[
-            station.id === "ponte" || station.id === "missoes" ? 1.35 : 0.78,
-            station.id === "ponte" || station.id === "missoes" ? 1.55 : 0.94,
-            1.1,
-            24,
-          ]}
-        />
-        <meshToonMaterial color="#EAE3D4" gradientMap={atlas.toonGradient} />
-      </mesh>
-      <mesh position={[0, 1.13, 0]}>
-        <cylinderGeometry
-          args={[
-            station.id === "ponte" || station.id === "missoes" ? 1.42 : 0.84,
-            station.id === "ponte" || station.id === "missoes" ? 1.42 : 0.84,
-            0.09,
-            24,
-          ]}
-        />
-        <meshToonMaterial
-          color={station.accentHex}
-          gradientMap={atlas.toonGradient}
-        />
-      </mesh>
+      {/* Arquétipo único de estação (Estágio M2: 5 silhuetas distintas!) */}
+      {station.id === "ponte" ? (
+        /* 1. Ponte: mesa holográfica octogonal larga com saia chanfrada e aro ciano */
+        <group>
+          <mesh position={[0, 0.24, 0]}>
+            <cylinderGeometry args={[1.62, 1.78, 0.48, 8]} />
+            <meshToonMaterial
+              color="#1E1B4B"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 0.72, 0]}>
+            <cylinderGeometry args={[1.38, 1.54, 0.62, 8]} />
+            <meshToonMaterial
+              color="#EAE3D4"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 1.09, 0]}>
+            <cylinderGeometry args={[1.46, 1.42, 0.12, 8]} />
+            <meshToonMaterial
+              color={station.accentHex}
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 1.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.28, 0.04, 8, 8]} />
+            <meshBasicMaterial color="#7DD3FC" />
+          </mesh>
+        </group>
+      ) : station.id === "hoje" ? (
+        /* 2. Hoje no Espaço: console meteorológico retangular com antena/sensor */
+        <group>
+          <mesh position={[0, 0.32, 0]}>
+            <boxGeometry args={[2.1, 0.64, 1.35]} />
+            <meshToonMaterial
+              color="#1E1B4B"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 0.84, 0]}>
+            <boxGeometry args={[1.82, 0.42, 1.05]} />
+            <meshToonMaterial
+              color="#EAE3D4"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 1.11, 0]}>
+            <boxGeometry args={[1.92, 0.12, 1.15]} />
+            <meshToonMaterial
+              color="#FF7A4D"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          {/* Haste de sensor meteorológico lateral */}
+          <mesh position={[0.92, 1.68, -0.45]}>
+            <cylinderGeometry args={[0.04, 0.05, 1.2, 8]} />
+            <meshToonMaterial
+              color="#7DD3FC"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0.92, 2.3, -0.45]}>
+            <sphereGeometry args={[0.09, 10, 10]} />
+            <meshBasicMaterial color="#FFB830" />
+          </mesh>
+        </group>
+      ) : station.id === "missoes" ? (
+        /* 3. Missões: plataforma hexagonal de hangar com sapatas de ancoragem */
+        <group>
+          <mesh position={[0, 0.36, 0]}>
+            <cylinderGeometry args={[1.55, 1.72, 0.72, 6]} />
+            <meshToonMaterial
+              color="#2A3F68"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 0.9, 0]}>
+            <cylinderGeometry args={[1.38, 1.48, 0.38, 6]} />
+            <meshToonMaterial
+              color="#EAE3D4"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 1.12, 0]}>
+            <cylinderGeometry args={[1.45, 1.45, 0.1, 6]} />
+            <meshToonMaterial
+              color="#FFB830"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          {[0, 2, 4].map((idx) => {
+            const ang = (idx * Math.PI) / 3;
+            return (
+              <mesh
+                key={idx}
+                position={[Math.cos(ang) * 1.56, 0.22, Math.sin(ang) * 1.56]}
+                rotation={[0, -ang, 0]}
+              >
+                <boxGeometry args={[0.38, 0.44, 0.28]} />
+                <meshToonMaterial
+                  color="#FFB830"
+                  gradientMap={atlas.toonGradient}
+                />
+              </mesh>
+            );
+          })}
+        </group>
+      ) : station.id === "quiz" ? (
+        /* 4. Quiz: cabine de treino com arco traseiro e coluna lateral */
+        <group>
+          <mesh position={[0, 0.55, 0]}>
+            <boxGeometry args={[1.65, 1.1, 1.1]} />
+            <meshToonMaterial
+              color="#1E1B4B"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 1.12, 0]}>
+            <boxGeometry args={[1.76, 0.12, 1.2]} />
+            <meshToonMaterial
+              color="#FFB830"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          {/* Arco traseiro da cabine */}
+          <mesh position={[0, 1.55, -0.58]}>
+            <torusGeometry args={[0.92, 0.12, 8, 18, Math.PI]} />
+            <meshToonMaterial
+              color="#FF7A4D"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[-0.92, 1.15, -0.58]}>
+            <boxGeometry args={[0.18, 1.1, 0.18]} />
+            <meshToonMaterial
+              color="#2A3F68"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0.92, 1.15, -0.58]}>
+            <boxGeometry args={[0.18, 1.1, 0.18]} />
+            <meshToonMaterial
+              color="#2A3F68"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+        </group>
+      ) : (
+        /* 5. Arquivo / Universo: mesa holográfica chanfrada com braços laterais */
+        <group>
+          <mesh position={[0, 0.45, 0]}>
+            <cylinderGeometry args={[0.62, 0.92, 0.9, 6]} />
+            <meshToonMaterial
+              color="#1E1B4B"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 0.98, 0]}>
+            <cylinderGeometry args={[0.95, 0.72, 0.24, 6]} />
+            <meshToonMaterial
+              color="#EAE3D4"
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 1.13, 0]}>
+            <cylinderGeometry args={[0.98, 0.98, 0.08, 6]} />
+            <meshToonMaterial
+              color={station.accentHex}
+              gradientMap={atlas.toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 1.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.78, 0.032, 8, 24]} />
+            <meshBasicMaterial color="#7DD3FC" />
+          </mesh>
+          {([-0.92, 0.92] as const).map((bx) => (
+            <mesh key={bx} position={[bx, 0.85, 0]}>
+              <boxGeometry args={[0.14, 0.75, 0.22]} />
+              <meshToonMaterial
+                color="#2A3F68"
+                gradientMap={atlas.toonGradient}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
 
       {/* Placa suspensa dupla face (frente e verso independentes — NUNCA espelha texto!) */}
       <group position={[0, 3.25, 0]} rotation={[0, plaqueRotY, 0]}>
@@ -899,34 +1061,34 @@ export function SpaceObservatoryWorldScene({
         />
       </mesh>
 
-      {/* Anéis coloridos embutidos no piso da Praça Central */}
+      {/* Anéis disciplinados embutidos no piso da Praça Central (índigo, ciano, laranja) */}
       {[3.8, 7.2, 10.7].map((r, idx) => (
         <mesh key={r} position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[r - 0.14, r + 0.14, 48]} />
+          <ringGeometry args={[r - 0.12, r + 0.12, 48]} />
           <meshBasicMaterial
-            color={["#FFB830", "#38BDF8", "#FF7A4D"][idx]}
+            color={["#FFB830", "#7DD3FC", "#FF7A4D"][idx]}
             transparent
-            opacity={0.78}
+            opacity={0.58}
           />
         </mesh>
       ))}
 
-      {/* 4 Faixas-guia coloridas saindo do centro para as 4 Alas */}
+      {/* 4 Faixas-guia disciplinadas saindo do centro para as 4 Alas */}
       <mesh position={[0, 0.022, -13]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.55, 22]} />
-        <meshBasicMaterial color="#FFB830" />
+        <planeGeometry args={[0.42, 22]} />
+        <meshBasicMaterial color="#FFB830" transparent opacity={0.78} />
       </mesh>
       <mesh position={[0, 0.022, 14]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.55, 24]} />
-        <meshBasicMaterial color="#4ADE80" />
+        <planeGeometry args={[0.42, 24]} />
+        <meshBasicMaterial color="#FFB830" transparent opacity={0.55} />
       </mesh>
       <mesh position={[14.5, 0.022, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[25, 0.55]} />
-        <meshBasicMaterial color="#FF7A4D" />
+        <planeGeometry args={[25, 0.42]} />
+        <meshBasicMaterial color="#7DD3FC" transparent opacity={0.72} />
       </mesh>
       <mesh position={[-14.5, 0.022, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[25, 0.55]} />
-        <meshBasicMaterial color="#38BDF8" />
+        <planeGeometry args={[25, 0.42]} />
+        <meshBasicMaterial color="#FF7A4D" transparent opacity={0.78} />
       </mesh>
 
       {/* Arcos da Cúpula de Vidro sobre a Praça Central */}
@@ -1374,8 +1536,9 @@ export function SpaceObservatoryWorldScene({
         effectsReduced={effectsReduced}
       />
 
-      {/* MOBILIÁRIO ESPACIAL ACOLHEDOR + ANÉIS LUMINOSOS DA CÚPULA */}
+      {/* MOBILIÁRIO ESPACIAL ACOLHEDOR + ARQUITETURA DENSA POR ALA (M2) */}
       <InteriorSpaceFurniture toonGradient={atlas.toonGradient} />
+      <ShipWingArchitectureScene atlas={atlas} liteMode={liteMode} />
 
       {/* TODAS AS 10 ESTAÇÕES INTERATIVAS (GLBs montados apenas na ala atual para 60 FPS!) */}
       {OBSERVATORY_STATIONS.map((station) => (

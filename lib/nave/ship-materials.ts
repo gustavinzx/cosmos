@@ -53,10 +53,33 @@ function configureRepeatedTexture(
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
+}
+
+function drawChamferedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  ch: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + ch, y);
+  ctx.lineTo(x + w - ch, y);
+  ctx.lineTo(x + w, y + ch);
+  ctx.lineTo(x + w, y + h - ch);
+  ctx.lineTo(x + w - ch, y + h);
+  ctx.lineTo(x + ch, y + h);
+  ctx.lineTo(x, y + h - ch);
+  ctx.lineTo(x, y + ch);
+  ctx.closePath();
 }
 
 function drawHalftoneDots(
@@ -106,65 +129,86 @@ export function createShipToonAtlas(): ShipToonAtlas {
   const S = 512;
   const INK = "#14102B";
 
-  // 1. PISO ARDÓSIA ILUSTRADO
+  // 1. PISO ARDÓSIA DE BAIXA FREQUÊNCIA (Estágio M2: zero moiré!)
   const f = makeCanvas(S);
-  f.ctx.fillStyle = "#2A3F68";
+  f.ctx.fillStyle = "#1D2A48";
   f.ctx.fillRect(0, 0, S, S);
 
   for (const gx of [0, 256]) {
     for (const gy of [0, 256]) {
-      // Base da placa com leve variação tonal
-      f.ctx.fillStyle = (gx + gy) % 512 === 0 ? "#2E4570" : "#273B62";
-      f.ctx.fillRect(gx + 6, gy + 6, 244, 244);
+      const alt = (gx + gy) % 512 === 0;
+      const base = alt ? "#283A5E" : "#233354";
+      const bevelHi = alt ? "#344A75" : "#2E436A";
+      const bevelLo = "#18233C";
+      const center = alt ? "#243456" : "#202F4E";
 
-      // Centro antiderrapante ilustrado com grade suave
-      f.ctx.fillStyle = "#213356";
-      f.ctx.fillRect(gx + 34, gy + 34, 188, 188);
-      f.ctx.strokeStyle = INK;
-      f.ctx.lineWidth = 4;
-      f.ctx.strokeRect(gx + 34, gy + 34, 188, 188);
-
-      // Barras desenhadas na grade
-      f.ctx.fillStyle = "#3E5D94";
-      for (let t = 52; t < 210; t += 24) {
-        f.ctx.fillRect(gx + 52, gy + t, 152, 8);
-      }
-
-      // Contorno nanquim da placa + brilho superior
-      f.ctx.strokeStyle = "#4F71AE";
-      f.ctx.lineWidth = 3;
-      f.ctx.beginPath();
-      f.ctx.moveTo(gx + 10, gy + 246);
-      f.ctx.lineTo(gx + 10, gy + 10);
-      f.ctx.lineTo(gx + 246, gy + 10);
+      // Junta chanfrada externa suave (sem linhas duras de 1px)
+      drawChamferedRectPath(f.ctx, gx + 6, gy + 6, 244, 244, 18);
+      f.ctx.fillStyle = base;
+      f.ctx.fill();
+      f.ctx.strokeStyle = bevelLo;
+      f.ctx.lineWidth = 6;
       f.ctx.stroke();
 
-      f.ctx.strokeStyle = INK;
-      f.ctx.lineWidth = 7;
-      f.ctx.strokeRect(gx + 3, gy + 3, 250, 250);
+      // Chanfro iluminado interno
+      drawChamferedRectPath(f.ctx, gx + 14, gy + 14, 228, 228, 14);
+      f.ctx.strokeStyle = bevelHi;
+      f.ctx.lineWidth = 3;
+      f.ctx.stroke();
+
+      // Painel central liso de baixa frequência (sem barras repetitivas)
+      drawChamferedRectPath(f.ctx, gx + 40, gy + 40, 176, 176, 12);
+      f.ctx.fillStyle = center;
+      f.ctx.fill();
+      f.ctx.strokeStyle = "rgba(20, 16, 43, 0.35)";
+      f.ctx.lineWidth = 3;
+      f.ctx.stroke();
+
+      // Faixa de serviço sutil e assimétrica (variedade visual)
+      if (alt) {
+        f.ctx.fillStyle = "rgba(125, 211, 252, 0.08)";
+        f.ctx.fillRect(gx + 68, gy + 188, 120, 8);
+      } else {
+        f.ctx.fillStyle = "rgba(255, 184, 48, 0.07)";
+        f.ctx.fillRect(gx + 68, gy + 60, 48, 8);
+      }
     }
   }
+
+  // Micro-textura orgânica de desgaste (determinística, baixíssima opacidade)
+  for (let i = 0; i < 90; i++) {
+    const px = ((i * 73) % 500) + 6;
+    const py = ((i * 137) % 500) + 6;
+    const r = 10 + (i % 4) * 8;
+    f.ctx.fillStyle =
+      i % 2 === 0 ? "rgba(255, 253, 245, 0.025)" : "rgba(9, 7, 26, 0.045)";
+    f.ctx.beginPath();
+    f.ctx.arc(px, py, r, 0, Math.PI * 2);
+    f.ctx.fill();
+  }
+
   drawComicBolts(
     f.ctx,
     [
-      [20, 20],
-      [236, 20],
-      [20, 236],
-      [236, 236],
-      [276, 20],
-      [492, 20],
-      [276, 236],
-      [492, 236],
-      [20, 276],
-      [236, 276],
-      [20, 492],
-      [236, 492],
-      [276, 276],
-      [492, 276],
-      [276, 492],
-      [492, 492],
+      [26, 26],
+      [230, 26],
+      [26, 230],
+      [230, 230],
+      [282, 26],
+      [486, 26],
+      [282, 230],
+      [486, 230],
+      [26, 282],
+      [230, 282],
+      [26, 486],
+      [230, 486],
+      [282, 282],
+      [486, 282],
+      [282, 486],
+      [486, 486],
     ],
-    "#7DD3FC"
+    "#5A76A8",
+    "rgba(20, 16, 43, 0.72)"
   );
 
   // 2. PAREDES EM CERÂMICA CREME/MARFIM ILUSTRADA (luminosa e legível!)
@@ -234,17 +278,26 @@ export function createShipToonAtlas(): ShipToonAtlas {
     w.ctx.stroke();
   }
 
-  // 3. TETO CLARO ILUSTRADO
+  // 3. TETO CLARO ILUSTRADO (painéis chanfrados com luminárias suaves)
   const c = makeCanvas(S);
-  c.ctx.fillStyle = "#D8D3E6";
+  c.ctx.fillStyle = "#C9C5DB";
   c.ctx.fillRect(0, 0, S, S);
-  for (let gx = 16; gx < S; gx += 128) {
-    for (let gy = 16; gy < S; gy += 128) {
-      c.ctx.fillStyle = "#EAE6F5";
-      c.ctx.fillRect(gx, gy, 96, 96);
+  for (const gx of [0, 256]) {
+    for (const gy of [0, 256]) {
+      drawChamferedRectPath(c.ctx, gx + 18, gy + 18, 220, 220, 18);
+      c.ctx.fillStyle = "#E5E1F2";
+      c.ctx.fill();
       c.ctx.strokeStyle = INK;
-      c.ctx.lineWidth = 4;
-      c.ctx.strokeRect(gx, gy, 96, 96);
+      c.ctx.lineWidth = 5;
+      c.ctx.stroke();
+
+      // Luminária embutida discreta no centro do módulo
+      drawChamferedRectPath(c.ctx, gx + 76, gy + 106, 104, 44, 10);
+      c.ctx.fillStyle = "#FFFDF5";
+      c.ctx.fill();
+      c.ctx.strokeStyle = "#433D8B";
+      c.ctx.lineWidth = 3;
+      c.ctx.stroke();
     }
   }
 
@@ -302,9 +355,9 @@ export function createShipToonAtlas(): ShipToonAtlas {
 
   return {
     toonGradient: createToonGradientMap(),
-    floorMap: configureRepeatedTexture(f.canvas, 3.2, 32),
-    wallMap: configureRepeatedTexture(w.canvas, 22, 1),
-    ceilingMap: configureRepeatedTexture(c.canvas, 3.2, 32),
+    floorMap: configureRepeatedTexture(f.canvas, 4, 4),
+    wallMap: configureRepeatedTexture(w.canvas, 6, 1),
+    ceilingMap: configureRepeatedTexture(c.canvas, 3, 3),
     doorMap: configureRepeatedTexture(d.canvas, 1, 1),
     ribMap: configureRepeatedTexture(r.canvas, 1, 2),
   };
@@ -652,6 +705,50 @@ export function createSpacePosterTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Placa arquitetônica de parede em português (Estágio M2 — sinalização por deck e ala).
+ */
+export function createWingSignTexture(
+  deckLabel: string,
+  wingTitle: string,
+  accentHex = "#7DD3FC"
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 192;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#09071A";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#1E1B4B";
+    ctx.fillRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+    // Barra lateral de identificação de ala
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(28, 30, 18, canvas.height - 60);
+
+    ctx.fillStyle = accentHex;
+    ctx.font = "700 28px monospace";
+    ctx.fillText(deckLabel.toUpperCase(), 68, 76);
+
+    ctx.fillStyle = "#FFFDF5";
+    ctx.font = "800 50px sans-serif";
+    ctx.fillText(wingTitle, 68, 138);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
