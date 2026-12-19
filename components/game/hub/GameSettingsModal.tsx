@@ -14,6 +14,7 @@ import {
   Wind,
   X,
 } from "lucide-react";
+import { AccessibilityControls } from "@/components/accessibility/AccessibilityControls";
 import type { GameViewMode } from "@/components/game/CosmosGameScene";
 import { AccessibleDialog } from "@/components/game/hub/AccessibleDialog";
 import type { SquadStatus } from "@/components/game/hub/useCosmosSquad";
@@ -286,6 +287,13 @@ export function GameSettingsModal(p: GameSettingsModalProps) {
           </button>
         )}
       </div>
+
+      <section
+        aria-label="Acessibilidade"
+        className="mt-4 border-t-2 border-cosmos-ink pt-3.5"
+      >
+        <AccessibilityControls compact />
+      </section>
 
       <section
         aria-label="Atalhos de teclado"

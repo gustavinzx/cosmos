@@ -3,6 +3,7 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { Button, ButtonLink, Container } from "@/components/ui";
+import { reportAnonymousError } from "@/lib/telemetry/privacy";
 
 export default function GlobalErrorPage({
   error,
@@ -13,6 +14,11 @@ export default function GlobalErrorPage({
 }) {
   useEffect(() => {
     console.error("Cosmos runtime error:", error);
+    reportAnonymousError({
+      route: typeof window !== "undefined" ? window.location.pathname : "/",
+      message: error.message || "runtime_error",
+      digest: error.digest,
+    });
   }, [error]);
 
   return (

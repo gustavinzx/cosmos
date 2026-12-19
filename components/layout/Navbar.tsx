@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Gauge, Info, Menu, Search, X } from "lucide-react";
+import { ArrowUpRight, Eye, Gauge, Info, Menu, Search, X } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -11,6 +11,9 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AccessibilityControls } from "@/components/accessibility/AccessibilityControls";
+import { useAccessibility } from "@/components/accessibility/AccessibilityProvider";
+import { AccessibleDialog } from "@/components/game/hub/AccessibleDialog";
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import { CosmosLogo } from "@/components/ui/CosmosLogo";
 import { cn } from "@/lib/cn";
@@ -44,9 +47,11 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
   const prefersReducedMotion = useReducedMotion();
   const { scrollY } = useScroll();
   const { liteMode, toggleLiteMode } = useObservatory();
+  const { activeCount: a11yActiveCount } = useAccessibility();
 
   const [hidden, setHidden] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [a11yOpen, setA11yOpen] = useState(false);
   const [hasFocusInside, setHasFocusInside] = useState(false);
 
   const lastScrollY = useRef(0);
@@ -186,6 +191,26 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
             >
               <Gauge className="h-4 w-4" aria-hidden="true" />
             </button>
+            <button
+              type="button"
+              onClick={() => setA11yOpen(true)}
+              aria-label={`Acessibilidade${a11yActiveCount > 0 ? ` (${a11yActiveCount} ativos)` : ""}`}
+              title="Acessibilidade"
+              className={cn(
+                "cosmos-toon-btn relative inline-flex h-9 w-9 items-center justify-center",
+                a11yActiveCount > 0
+                  ? "bg-cosmos-gold text-cosmos-ink"
+                  : "bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-cold hover:text-cosmos-ink"
+              )}
+            >
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              {a11yActiveCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-cosmos-ink bg-cosmos-ignition"
+                />
+              )}
+            </button>
             <Link
               href="/sobre"
               aria-label="Sobre o projeto Cosmos"
@@ -295,13 +320,61 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 </ul>
               </nav>
 
-              <p className="border-t-2 border-cosmos-ink pt-4 font-mono text-xs leading-relaxed text-cosmos-text-muted">
+              <div className="mt-4 border-t-2 border-cosmos-ink pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    setA11yOpen(true);
+                  }}
+                  className="cosmos-toon-btn flex w-full items-center justify-between bg-cosmos-elevated px-3.5 py-2.5 font-display text-sm font-semibold text-cosmos-text"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Eye
+                      className="h-4 w-4 text-cosmos-cold"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Acessibilidade
+                      {a11yActiveCount > 0 ? ` (${a11yActiveCount})` : ""}
+                    </span>
+                  </span>
+                </button>
+              </div>
+
+              <p className="mt-4 border-t-2 border-cosmos-ink pt-4 font-mono text-xs leading-relaxed text-cosmos-text-muted">
                 Computador de bordo Cosmos · Dados públicos da NASA, JPL e NOAA.
               </p>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
+      {a11yOpen && (
+        <AccessibleDialog
+          ariaLabelledBy="cosmos-a11y-dialog-title"
+          maxWidthClass="max-w-[560px]"
+          onClose={() => setA11yOpen(false)}
+        >
+          <div className="mb-4 flex items-center justify-between gap-3 border-b-2 border-cosmos-ink pb-3">
+            <h2
+              id="cosmos-a11y-dialog-title"
+              className="font-display text-xl font-bold text-cosmos-text"
+            >
+              Opções de Acessibilidade
+            </h2>
+            <button
+              type="button"
+              onClick={() => setA11yOpen(false)}
+              aria-label="Fechar opções de acessibilidade"
+              className="cosmos-toon-btn inline-flex h-8 w-8 items-center justify-center bg-cosmos-elevated text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <AccessibilityControls />
+        </AccessibleDialog>
+      )}
     </>
   );
 }

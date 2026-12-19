@@ -424,3 +424,62 @@ textarea:focus {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================
+   SUÍTE DE ACESSIBILIDADE (v1.0 Bloco 1)
+   ============================================================ */
+html[data-a11y-dyslexia="true"] {
+  --font-sans: "Verdana", "Tahoma", "Trebuchet MS", system-ui, sans-serif;
+  --font-display: "Verdana", "Tahoma", "Trebuchet MS", system-ui, sans-serif;
+}
+
+html[data-a11y-dyslexia="true"] body {
+  letter-spacing: 0.035em;
+  word-spacing: 0.12em;
+  line-height: 1.8;
+}
+
+html[data-a11y-dyslexia="true"] h1,
+html[data-a11y-dyslexia="true"] h2 {
+  text-shadow: none;
+  letter-spacing: 0.02em;
+}
+
+html[data-a11y-contrast="high"] {
+  --cosmos-night: #04030c;
+  --cosmos-bg: #04030c;
+  --cosmos-surface: #0d0b26;
+  --cosmos-elevated: #191642;
+  --cosmos-line: #a5b4fc;
+  --cosmos-border: #a5b4fc;
+  --cosmos-line-strong: #e0e7ff;
+  --cosmos-border-strong: #e0e7ff;
+  --cosmos-text: #ffffff;
+  --cosmos-text-muted: #eef2ff;
+}
+
+html[data-a11y-contrast="high"] *:focus-visible {
+  outline: 3px solid var(--cosmos-gold) !important;
+  outline-offset: 2px !important;
+}
+
+html[data-a11y-motion="reduce"] *,
+html[data-a11y-motion="reduce"] *::before,
+html[data-a11y-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-a11y-vision="protanopia"] body {
+  filter: url("#cosmos-a11y-protanopia");
+}
+
+html[data-a11y-vision="deuteranopia"] body {
+  filter: url("#cosmos-a11y-deuteranopia");
+}
+
+html[data-a11y-vision="tritanopia"] body {
+  filter: url("#cosmos-a11y-tritanopia");
+}

@@ -1,10 +1,17 @@
 import { connection, NextResponse } from "next/server";
 import { z } from "zod";
+import { createSlidingWindowLimiter } from "@/lib/api/rate-limit";
 import { buildKahootDeck } from "@/lib/study/cosmos-academy";
 
 const ROUND_DURATION_MS = 15_000;
 const MIN_CORRECT_POINTS = 400;
 const MAX_SPEED_BONUS = 600;
+
+const partyScoreLimiter = createSlidingWindowLimiter({
+  maxRequests: 120,
+  windowMs: 60_000,
+  maxBuckets: 400,
+});
 
 const PartyScoreRequestSchema = z.object({
   roomCode: z.string().trim().min(3).max(16),
@@ -52,6 +59,20 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { ok: false, error: "Código da sala inválido." },
       { status: 400 }
+    );
+  }
+
+  const limit = partyScoreLimiter.check(normalizedCode);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Muitas requisições nesta sala. Aguarde um instante.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSec) },
+      }
     );
   }
 

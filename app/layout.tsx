@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito, Space_Mono } from "next/font/google";
+import { AccessibilityProvider } from "@/components/accessibility/AccessibilityProvider";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { NaveAwareChrome } from "@/components/layout/NaveAwareChrome";
 import { Starfield } from "@/components/layout/Starfield";
@@ -89,13 +90,15 @@ export default function RootLayout({
 
         <Starfield />
 
-        <MotionProvider>
-          <ObservatoryProvider>
-            <TravelProvider>
-              <NaveAwareChrome>{children}</NaveAwareChrome>
-            </TravelProvider>
-          </ObservatoryProvider>
-        </MotionProvider>
+        <AccessibilityProvider>
+          <MotionProvider>
+            <ObservatoryProvider>
+              <TravelProvider>
+                <NaveAwareChrome>{children}</NaveAwareChrome>
+              </TravelProvider>
+            </ObservatoryProvider>
+          </MotionProvider>
+        </AccessibilityProvider>
       </body>
     </html>
   );
