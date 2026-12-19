@@ -3,15 +3,18 @@
 import {
   Award,
   BookOpen,
+  Calendar,
   CheckCircle2,
   Compass,
   Copy,
   Flame,
+  Gamepad2,
   Globe,
   Heart,
   Play,
   Plus,
   Rocket,
+  ShieldCheck,
   Sparkles,
   Timer,
   Trash2,
@@ -20,6 +23,9 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { BirthdaySkyPanel } from "@/components/study/BirthdaySkyPanel";
+import { CodexAndBadgesPanel } from "@/components/study/CodexAndBadgesPanel";
+import { SpaceMinigamesPanel } from "@/components/study/SpaceMinigamesPanel";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import {
   ALIEN_EASTER_EGG_MISSIONS,
@@ -34,7 +40,14 @@ import {
   type StudyTrackSpec,
 } from "@/lib/study/cosmos-academy";
 
-type AcademyTabId = "diario" | "trilhas" | "kahoot" | "conquistas";
+type AcademyTabId =
+  | "diario"
+  | "codice"
+  | "minijogos"
+  | "meuceu"
+  | "trilhas"
+  | "kahoot"
+  | "conquistas";
 const DAILY_STORAGE_KEY = "cosmos:daily-challenge-v1";
 type KahootPhase = "lobby" | "question" | "reveal" | "podium";
 
@@ -412,6 +425,21 @@ export function CosmosAcademyHub({
               icon: Flame,
             },
             {
+              id: "codice",
+              label: "Códice & Emblemas",
+              icon: ShieldCheck,
+            },
+            {
+              id: "minijogos",
+              label: "Mini-Jogos",
+              icon: Gamepad2,
+            },
+            {
+              id: "meuceu",
+              label: "Meu Céu",
+              icon: Calendar,
+            },
+            {
               id: "trilhas",
               label: "Trilhas de Estudo",
               icon: BookOpen,
@@ -463,9 +491,10 @@ export function CosmosAcademyHub({
                 Desafio de hoje concluído
               </h3>
               <p className="mt-1 text-sm text-cosmos-text-muted">
-                Volte amanhã para manter a sequência ({progress.streakDays}{" "}
-                {progress.streakDays === 1 ? "dia" : "dias"}). Um novo trio de
-                perguntas aparece à meia-noite.
+                Sequência atual: {progress.streakDays}{" "}
+                {progress.streakDays === 1 ? "dia" : "dias"} — apenas um bônus
+                leve, sem punição se você faltar. Um novo trio de perguntas
+                aparece amanhã.
               </p>
             </div>
           ) : (
@@ -1127,6 +1156,14 @@ export function CosmosAcademyHub({
           </div>
         </div>
       )}
+
+      {activeTab === "codice" && <CodexAndBadgesPanel progress={progress} />}
+
+      {activeTab === "minijogos" && (
+        <SpaceMinigamesPanel onGainXp={(xp) => onGainXp(xp)} />
+      )}
+
+      {activeTab === "meuceu" && <BirthdaySkyPanel />}
     </div>
   );
 }
