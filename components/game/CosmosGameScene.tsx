@@ -77,6 +77,10 @@ import {
   PLANET_ATMO_VERTEX_SHADER,
 } from "@/lib/shaders/earthShader";
 import {
+  SPACE_BACKDROP_FRAGMENT_SHADER,
+  SPACE_BACKDROP_VERTEX_SHADER,
+} from "@/lib/shaders/spaceBackdropShader";
+import {
   SUN_CORONA_FRAGMENT_SHADER,
   SUN_CORONA_VERTEX_SHADER,
   SUN_SURFACE_FRAGMENT_SHADER,
@@ -274,43 +278,134 @@ function PilotableRocketMesh({
       {/* Luz de contorno local de curto alcance para manter silhueta e detalhes sempre legíveis */}
       <pointLight
         position={[0, 2.2, 1.5]}
-        intensity={2.6}
-        distance={10}
+        intensity={3.0}
+        distance={11}
         decay={1.4}
-        color="#FFFDF5"
+        color="#E0F2FE"
       />
 
-      {/* Plumas de propulsão dos 3 motores principais RS-25 na popa (+Z) */}
+      {/* Plumas de propulsão em duas camadas (núcleo branco-quente + envelope aditivo) */}
       <group position={[0, -0.08, 1.88]}>
         <mesh ref={flameRef} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.34, 1.55, 16]} />
+          <coneGeometry args={[0.38, 1.85, 16]} />
           <meshBasicMaterial
             color="#38BDF8"
             transparent
-            opacity={0.9}
+            opacity={0.78}
             depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+        <mesh position={[0, 0, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.16, 1.05, 12]} />
+          <meshBasicMaterial
+            color="#FFFDF5"
+            transparent
+            opacity={0.95}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
           />
         </mesh>
         <mesh position={[-0.3, -0.14, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.18, 0.95, 12]} />
+          <coneGeometry args={[0.18, 0.98, 12]} />
           <meshBasicMaterial
             color="#FFB830"
             transparent
-            opacity={0.85}
+            opacity={0.82}
             depthWrite={false}
+            blending={THREE.AdditiveBlending}
           />
         </mesh>
         <mesh position={[0.3, -0.14, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.18, 0.95, 12]} />
+          <coneGeometry args={[0.18, 0.98, 12]} />
           <meshBasicMaterial
             color="#FFB830"
             transparent
-            opacity={0.85}
+            opacity={0.82}
             depthWrite={false}
+            blending={THREE.AdditiveBlending}
           />
         </mesh>
+        <pointLight
+          position={[0, 0, 1.0]}
+          color="#7DD3FC"
+          intensity={3.6}
+          distance={9}
+          decay={2}
+        />
       </group>
     </group>
+  );
+}
+
+/**
+ * Poeira cósmica / linhas de velocidade ao redor do foguete (InstancedMesh leve).
+ * Estica dinamicamente ao longo da direção de voo conforme a velocidade aumenta.
+ */
+function SpaceSpeedDust({
+  rocketPosRef,
+  rocketYawRef,
+  rocketSpeedRef,
+  count,
+  effectsReduced,
+}: {
+  rocketPosRef: MutableRefObject<THREE.Vector3>;
+  rocketYawRef: MutableRefObject<number>;
+  rocketSpeedRef: MutableRefObject<number>;
+  count: number;
+  effectsReduced: boolean;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const seeds = useMemo(() => {
+    const arr: Array<{ x: number; y: number; z: number; s: number }> = [];
+    for (let i = 0; i < count; i++) {
+      const hx = ((i * 73.137) % 1000) / 1000;
+      const hy = ((i * 191.71) % 1000) / 1000;
+      const hz = ((i * 317.43) % 1000) / 1000;
+      arr.push({
+        x: (hx - 0.5) * 64,
+        y: (hy - 0.5) * 32,
+        z: (hz - 0.5) * 64,
+        s: 0.04 + (i % 5) * 0.015,
+      });
+    }
+    return arr;
+  }, [count]);
+
+  useFrame(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const rp = rocketPosRef.current;
+    const spd = Math.abs(rocketSpeedRef.current);
+    const stretch = effectsReduced ? 1 : 1 + Math.min(18, spd * 0.22);
+    const yaw = rocketYawRef.current;
+
+    for (let i = 0; i < seeds.length; i++) {
+      const p = seeds[i];
+      const ox = ((((p.x - rp.x) % 64) + 96) % 64) - 32;
+      const oy = ((((p.y - rp.y) % 32) + 48) % 32) - 16;
+      const oz = ((((p.z - rp.z) % 64) + 96) % 64) - 32;
+      dummy.position.set(rp.x + ox, rp.y + oy, rp.z + oz);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(p.s * 0.48, p.s * 0.48, p.s * stretch);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial
+        color="#BAE6FD"
+        transparent
+        opacity={0.7}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </instancedMesh>
   );
 }
 
@@ -1200,7 +1295,10 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           );
         }
 
-        applyFov(activeCam, input.sprint && thrustInput > 0 ? 66 : 56);
+        const spdAbs = Math.abs(rocketSpeedRef.current);
+        const targetFov =
+          spdAbs > 90 ? 72 : input.sprint && thrustInput > 0 ? 66 : 56;
+        applyFov(activeCam, targetFov);
         tmpDesiredCam.set(
           rocketPosRef.current.x - fwdX * 11.2,
           rocketPosRef.current.y + 4.4,
@@ -1743,53 +1841,50 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             speed={0}
           />
 
-          {/* Nebulosas pastéis estilo Kurzgesagt */}
-          {!props.liteMode && (
-            <group>
-              <mesh position={[-78, 22, -95]}>
-                <sphereGeometry args={[38, 16, 16]} />
-                <meshBasicMaterial
-                  color="#6D4AFF"
-                  transparent
-                  opacity={0.12}
-                  depthWrite={false}
-                />
-              </mesh>
-              <mesh position={[85, -18, -110]}>
-                <sphereGeometry args={[44, 16, 16]} />
-                <meshBasicMaterial
-                  color="#38BDF8"
-                  transparent
-                  opacity={0.1}
-                  depthWrite={false}
-                />
-              </mesh>
-              <mesh position={[12, 48, -125]}>
-                <sphereGeometry args={[36, 16, 16]} />
-                <meshBasicMaterial
-                  color="#FF6B3D"
-                  transparent
-                  opacity={0.09}
-                  depthWrite={false}
-                />
-              </mesh>
-            </group>
+          {/* Skybox GLSL de espaço profundo (Via Láctea, poeira escura, núcleo quente e estrelas) */}
+          <mesh scale={[-1, 1, 1]}>
+            <sphereGeometry args={[480, 32, 24]} />
+            <shaderMaterial
+              vertexShader={SPACE_BACKDROP_VERTEX_SHADER}
+              fragmentShader={SPACE_BACKDROP_FRAGMENT_SHADER}
+              side={THREE.BackSide}
+              depthWrite={false}
+            />
+          </mesh>
+
+          {/* Poeira cósmica / linhas de velocidade ao redor do foguete */}
+          {props.rocketFlightMode && !props.selectedDestinationId && (
+            <SpaceSpeedDust
+              rocketPosRef={rocketPosRef}
+              rocketYawRef={rocketYawRef}
+              rocketSpeedRef={rocketSpeedRef}
+              count={effectiveLite ? 60 : 140}
+              effectsReduced={props.effectsReduced}
+            />
           )}
 
-          {/* Cinturão de asteroides discreto + Cinturão de Kuiper esparso */}
+          {/* Cinturão de asteroides e Kuiper iluminados */}
           <instancedMesh
             ref={beltRef}
             args={[undefined, undefined, asteroidCount]}
           >
             <dodecahedronGeometry args={[1, 0]} />
-            <meshBasicMaterial color="#9C95B8" transparent opacity={0.78} />
+            <meshStandardMaterial
+              color="#9C95B8"
+              roughness={0.85}
+              metalness={0.12}
+            />
           </instancedMesh>
           <instancedMesh
             ref={kuiperRef}
             args={[undefined, undefined, kuiperCount]}
           >
             <octahedronGeometry args={[1, 0]} />
-            <meshBasicMaterial color="#7DD3FC" transparent opacity={0.48} />
+            <meshStandardMaterial
+              color="#7DD3FC"
+              roughness={0.78}
+              metalness={0.15}
+            />
           </instancedMesh>
 
           {/* 5 sondas reais da NASA (posições aproximadas de referência) */}
@@ -1827,17 +1922,42 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
 
           <group ref={cometRef} position={[42, 16, -24]}>
             <mesh>
-              <sphereGeometry args={[0.58, 16, 16]} />
+              <sphereGeometry args={[0.48, 16, 16]} />
               <meshBasicMaterial color="#FFFDF5" />
             </mesh>
-            <mesh position={[0, 0, -4.4]} rotation={[-Math.PI / 2, 0, 0]}>
-              <coneGeometry args={[0.82, 8.8, 12, 1, true]} />
+            <mesh>
+              <sphereGeometry args={[0.98, 14, 12]} />
               <meshBasicMaterial
                 color="#7DD3FC"
                 transparent
-                opacity={0.48}
+                opacity={0.28}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </mesh>
+            <mesh position={[0, 0, -4.6]} rotation={[-Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.72, 9.2, 12, 1, true]} />
+              <meshBasicMaterial
+                color="#38BDF8"
+                transparent
+                opacity={0.34}
                 side={THREE.DoubleSide}
                 depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </mesh>
+            <mesh
+              position={[0.45, 0.1, -3.6]}
+              rotation={[-Math.PI / 2, 0.12, 0]}
+            >
+              <coneGeometry args={[0.56, 7.2, 10, 1, true]} />
+              <meshBasicMaterial
+                color="#FDE68A"
+                transparent
+                opacity={0.18}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
               />
             </mesh>
           </group>
@@ -1859,7 +1979,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
                   color={isFocused ? "#FF7A4D" : "#7B86C9"}
                   transparent
                   opacity={
-                    isFocused ? 0.96 : props.selectedDestinationId ? 0.16 : 0.48
+                    isFocused ? 0.96 : props.selectedDestinationId ? 0.12 : 0.3
                   }
                 />
               </lineLoop>
@@ -2040,17 +2160,6 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
               </group>
             );
           })}
-
-          {/* Faixa sutil da Via Láctea ao fundo (anéis de boost removidos!) */}
-          <mesh position={[0, 14, -30]} rotation={[0.45, 0.2, -0.3]}>
-            <torusGeometry args={[140, 18, 10, 48]} />
-            <meshBasicMaterial
-              color="#818CF8"
-              transparent
-              opacity={0.08}
-              depthWrite={false}
-            />
-          </mesh>
 
           {/* Foguete Pilotável 3D no Universo Completo! */}
           <PilotableRocketMesh

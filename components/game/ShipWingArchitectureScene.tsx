@@ -207,25 +207,45 @@ export function ShipWingArchitectureScene({
       <group position={[7.42, 0, -7.42]} rotation={[0, (-3 * Math.PI) / 4, 0]}>
         <mesh position={[0, 1.85, 0]}>
           <boxGeometry args={[0.45, 3.7, 2.2]} />
-          <meshToonMaterial color="#1E1B4B" gradientMap={g} />
+          <meshStandardMaterial
+            color="#11192D"
+            roughness={0.42}
+            metalness={0.45}
+          />
         </mesh>
         {/* Folhas chanfradas da porta do elevador */}
         <mesh position={[0.24, 1.4, -0.45]}>
           <boxGeometry args={[0.08, 2.5, 0.82]} />
-          <meshToonMaterial color="#2A3F68" gradientMap={g} />
+          <meshStandardMaterial
+            color="#223050"
+            roughness={0.36}
+            metalness={0.5}
+          />
         </mesh>
         <mesh position={[0.24, 1.4, 0.45]}>
           <boxGeometry args={[0.08, 2.5, 0.82]} />
-          <meshToonMaterial color="#2A3F68" gradientMap={g} />
+          <meshStandardMaterial
+            color="#223050"
+            roughness={0.36}
+            metalness={0.5}
+          />
         </mesh>
         {/* Moldura lateral laranja de segurança */}
         <mesh position={[0.26, 1.4, -0.96]}>
           <boxGeometry args={[0.1, 2.7, 0.16]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={g} />
+          <meshStandardMaterial
+            color="#FF7A4D"
+            roughness={0.4}
+            metalness={0.25}
+          />
         </mesh>
         <mesh position={[0.26, 1.4, 0.96]}>
           <boxGeometry args={[0.1, 2.7, 0.16]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={g} />
+          <meshStandardMaterial
+            color="#FF7A4D"
+            roughness={0.4}
+            metalness={0.25}
+          />
         </mesh>
         {/* Placa luminosa "ELEVADOR · DECK 00 / 01" */}
         <mesh position={[0.28, 3.12, 0]} rotation={[0, Math.PI / 2, 0]}>
