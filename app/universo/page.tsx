@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Container } from "@/components/ui";
+import { EncyclopediaBrowser } from "@/components/universe/EncyclopediaBrowser";
 import { ScaleNavigation } from "@/components/universe/ScaleNavigation";
 import { UniverseIndex } from "@/components/universe/UniverseIndex";
 import { UniverseShowcaseTabs } from "@/components/universe/UniverseShowcaseTabs";
@@ -69,6 +70,9 @@ export default function UniversePage() {
           </div>
           <UniverseIndex objects={solarObjects} parentNames={parentNames} />
         </div>
+
+        {/* Enciclopédia Expandida M4 (400+ verbetes verificados) */}
+        <EncyclopediaBrowser />
       </Container>
     </div>
   );
