@@ -16,7 +16,10 @@ export type GameToyId =
   | "toy-moon-rock"
   | "toy-golden-record"
   | "toy-blackhole"
-  | "toy-jukebox";
+  | "toy-jukebox"
+  | "toy-wow-signal"
+  | "toy-sputnik-laika"
+  | "toy-space-coffee";
 
 export interface ObservatoryStationNode {
   id: NaveStationId;
@@ -545,11 +548,50 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     actionHint: "Tocar Sonificação Espacial",
     categoryTag: "SONIFICAÇÃO NASA",
     scienceFact:
-      "O espaço é quase vácuo, mas a NASA converte ondas de plasma, campos magnéticos e luz de telescópios (Chandra, Hubble e JWST) em música científica chamada sonificação!",
+      "O espaço é quase vácuo, mas a NASA converte ondas de plasma, campos magnéticos e luz de telescópios (Chandra, Hubble e JWST) em música científica chamada sonificação.",
     sourceLabel: "NASA Chandra Sonification",
     pos: [0, 14.4],
     accentHex: "#4ADE80",
     interactRadius: 2.6,
+  },
+  {
+    id: "toy-wow-signal",
+    wing: "norte",
+    label: "Terminal do Sinal 'Wow!' (1977)",
+    actionHint: "Decodificar Sinal 6EQUJ5",
+    categoryTag: "EASTER EGG · SETI",
+    scienceFact:
+      "Em 15 de agosto de 1977, o radiotelescópio Big Ear em Ohio captou um sinal de rádio de 72 segundos tão forte que o astrônomo Jerry Ehman circulou '6EQUJ5' e escreveu 'Wow!' na folha. A origem nunca foi confirmada.",
+    sourceLabel: "Ohio State Radio Observatory / SETI",
+    pos: [-4.4, -17.2],
+    accentHex: "#4ADE80",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-sputnik-laika",
+    wing: "oeste",
+    label: "Memorial Sputnik & Laika (1957)",
+    actionHint: "Ouvir Bip-Bip Histórico",
+    categoryTag: "EASTER EGG · HISTÓRIA",
+    scienceFact:
+      "Em 4 de outubro de 1957, o Sputnik 1 inaugurou a Era Espacial emitindo pulsos de rádio captados no mundo inteiro. Um mês depois, a cadelinha Laika tornou-se o primeiro ser vivo terrestre em órbita.",
+    sourceLabel: "NASA History — Sputnik",
+    pos: [-23.2, -4.6],
+    accentHex: "#7DD3FC",
+    interactRadius: 2.8,
+  },
+  {
+    id: "toy-space-coffee",
+    wing: "sul",
+    label: "Xícara de Café Zero-G (ISS)",
+    actionHint: "Testar Xícara Capilar",
+    categoryTag: "EASTER EGG · ISS",
+    scienceFact:
+      "Em microgravidade, líquidos viram esferas flutuantes e não descem de copos comuns. Engenheiros criaram uma xícara com geometria capilar real usada na ISS para que o café suba sozinho até a borda.",
+    sourceLabel: "NASA ISS Capillary Beverage",
+    pos: [4.4, 23.2],
+    accentHex: "#FFB830",
+    interactRadius: 2.8,
   },
 ];
 

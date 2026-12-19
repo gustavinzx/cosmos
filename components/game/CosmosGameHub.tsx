@@ -425,10 +425,14 @@ export function CosmosGameHub({
   const [goldenRecordUntil, setGoldenRecordUntil] = useState(0);
   const [blackHolePulseUntil, setBlackHolePulseUntil] = useState(0);
   const [jukeboxPulseUntil, setJukeboxPulseUntil] = useState(0);
+  const [wowSignalUntil, setWowSignalUntil] = useState(0);
+  const [sputnikUntil, setSputnikUntil] = useState(0);
+  const [coffeeLoopUntil, setCoffeeLoopUntil] = useState(0);
   const [quizCelebrationNonce, setQuizCelebrationNonce] = useState(0);
   const [discoveredToys, setDiscoveredToys] = useState<Set<GameToyId>>(
     () => new Set()
   );
+  const discoveredToysRef = useRef<Set<GameToyId>>(new Set());
   const [activeDiscovery, setActiveDiscovery] = useState<{
     title: string;
     category: string;
@@ -667,6 +671,9 @@ export function CosmosGameHub({
       goldenRecordUntil,
       blackHolePulseUntil,
       jukeboxPulseUntil,
+      wowSignalUntil,
+      sputnikUntil,
+      coffeeLoopUntil,
     }),
     [
       zeroG,
@@ -681,18 +688,63 @@ export function CosmosGameHub({
       goldenRecordUntil,
       blackHolePulseUntil,
       jukeboxPulseUntil,
+      wowSignalUntil,
+      sputnikUntil,
+      coffeeLoopUntil,
     ]
+  );
+
+  // Persiste XP, sequência (streak), trilhas concluídas, planetas conquistados e missões alienígenas
+  const handleGainAcademyXp = useCallback(
+    (
+      amount: number,
+      completedTrackId?: StudyTrackId,
+      conqueredPlanetId?: string,
+      alienMissionId?: string
+    ) => {
+      setAcademyProgress((prev) => {
+        const updated = applyXpAndStreak(prev, amount);
+        const next: CosmosAcademyProgress = {
+          ...updated,
+          completedTracks:
+            completedTrackId &&
+            !updated.completedTracks.includes(completedTrackId)
+              ? [...updated.completedTracks, completedTrackId]
+              : updated.completedTracks,
+          conqueredPlanets:
+            conqueredPlanetId &&
+            !updated.conqueredPlanets.includes(conqueredPlanetId)
+              ? [...updated.conqueredPlanets, conqueredPlanetId]
+              : updated.conqueredPlanets,
+          alienMissionsDone:
+            alienMissionId &&
+            !updated.alienMissionsDone.includes(alienMissionId)
+              ? [...updated.alienMissionsDone, alienMissionId]
+              : updated.alienMissionsDone,
+        };
+        try {
+          window.localStorage.setItem(
+            ACADEMY_STORAGE_KEY,
+            JSON.stringify(next)
+          );
+        } catch {
+          // ignora storage bloqueado
+        }
+        return next;
+      });
+    },
+    []
   );
 
   const handleActivateToy = useCallback(
     (toyId: GameToyId) => {
       const toyMeta = OBSERVATORY_TOYS.find((t) => t.id === toyId);
-      setDiscoveredToys((prev) => {
-        if (prev.has(toyId)) return prev;
-        const next = new Set(prev);
-        next.add(toyId);
-        return next;
-      });
+      const isNewDiscovery = !discoveredToysRef.current.has(toyId);
+      if (isNewDiscovery) {
+        discoveredToysRef.current.add(toyId);
+        setDiscoveredToys(new Set(discoveredToysRef.current));
+        handleGainAcademyXp(40);
+      }
 
       let dynamicReading: string | undefined;
 
@@ -773,6 +825,36 @@ export function CosmosGameHub({
         dynamicReading =
           "Sonificação espacial · Ondas de plasma convertidas em áudio";
         showToast("Sintetizador de Sons Cósmicos tocando!");
+      } else if (toyId === "toy-wow-signal") {
+        setWowSignalUntil(performance.now() + 4500);
+        cosmosSound.playSpaceArpeggio();
+        dynamicReading =
+          "Sinal 6EQUJ5 · 1420 MHz · Duração: 72 segundos (1977)";
+        showToast(
+          isNewDiscovery
+            ? "Segredo encontrado: Sinal 'Wow!' (+40 XP)"
+            : "Sinal 'Wow!' (6EQUJ5) reproduzido"
+        );
+      } else if (toyId === "toy-sputnik-laika") {
+        setSputnikUntil(performance.now() + 4200);
+        cosmosSound.playScannerBeep();
+        dynamicReading =
+          "Sputnik 1 (04/10/1957) · 20,005 MHz · Primeiro satélite artificial";
+        showToast(
+          isNewDiscovery
+            ? "Segredo encontrado: Sputnik & Laika (+40 XP)"
+            : "Pulso histórico do Sputnik 1 ativado"
+        );
+      } else if (toyId === "toy-space-coffee") {
+        setCoffeeLoopUntil(performance.now() + 4000);
+        cosmosSound.playZeroGToggle(true);
+        dynamicReading =
+          "Xícara capilar ISS · Tensão superficial em microgravidade";
+        showToast(
+          isNewDiscovery
+            ? "Segredo encontrado: Café Zero-G da ISS (+40 XP)"
+            : "Xícara capilar em microgravidade ativada"
+        );
       }
 
       if (toyMeta) {
@@ -786,6 +868,7 @@ export function CosmosGameHub({
       }
     },
     [
+      handleGainAcademyXp,
       handleToggleZeroG,
       zeroG,
       gravityScaleIdx,
@@ -829,48 +912,6 @@ export function CosmosGameHub({
       // ignora storage bloqueado
     }
   }, []);
-
-  // Persiste XP, sequência (streak), trilhas concluídas, planetas conquistados e missões alienígenas
-  const handleGainAcademyXp = useCallback(
-    (
-      amount: number,
-      completedTrackId?: StudyTrackId,
-      conqueredPlanetId?: string,
-      alienMissionId?: string
-    ) => {
-      setAcademyProgress((prev) => {
-        const updated = applyXpAndStreak(prev, amount);
-        const next: CosmosAcademyProgress = {
-          ...updated,
-          completedTracks:
-            completedTrackId &&
-            !updated.completedTracks.includes(completedTrackId)
-              ? [...updated.completedTracks, completedTrackId]
-              : updated.completedTracks,
-          conqueredPlanets:
-            conqueredPlanetId &&
-            !updated.conqueredPlanets.includes(conqueredPlanetId)
-              ? [...updated.conqueredPlanets, conqueredPlanetId]
-              : updated.conqueredPlanets,
-          alienMissionsDone:
-            alienMissionId &&
-            !updated.alienMissionsDone.includes(alienMissionId)
-              ? [...updated.alienMissionsDone, alienMissionId]
-              : updated.alienMissionsDone,
-        };
-        try {
-          window.localStorage.setItem(
-            ACADEMY_STORAGE_KEY,
-            JSON.stringify(next)
-          );
-        } catch {
-          // ignora storage bloqueado
-        }
-        return next;
-      });
-    },
-    []
-  );
 
   // Easter Egg automático: Visitante Zorg pousa na Praça Central após 16s explorando a Nave!
   useEffect(() => {
@@ -2904,13 +2945,13 @@ export function CosmosGameHub({
                   );
                 })}
               </div>
-              {/* Checklist dos 12 Experimentos Espaciais Interativos (com teleporte!) */}
+              {/* Checklist dos Experimentos & Segredos da Nave (com teleporte!) */}
               <div className="mt-6 border-t-2 border-cosmos-ink pt-4">
                 <div className="flex items-center justify-between">
                   <h3 className="inline-flex items-center gap-2 font-display text-lg font-bold text-cosmos-cold">
                     <FlaskConical className="h-4 w-4" aria-hidden="true" />
                     <span>
-                      12 Experimentos Espaciais ({discoveredToys.size}/
+                      Experimentos & Segredos ({discoveredToys.size}/
                       {OBSERVATORY_TOYS.length})
                     </span>
                   </h3>

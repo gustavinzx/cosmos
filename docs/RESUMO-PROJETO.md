@@ -9,16 +9,17 @@ Este documento foi escrito para handoff técnico real: documenta exatamente o qu
 
 ## 1. Stack, Versões e Scripts
 
-| Camada | Pacote (`package.json`) | Papel |
-| :--- | :--- | :--- |
-| Framework | `next` `16.5.1` (Turbopack, App Router, Cache Components) | Rotas SSR/SSG/PPR e APIs |
-| Runtime | `react` / `react-dom` `19.3.1` | Interface e árvore R3F |
-| 3D / WebGL | `three` `^0.187.0`, `@react-three/fiber` `^9.8.2`, `@react-three/drei` `^10.7.9` | Motor WebGL, GLB e shaders |
-| Backend | `@supabase/supabase-js` `2.120.0`, `@supabase/ssr` `0.12.7` | Auth, ranking Quiz e cache APOD |
-| Animação | `motion` `^15.0.1`, `gsap` `^3.15.1`, `lenis` `^1.3.30` | Transições UI e scroll suave |
+| Camada      | Pacote (`package.json`)                                                                                                                                              | Papel                                    |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------- |
+| Framework   | `next` `16.5.1` (Turbopack, App Router, Cache Components)                                                                                                            | Rotas SSR/SSG/PPR e APIs                 |
+| Runtime     | `react` / `react-dom` `19.3.1`                                                                                                                                       | Interface e árvore R3F                   |
+| 3D / WebGL  | `three` `^0.187.0`, `@react-three/fiber` `^9.8.2`, `@react-three/drei` `^10.7.9`                                                                                     | Motor WebGL, GLB e shaders               |
+| Backend     | `@supabase/supabase-js` `2.120.0`, `@supabase/ssr` `0.12.7`                                                                                                          | Auth, ranking Quiz e cache APOD          |
+| Animação    | `motion` `^15.0.1`, `gsap` `^3.15.1`, `lenis` `^1.3.30`                                                                                                              | Transições UI e scroll suave             |
 | Estilo / DX | `tailwindcss` `4.3.3`, `lucide-react` `^1.89.0`, `clsx` `^2.1.1`, `tailwind-merge` `^3.7.3`, `zod` `^4.6.7`, `typescript` `^5`, `eslint` `^10`, `prettier` `^3.10.2` | Tokens v5, ícones, validação e qualidade |
 
 **Scripts em `package.json`:**
+
 - `dev`: `next dev` | `build`: `node --test "lib/assets/manifest.test.ts" && next build` | `start`: `next start`
 - `lint`: `eslint` | `typecheck`: `tsc --noEmit` | `format` / `format:check`: Prettier
 - `check:tokens`: `node scripts/check-design-tokens.ts` (bloqueia `#hex` hardcoded e fontes fora dos tokens fora de `*Scene.tsx`)
@@ -31,27 +32,28 @@ Este documento foi escrito para handoff técnico real: documenta exatamente o qu
 
 ### Páginas (`app/**/page.tsx`) — 17 rotas
 
-| Rota | O que mostra | Componente / Cena 3D | Capturas |
-| :--- | :--- | :--- | :--- |
-| `/` | Nave-Observatório 3D jogável (tela cheia) | `CosmosGameHub` + `CosmosGameScene` (`SpaceObservatoryWorldScene`) | `rota-home-*.png`, `ponte-*.png` |
-| `/sistema-solar` | Universo 3D voável (Sistema Solar, Exoplanetas, Galáxias) + pouso | `CosmosGameHub (solar)` + `CosmosGameScene` + `PlanetSurfaceScene` | `rota-sistema-solar-*.png`, `rota-superficie-marte-*.png` |
-| `/hoje` | APOD (ou fallback NASA Library), ISS, Lançamentos, Asteroides NeoWs + SVG, Clima Solar (DONKI + NOAA) | `ApodSection`, `IssLiveSection`, `UpcomingLaunchesSection`, `AsteroidsSection`, `SpaceWeatherSection`, `LiveSunCanvas` | `rota-hoje-*.png` |
-| `/universo` | Enciclopédia filtrável (46 objetos) | `UniverseCatalog` | `rota-universo-*.png` |
-| `/universo/[slug]` | Ficha de planeta/lua/estrela/anão/missão + mini-quiz | `app/universo/[slug]/page.tsx` + `QuickObjectQuiz` | `rota-universo-terra-*.png` |
-| `/universo/orrery` | Simulador orbital em **data real (1800–2050)** e escala log/real | `OrreryExplorer` + `OrreryScene` | `rota-orrery-*.png` |
-| `/universo/missoes` | Visualizador 3D de sondas e telescópios NASA | `MissionsExplorer` + `MissionModelViewer` | `rota-missoes-*.png` |
-| `/universo/vizinhanca` | Mapa estelar 3D com coordenadas reais ICRS | `StarNeighborhoodExplorer` + `StarNeighborhoodScene` | `rota-vizinhanca-*.png` |
-| `/universo/galaxias` | Catálogo das 12 galáxias verificadas | `GalaxiesCatalog` | `rota-galaxias-*.png` |
-| `/universo/galaxias/[slug]` | Ficha individual de galáxia com fotos e fatos | `app/universo/galaxias/[slug]/page.tsx` | `rota-galaxia-via-lactea-*.png` |
-| `/exoplanetas` | Catálogo filtrado da API TAP NASA (~5.896 mundos) | `ExoplanetsCatalog` | `rota-exoplanetas-*.png` |
-| `/exoplanetas/[slug]` | Ficha de exoplaneta 3D procedural, sistema, escala vs Terra e conceito artístico | `ExoplanetViewport` + `ProceduralExoplanetScene` + `ExoplanetArtistConcept` | `rota-exoplaneta-trappist-1-e-*.png` |
-| `/quiz` | Habitabilidade 3D (10 rodadas, server-side) + Conhecimento (265 perguntas) + Ranking | `HabitabilityQuiz`, `KnowledgeQuizHub`, `QuizAuthPanel`, `QuizLeaderboard` | `rota-quiz-*.png` |
-| `/cultura` | 8 teorias, 7 filmes, 8 livros, 5 enigmas e notícias ao vivo | `CosmicCultureHub` | `rota-cultura-*.png` |
-| `/explorar` | Hub 3D legado: Sistema Solar, Camadas da Terra, 11 Constelações e Astronauta | `CosmosExplorerHub` + `CosmosExplorerScene` | `rota-explorar-*.png` |
-| `/sobre` | Metodologia científica, status das APIs e créditos | `app/sobre/page.tsx` | `rota-sobre-*.png` |
-| `/design` | Vitrine de tokens (**HTTP 404 em produção** por guarda `NODE_ENV`) | `DesignShowcase` | `rota-design-*.png` |
+| Rota                        | O que mostra                                                                                          | Componente / Cena 3D                                                                                                   | Capturas                                                  |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- |
+| `/`                         | Nave-Observatório 3D jogável (tela cheia)                                                             | `CosmosGameHub` + `CosmosGameScene` (`SpaceObservatoryWorldScene`)                                                     | `rota-home-*.png`, `ponte-*.png`                          |
+| `/sistema-solar`            | Universo 3D voável (Sistema Solar, Exoplanetas, Galáxias) + pouso                                     | `CosmosGameHub (solar)` + `CosmosGameScene` + `PlanetSurfaceScene`                                                     | `rota-sistema-solar-*.png`, `rota-superficie-marte-*.png` |
+| `/hoje`                     | APOD (ou fallback NASA Library), ISS, Lançamentos, Asteroides NeoWs + SVG, Clima Solar (DONKI + NOAA) | `ApodSection`, `IssLiveSection`, `UpcomingLaunchesSection`, `AsteroidsSection`, `SpaceWeatherSection`, `LiveSunCanvas` | `rota-hoje-*.png`                                         |
+| `/universo`                 | Enciclopédia filtrável (46 objetos)                                                                   | `UniverseCatalog`                                                                                                      | `rota-universo-*.png`                                     |
+| `/universo/[slug]`          | Ficha de planeta/lua/estrela/anão/missão + mini-quiz                                                  | `app/universo/[slug]/page.tsx` + `QuickObjectQuiz`                                                                     | `rota-universo-terra-*.png`                               |
+| `/universo/orrery`          | Simulador orbital em **data real (1800–2050)** e escala log/real                                      | `OrreryExplorer` + `OrreryScene`                                                                                       | `rota-orrery-*.png`                                       |
+| `/universo/missoes`         | Visualizador 3D de sondas e telescópios NASA                                                          | `MissionsExplorer` + `MissionModelViewer`                                                                              | `rota-missoes-*.png`                                      |
+| `/universo/vizinhanca`      | Mapa estelar 3D com coordenadas reais ICRS                                                            | `StarNeighborhoodExplorer` + `StarNeighborhoodScene`                                                                   | `rota-vizinhanca-*.png`                                   |
+| `/universo/galaxias`        | Catálogo das 12 galáxias verificadas                                                                  | `GalaxiesCatalog`                                                                                                      | `rota-galaxias-*.png`                                     |
+| `/universo/galaxias/[slug]` | Ficha individual de galáxia com fotos e fatos                                                         | `app/universo/galaxias/[slug]/page.tsx`                                                                                | `rota-galaxia-via-lactea-*.png`                           |
+| `/exoplanetas`              | Catálogo filtrado da API TAP NASA (~5.896 mundos)                                                     | `ExoplanetsCatalog`                                                                                                    | `rota-exoplanetas-*.png`                                  |
+| `/exoplanetas/[slug]`       | Ficha de exoplaneta 3D procedural, sistema, escala vs Terra e conceito artístico                      | `ExoplanetViewport` + `ProceduralExoplanetScene` + `ExoplanetArtistConcept`                                            | `rota-exoplaneta-trappist-1-e-*.png`                      |
+| `/quiz`                     | Habitabilidade 3D (10 rodadas, server-side) + Conhecimento (265 perguntas) + Ranking                  | `HabitabilityQuiz`, `KnowledgeQuizHub`, `QuizAuthPanel`, `QuizLeaderboard`                                             | `rota-quiz-*.png`                                         |
+| `/cultura`                  | 8 teorias, 7 filmes, 8 livros, 5 enigmas e notícias ao vivo                                           | `CosmicCultureHub`                                                                                                     | `rota-cultura-*.png`                                      |
+| `/explorar`                 | Hub 3D legado: Sistema Solar, Camadas da Terra, 11 Constelações e Astronauta                          | `CosmosExplorerHub` + `CosmosExplorerScene`                                                                            | `rota-explorar-*.png`                                     |
+| `/sobre`                    | Metodologia científica, status das APIs e créditos                                                    | `app/sobre/page.tsx`                                                                                                   | `rota-sobre-*.png`                                        |
+| `/design`                   | Vitrine de tokens (**HTTP 404 em produção** por guarda `NODE_ENV`)                                    | `DesignShowcase`                                                                                                       | `rota-design-*.png`                                       |
 
 ### API Routes (`app/api/**/route.ts`) — 13 endpoints
+
 `/api/apod`, `/api/asteroids`, `/api/space-weather`, `/api/exoplanets`, `/api/iss`, `/api/launches`, `/api/space-news`, `/api/auth/signout`, `/api/quiz/round`, `/api/quiz/submit`, `/api/quiz/knowledge`, `/api/quiz/leaderboard`, `/api/quiz/profile`.
 
 ---
@@ -61,6 +63,7 @@ Este documento foi escrito para handoff técnico real: documenta exatamente o qu
 Implementada em `components/game/CosmosGameHub.tsx`, `CosmosGameScene.tsx`, `SpaceObservatoryWorldScene.tsx`, `SpaceExteriorAndExhibitsScene.tsx` e `lib/game/world-layout.ts`.
 
 ### Arquitetura e salas (Planta em Cruz `+`)
+
 1. **Praça Central · Ponte (`ponte-*.png`):** raio caminhável `10.6`, mesa holográfica central com sonda `nasa-voyager.glb`, cadeira do capitão, 4 bancos, cúpula panorâmica e 4 portas automáticas deslizantes.
 2. **Ala Norte · Portal de Dobra (`z: -8 a -25.2`):** Portal giratório que dispara a transição de dobra para `/sistema-solar` ao atravessar (`dist < 1.65`) + Telescópio Infravermelho com escotilha motorizada no teto que abre em 3D.
 3. **Ala Leste · Lab Terra & Hoje (`x: 8 a 28.8`):** estações **Hoje no Espaço** (`nasa-bennu.glb`, `nave-hoje-*.png`), **Enciclopédia do Universo** (`nasa-juno.glb`, `nave-universo-*.png`) e **Orrery** (`nasa-cassini.glb`, `nave-orrery-*.png`).
@@ -68,6 +71,7 @@ Implementada em `components/game/CosmosGameHub.tsx`, `CosmosGameScene.tsx`, `Spa
 5. **Ala Sul · Exoplanetas & Quiz (`z: 8 a 27.2`):** estações **Exoplanetas** (`nasa-tess.glb`, `nave-exoplanetas-*.png`), **Arena Quiz 3D** (mascote astronauta que comemora acertos, `nave-quiz-*.png`) e **Diário de Bordo / Sobre** (`nasa-astronaut.glb`, `nave-sobre-*.png`).
 
 ### Movimentação e Interações
+
 - **Controles:** `WASD`/setas movem o astronauta (`PlayableAstronautScene`), `Shift` corre (`7.4` → `12.2 u/s`), `Espaço` pula e aciona Jetpack (gravidade leve `12.4`, ou `4.8` em Zero-G com tecla `G`), arrastar mouse orbita a câmera, scroll aproxima/afasta, `V` alterna câmera (3ª pessoa / 1ª pessoa / aérea), `E` interage, `M` liga/desliga som, `Esc` fecha painéis. No celular: joystick analógico virtual + botão Jetpack.
 - **Colisões:** limites geométricos da planta em cruz (`clampObservatoryPosition`) + 5 obstáculos circulares (`OBSERVATORY_OBSTACLES`) na Praça Central. Não há colisão nas mesas das alas.
 - **O que dá para clicar / ativar:**
@@ -83,6 +87,7 @@ Implementada em `components/game/CosmosGameHub.tsx`, `CosmosGameScene.tsx`, `Spa
 ## 4. Sistema Solar (Estado Atual)
 
 Hoje existem **3 cenas 3D distintas do Sistema Solar** no projeto:
+
 1. **Cúpula / Universo 3D principal (`/sistema-solar` — `CosmosGameScene.tsx`):**
    - **Escala:** puramente **ilustrativa e comprimida** (`CUPOLA_BODIES` em `lib/nave/ship-graph.ts`), não está em escala real. Reúne 19 destinos voáveis divididos em 3 setores: Sistema Solar (Sol + 8 planetas + Lua + cinturão de asteroides), Exoplanetas (5 mundos em `DeepUniverseSectorsScene.tsx`) e Outras Galáxias (5 destinos).
    - **Órbitas:** circulares planas (`orbitAnglesRef` avança continuamente e pausa ao focar um planeta).
@@ -119,6 +124,7 @@ Hoje existem **3 cenas 3D distintas do Sistema Solar** no projeto:
 ## 6. Supabase (Banco, RLS e Autenticação)
 
 Migrations em `supabase/migrations/001_quiz_schema.sql` e `002_apod_cache.sql`:
+
 - **Tabelas em `public` (todas com RLS habilitado):**
   1. `public.profiles` (`id`, `nickname` único 2–24 chars, `criado_em`): usuário autenticado só lê/insere/atualiza o próprio registro (`(select auth.uid()) = id`).
   2. `public.quiz_attempts` (`id`, `user_id`, `modo`, `pontos <= 2500`, `acertos`, `total`, `melhor_sequencia_rodada`, `criado_em`): apenas `SELECT`/`INSERT` do próprio usuário.
