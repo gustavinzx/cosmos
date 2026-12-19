@@ -7,6 +7,7 @@ export interface CodexCountsInput {
   enigmasCount: number;
   minigamesCount: number;
   photosCount: number;
+  easterEggsCount?: number;
 }
 
 export interface CodexCategoryRow {
@@ -41,6 +42,7 @@ export const CODEX_TOTALS = {
   enigmas: 5,
   minigames: 4,
   photos: 12,
+  easterEggs: 20,
 } as const;
 
 export const SUIT_UNLOCK_CATALOG: readonly Omit<SuitUnlockSpec, "unlocked">[] =
@@ -95,6 +97,10 @@ export function computeCodexSummary(input: CodexCountsInput) {
   const enigmas = clampCount(input.enigmasCount, CODEX_TOTALS.enigmas);
   const minigames = clampCount(input.minigamesCount, CODEX_TOTALS.minigames);
   const photos = clampCount(input.photosCount, CODEX_TOTALS.photos);
+  const easterEggs = clampCount(
+    input.easterEggsCount ?? 0,
+    CODEX_TOTALS.easterEggs
+  );
 
   const categories: CodexCategoryRow[] = [
     {
@@ -146,6 +152,13 @@ export function computeCodexSummary(input: CodexCountsInput) {
       total: CODEX_TOTALS.photos,
       pct: Math.round((photos / CODEX_TOTALS.photos) * 100),
     },
+    {
+      id: "easter-eggs",
+      label: "Easter eggs descobertos",
+      done: easterEggs,
+      total: CODEX_TOTALS.easterEggs,
+      pct: Math.round((easterEggs / CODEX_TOTALS.easterEggs) * 100),
+    },
   ];
 
   const totalDone = categories.reduce((acc, c) => acc + c.done, 0);
@@ -194,6 +207,13 @@ export function computeCodexSummary(input: CodexCountsInput) {
       criteria: "Salvar 1 foto no Álbum do Telescópio",
       unlocked: photos >= 1,
       motif: "camera",
+    },
+    {
+      id: "secret-hunter",
+      title: "Caçador de Segredos",
+      criteria: "Descobrir 5 easter eggs na nave",
+      unlocked: easterEggs >= 5,
+      motif: "star",
     },
   ];
 

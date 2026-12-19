@@ -176,6 +176,7 @@ export interface CosmosGameSceneProps {
   remotePosesRef: MutableRefObject<Record<string, RemotePlayerPose>>;
   alienActive: boolean;
   onInteractAlien: () => void;
+  onDiscoverEasterEgg?: (id: string) => void;
   onAlienNearbyChange?: (near: boolean) => void;
   collectedSurfaceSamples: ReadonlySet<number>;
   onCollectSurfaceSample: (index: number) => void;
@@ -1660,6 +1661,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           flareCount={props.flareCount}
           alienActive={props.alienActive}
           onInteractAlien={props.onInteractAlien}
+          onDiscoverEasterEgg={props.onDiscoverEasterEgg}
           atlas={atlas}
           planetTextures={planetTextures}
           effectsReduced={props.effectsReduced}

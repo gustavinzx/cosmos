@@ -889,6 +889,109 @@ function FriendlyAlienVisitor3D({
   );
 }
 
+/**
+ * Props secretos leves (M7) na Praça Central:
+ * Patinho de Borracha Zero-G, Sinalizador Alarme 1202 (Apollo 11) e Quadro Pálido Ponto Azul.
+ */
+function PlazaEasterEggProps3D({
+  toonGradient,
+  effectsReduced,
+  onDiscoverEasterEgg,
+}: {
+  toonGradient: THREE.DataTexture;
+  effectsReduced: boolean;
+  onDiscoverEasterEgg?: (id: string) => void;
+}) {
+  const duckRef = useRef<THREE.Group>(null);
+  const beaconMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (duckRef.current && !effectsReduced) {
+      duckRef.current.position.y = 1.45 + Math.sin(t * 2.1) * 0.14;
+      duckRef.current.rotation.y = Math.sin(t * 0.9) * 0.6;
+    }
+    if (beaconMatRef.current) {
+      beaconMatRef.current.emissiveIntensity = effectsReduced
+        ? 1.1
+        : 0.6 + Math.abs(Math.sin(t * 3.8)) * 1.4;
+    }
+  });
+
+  const handlePick = (id: string) => (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    onDiscoverEasterEgg?.(id);
+  };
+
+  return (
+    <group>
+      {/* Patinho de borracha flutuando em microgravidade */}
+      <group
+        ref={duckRef}
+        position={[2.9, 1.45, -2.5]}
+        onClick={handlePick("zero-g-rubber-duck")}
+      >
+        <mesh>
+          <sphereGeometry args={[0.24, 14, 12]} />
+          <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0.14, 0.22, 0]}>
+          <sphereGeometry args={[0.15, 14, 12]} />
+          <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0.29, 0.2, 0]} rotation={[0, 0, -Math.PI / 2]}>
+          <coneGeometry args={[0.055, 0.12, 8]} />
+          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+        </mesh>
+      </group>
+
+      {/* Sinalizador Alarme 1202 (Apollo 11) */}
+      <group
+        position={[-3.3, 0, 2.8]}
+        onClick={handlePick("apollo-1202-alarm")}
+      >
+        <mesh position={[0, 0.42, 0]}>
+          <cylinderGeometry args={[0.16, 0.22, 0.84, 10]} />
+          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0, 0.92, 0]}>
+          <sphereGeometry args={[0.15, 12, 10]} />
+          <meshStandardMaterial
+            ref={beaconMatRef}
+            color="#FFB830"
+            emissive="#FF7A4D"
+            emissiveIntensity={1.1}
+          />
+        </mesh>
+      </group>
+
+      {/* Quadro Pálido Ponto Azul */}
+      <group
+        position={[3.8, 1.65, 2.4]}
+        rotation={[0, -Math.PI * 0.72, 0]}
+        onClick={handlePick("pale-blue-dot")}
+      >
+        <mesh>
+          <boxGeometry args={[0.92, 0.68, 0.08]} />
+          <meshToonMaterial color="#18223C" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0, 0, 0.045]}>
+          <planeGeometry args={[0.78, 0.54]} />
+          <meshBasicMaterial color="#090F22" />
+        </mesh>
+        <mesh position={[0.12, 0.05, 0.05]}>
+          <planeGeometry args={[0.74, 0.04]} />
+          <meshBasicMaterial color="#D99B52" transparent opacity={0.35} />
+        </mesh>
+        <mesh position={[0.1, 0.05, 0.055]}>
+          <sphereGeometry args={[0.025, 10, 10]} />
+          <meshBasicMaterial color="#7DD3FC" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 export interface SpaceObservatoryWorldSceneProps {
   visible: boolean;
   activeWing: GameWingId;
@@ -903,6 +1006,7 @@ export interface SpaceObservatoryWorldSceneProps {
   flareCount: number;
   alienActive: boolean;
   onInteractAlien: () => void;
+  onDiscoverEasterEgg?: (id: string) => void;
   atlas: ReturnType<typeof createShipToonAtlas>;
   planetTextures: Record<string, THREE.Texture>;
   effectsReduced: boolean;
@@ -922,6 +1026,7 @@ export function SpaceObservatoryWorldScene({
   flareCount,
   alienActive,
   onInteractAlien,
+  onDiscoverEasterEgg,
   atlas,
   planetTextures,
   effectsReduced,
@@ -1577,6 +1682,13 @@ export function SpaceObservatoryWorldScene({
           onInteract={onInteractAlien}
         />
       )}
+
+      {/* PROPS DE EASTER EGGS M7 (PATINHO ZERO-G, ALARME 1202, PÁLIDO PONTO AZUL) */}
+      <PlazaEasterEggProps3D
+        toonGradient={atlas.toonGradient}
+        effectsReduced={effectsReduced}
+        onDiscoverEasterEgg={onDiscoverEasterEgg}
+      />
 
       {/* 8 ESTRELAS DOURADAS COLECIONÁVEIS DENTRO DA NAVE */}
       {COSMIC_STARS.filter((s) => s.location === "ship").map((star) => (

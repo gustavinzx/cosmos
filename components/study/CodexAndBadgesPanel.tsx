@@ -1,8 +1,14 @@
 "use client";
 
-import { CheckCircle2, Lock, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
+import {
+  discoverEasterEgg,
+  EASTER_EGG_FOUND_EVENT,
+  EASTER_EGGS,
+  loadDiscoveredEasterEggs,
+} from "@/lib/game/easter-eggs";
 import {
   computeCodexSummary,
   type MissionBadgeSpec,
@@ -117,8 +123,10 @@ export function CodexAndBadgesPanel({
     photosCount: 0,
   });
   const [activeSuit, setActiveSuit] = useState<SuitUnlockSpec["id"]>("classic");
+  const [discoveredEggIds, setDiscoveredEggIds] = useState<string[]>([]);
 
   useEffect(() => {
+    const syncEggs = () => setDiscoveredEggIds(loadDiscoveredEasterEggs());
     const raf = window.requestAnimationFrame(() => {
       try {
         const readLen = (key: string): number => {
@@ -138,6 +146,7 @@ export function CodexAndBadgesPanel({
           minigamesCount: readLen("cosmos:minigames-done-v1"),
           photosCount: readLen("cosmos:telescope-album-v1"),
         });
+        syncEggs();
         const savedSuit = window.localStorage.getItem(SUIT_STORAGE_KEY) as
           SuitUnlockSpec["id"] | null;
         if (savedSuit) setActiveSuit(savedSuit);
@@ -145,7 +154,11 @@ export function CodexAndBadgesPanel({
         // ignora storage bloqueado
       }
     });
-    return () => window.cancelAnimationFrame(raf);
+    window.addEventListener(EASTER_EGG_FOUND_EVENT, syncEggs);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener(EASTER_EGG_FOUND_EVENT, syncEggs);
+    };
   }, []);
 
   const summary = useMemo(
@@ -153,9 +166,20 @@ export function CodexAndBadgesPanel({
       computeCodexSummary({
         xp: progress.xp,
         conqueredPlanetsCount: progress.conqueredPlanets.length,
+        easterEggsCount: discoveredEggIds.length,
         ...counts,
       }),
-    [progress.xp, progress.conqueredPlanets.length, counts]
+    [
+      progress.xp,
+      progress.conqueredPlanets.length,
+      discoveredEggIds.length,
+      counts,
+    ]
+  );
+
+  const discoveredEggSet = useMemo(
+    () => new Set(discoveredEggIds),
+    [discoveredEggIds]
   );
 
   const handleSelectSuit = (suit: SuitUnlockSpec) => {
@@ -165,6 +189,10 @@ export function CodexAndBadgesPanel({
       window.localStorage.setItem(SUIT_STORAGE_KEY, suit.id);
     } catch {
       // ignora
+    }
+    const found = discoverEasterEgg("suit-secret-tint");
+    if (found.newlyFound) {
+      setDiscoveredEggIds(loadDiscoveredEasterEggs());
     }
   };
 
@@ -291,6 +319,69 @@ export function CodexAndBadgesPanel({
               {activeSuit === suit.id ? " · ativo" : ""}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Diário de Easter Eggs (20 segredos sem spoiler) */}
+      <div>
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h4 className="inline-flex items-center gap-1.5 font-display text-lg font-bold text-cosmos-text">
+            <Sparkles className="h-4 w-4 text-cosmos-gold" aria-hidden="true" />
+            <span>
+              Diário de Easter Eggs ({discoveredEggIds.length}/
+              {EASTER_EGGS.length})
+            </span>
+          </h4>
+          <span className="font-mono text-[10px] font-bold uppercase text-cosmos-cold">
+            +25 XP por segredo inédito
+          </span>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {EASTER_EGGS.map((egg) => {
+            const found = discoveredEggSet.has(egg.id);
+            const numLabel = String(egg.number).padStart(2, "0");
+            return (
+              <div
+                key={egg.id}
+                className={`rounded-xl border-2 border-cosmos-ink p-3 ${
+                  found ? "bg-cosmos-elevated" : "bg-cosmos-bg/70 opacity-85"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-display text-xs font-bold text-cosmos-text">
+                    {found
+                      ? `#${numLabel} · ${egg.title}`
+                      : `#${numLabel} · ???`}
+                  </p>
+                  {found ? (
+                    <CheckCircle2
+                      className="h-3.5 w-3.5 shrink-0 text-cosmos-success"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Lock
+                      className="h-3.5 w-3.5 shrink-0 text-cosmos-text-muted"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+                {found ? (
+                  <>
+                    <p className="mt-1 text-[11px] leading-snug text-cosmos-text-muted">
+                      {egg.revealText}
+                    </p>
+                    <p className="mt-1 font-mono text-[9px] text-cosmos-cold">
+                      Fonte: {egg.source}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-[11px] leading-snug text-cosmos-text-muted">
+                    Pista: {egg.hint}
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 

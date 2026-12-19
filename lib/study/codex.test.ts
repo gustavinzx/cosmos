@@ -16,7 +16,7 @@ describe("Códice e progresso unificado M5 (lib/study/codex)", () => {
     });
     assert.equal(empty.overallPct, 0);
     assert.equal(empty.rank, "Cadete");
-    assert.equal(empty.badges.length, 6);
+    assert.equal(empty.badges.length, 7);
     assert.equal(empty.suits.filter((s) => s.unlocked).length, 1);
 
     const full = computeCodexSummary({
@@ -28,6 +28,7 @@ describe("Códice e progresso unificado M5 (lib/study/codex)", () => {
       enigmasCount: 99,
       minigamesCount: 99,
       photosCount: 99,
+      easterEggsCount: 99,
     });
     assert.equal(full.overallPct, 100);
     assert.equal(full.rank, "Astrônomo-Chefe");

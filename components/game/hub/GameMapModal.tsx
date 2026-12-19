@@ -1,7 +1,10 @@
 "use client";
 
-import { Compass, FlaskConical, Rocket, Star } from "lucide-react";
+import { Compass, FlaskConical, Rocket, Star, Terminal } from "lucide-react";
+import { useState } from "react";
 import { AccessibleDialog } from "@/components/game/hub/AccessibleDialog";
+import { discoverEasterEgg } from "@/lib/game/easter-eggs";
+import { cosmosSound } from "@/lib/game/sound-fx";
 import {
   SECTOR_JUMP_POINTS,
   type CosmicSectorId,
@@ -32,6 +35,40 @@ export function GameMapModal({
   onJumpSector,
   onTeleportToy,
 }: GameMapModalProps) {
+  const [coordInput, setCoordInput] = useState("");
+  const [coordFeedback, setCoordFeedback] = useState<string | null>(null);
+
+  const handleCoordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = coordInput.trim().toUpperCase();
+    if (!code) return;
+    const mapping: Record<string, string> = {
+      "42": "coord-42",
+      "1202": "apollo-1202-alarm",
+      SAGAN: "pale-blue-dot",
+      PALE: "pale-blue-dot",
+      PATO: "zero-g-rubber-duck",
+    };
+    const eggId = mapping[code];
+    if (eggId) {
+      const res = discoverEasterEgg(eggId);
+      cosmosSound.playStarCollect();
+      setCoordFeedback(
+        res.egg
+          ? res.newlyFound
+            ? `Sinal decodificado: Easter Egg #${res.egg.number} — ${res.egg.title} (+${res.egg.xpReward} XP)!`
+            : `Coordenada já registrada: #${res.egg.number} — ${res.egg.title}.`
+          : "Coordenada registrada."
+      );
+      setCoordInput("");
+    } else {
+      cosmosSound.playUiClick();
+      setCoordFeedback(
+        "Coordenada sem eco no computador de bordo. Dica: tente um número clássico ou código da Apollo."
+      );
+    }
+  };
+
   return (
     <AccessibleDialog
       ariaLabelledBy="cosmos-map-title"
@@ -185,6 +222,36 @@ export function GameMapModal({
             })}
           </div>
         </div>
+      </div>
+
+      {/* Console de Coordenadas (Easter Eggs M7) */}
+      <div className="mt-6 border-t-2 border-cosmos-ink pt-4">
+        <h3 className="inline-flex items-center gap-2 font-display text-base font-bold text-cosmos-gold">
+          <Terminal className="h-4 w-4" aria-hidden="true" />
+          <span>Console de Coordenadas</span>
+        </h3>
+        <form onSubmit={handleCoordSubmit} className="mt-2 flex gap-2">
+          <input
+            type="text"
+            value={coordInput}
+            maxLength={16}
+            onChange={(e) => setCoordInput(e.target.value)}
+            aria-label="Inserir coordenada secreta"
+            placeholder="Digite uma coordenada (ex: 42)"
+            className="min-w-0 flex-1 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg px-3 py-1.5 font-mono text-xs text-cosmos-text placeholder:text-cosmos-text-muted focus:border-cosmos-gold focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="cosmos-btn-secondary shrink-0 px-4 py-1.5 font-mono text-xs font-extrabold"
+          >
+            Sintonizar
+          </button>
+        </form>
+        {coordFeedback && (
+          <p className="mt-2 font-mono text-[11px] text-cosmos-cold">
+            {coordFeedback}
+          </p>
+        )}
       </div>
     </AccessibleDialog>
   );

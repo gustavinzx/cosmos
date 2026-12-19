@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ActiveDiscoveryState } from "@/components/game/hub/GameBottomHud";
+import { discoverEasterEgg } from "@/lib/game/easter-eggs";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import {
   OBSERVATORY_TOYS,
@@ -64,6 +65,9 @@ export function useCosmosExhibitsAndAcademy({
     setZeroG((prev) => {
       const next = !prev;
       cosmosSound.playZeroGToggle(next);
+      if (next) {
+        discoverEasterEgg("zero-g-flip");
+      }
       showToast(
         next
           ? "Gravidade Zero ATIVADA! Pule alto e veja os objetos flutuarem!"
@@ -208,18 +212,21 @@ export function useCosmosExhibitsAndAcademy({
       } else if (toyId === "toy-meteor") {
         setMeteorShowerUntil(performance.now() + 4200);
         cosmosSound.playRocketLaunch();
+        discoverEasterEgg("meteor-shower-wish");
         dynamicReading =
           "Simulação DART · Velocidade típica de impacto: 17–70 km/s";
         showToast("Chuva de Meteoros holográfica ativada!");
       } else if (toyId === "toy-moon-rock") {
         setMoonScanUntil(performance.now() + 4200);
         cosmosSound.playScannerBeep();
+        discoverEasterEgg("moon-rock-apollo");
         dynamicReading =
           "Amostra Basalto Lunar · Missões Apollo (382 kg coletados)";
         showToast("Scanner espectroscópico analisando Rocha Lunar Apollo!");
       } else if (toyId === "toy-golden-record") {
         setGoldenRecordUntil(performance.now() + 4500);
         cosmosSound.playGoldenRecordChime();
+        discoverEasterEgg("voyager-golden-record");
         dynamicReading =
           "Voyager 1 (1977) · > 24 bilhões de km da Terra · 55 idiomas";
         showToast(
@@ -228,6 +235,7 @@ export function useCosmosExhibitsAndAcademy({
       } else if (toyId === "toy-blackhole") {
         setBlackHolePulseUntil(performance.now() + 4200);
         cosmosSound.playBlackHolePulse();
+        discoverEasterEgg("black-hole-echo");
         dynamicReading =
           "Sagitário A* · 4,3 milhões de massas solares · Jatos ativos!";
         showToast(
@@ -236,12 +244,14 @@ export function useCosmosExhibitsAndAcademy({
       } else if (toyId === "toy-jukebox") {
         setJukeboxPulseUntil(performance.now() + 4200);
         cosmosSound.playSpaceArpeggio();
+        discoverEasterEgg("space-jukebox-vinyl");
         dynamicReading =
           "Sonificação espacial · Ondas de plasma convertidas em áudio";
         showToast("Sintetizador de Sons Cósmicos tocando!");
       } else if (toyId === "toy-wow-signal") {
         setWowSignalUntil(performance.now() + 4500);
         cosmosSound.playSpaceArpeggio();
+        discoverEasterEgg("signal-6equj5");
         dynamicReading =
           "Sinal 6EQUJ5 · 1420 MHz · Duração: 72 segundos (1977)";
         showToast(
@@ -252,6 +262,7 @@ export function useCosmosExhibitsAndAcademy({
       } else if (toyId === "toy-sputnik-laika") {
         setSputnikUntil(performance.now() + 4200);
         cosmosSound.playScannerBeep();
+        discoverEasterEgg("sputnik-laika-memorial");
         dynamicReading =
           "Sputnik 1 (04/10/1957) · 20,005 MHz · Primeiro satélite artificial";
         showToast(
@@ -262,6 +273,7 @@ export function useCosmosExhibitsAndAcademy({
       } else if (toyId === "toy-space-coffee") {
         setCoffeeLoopUntil(performance.now() + 4000);
         cosmosSound.playZeroGToggle(true);
+        discoverEasterEgg("iss-espresso-cup");
         dynamicReading =
           "Xícara capilar ISS · Tensão superficial em microgravidade";
         showToast(

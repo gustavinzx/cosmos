@@ -25,6 +25,7 @@ import {
   TelescopeAlbumModal,
   type TelescopePhoto,
 } from "@/components/game/hub/TelescopeAlbumModal";
+import { useCosmosEasterEggs } from "@/components/game/hub/useCosmosEasterEggs";
 import {
   DEFAULT_ACADEMY_PROGRESS,
   useCosmosExhibitsAndAcademy,
@@ -261,6 +262,9 @@ export function CosmosGameHub({
   });
 
   const { setAcademyProgress, handleGainAcademyXp } = exhibits;
+  const easterEggs = useCosmosEasterEggs(showToast, (xp) =>
+    handleGainAcademyXp(xp)
+  );
 
   useEffect(() => {
     throttleTierRef.current = throttleTier;
@@ -474,6 +478,7 @@ export function CosmosGameHub({
       if (optIdx === mission.correctIndex) {
         cosmosSound.playStarCollect();
         handleGainAcademyXp(mission.xpReward, undefined, undefined, mission.id);
+        easterEggs.triggerEasterEgg("zorg-visitor");
         showToast(
           `Missão de ${mission.alienName} concluída (+${mission.xpReward} XP)`
         );
@@ -481,7 +486,13 @@ export function CosmosGameHub({
         cosmosSound.playSolarAlert();
       }
     },
-    [alienPickedOption, alienMissionIdx, handleGainAcademyXp, showToast]
+    [
+      alienPickedOption,
+      alienMissionIdx,
+      handleGainAcademyXp,
+      easterEggs,
+      showToast,
+    ]
   );
 
   const activePlanetChallenge = useMemo(
@@ -1127,6 +1138,9 @@ export function CosmosGameHub({
           remotePosesRef={squad.remotePosesRef}
           alienActive={alienActive}
           onInteractAlien={handleOpenAlienMission}
+          onDiscoverEasterEgg={(id) => {
+            easterEggs.triggerEasterEgg(id);
+          }}
           onAlienNearbyChange={setNearAlien}
           collectedSurfaceSamples={collectedSurfaceSamples}
           onCollectSurfaceSample={handleCollectSurfaceSample}
@@ -1217,7 +1231,10 @@ export function CosmosGameHub({
           simpleModeOpen={simpleModeOpen}
           selectedDestinationId={selectedDestinationId}
           onDismissBraveTip={() => setBraveTipDismissed(true)}
-          onGoHome={() => handleTeleportToStation("ponte")}
+          onGoHome={() => {
+            easterEggs.handleLogoClick();
+            handleTeleportToStation("ponte");
+          }}
           onReturnToShip={handleReturnToShip}
           onTakeOff={handleTakeOffFromSurface}
           onOpenMap={() => setMapOpen(true)}
@@ -1427,6 +1444,16 @@ export function CosmosGameHub({
             />
           </div>
         </aside>
+      )}
+
+      {easterEggs.rareCometVisible && (
+        <button
+          type="button"
+          onClick={easterEggs.collectRareComet}
+          className="cosmos-btn-primary fixed bottom-20 right-4 z-40 px-4 py-2 font-mono text-xs font-extrabold shadow-ink-sm"
+        >
+          ✦ Cometa raro avistado — Registrar
+        </button>
       )}
 
       {squad.squadOpen && (
