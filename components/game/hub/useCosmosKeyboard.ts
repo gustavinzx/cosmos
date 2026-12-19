@@ -1,0 +1,245 @@
+"use client";
+
+import { useEffect, type MutableRefObject } from "react";
+import type {
+  GameInputState,
+  GameViewMode,
+} from "@/components/game/CosmosGameScene";
+import { cosmosSound } from "@/lib/game/sound-fx";
+
+interface UseCosmosKeyboardArgs {
+  inputRef: MutableRefObject<GameInputState>;
+  viewMode: GameViewMode;
+  guidedTourStep: number | null;
+  alienModalOpen: boolean;
+  planetChallengeOpen: boolean;
+  academyOpen: boolean;
+  cultureOpen: boolean;
+  simpleModeOpen: boolean;
+  mapOpen: boolean;
+  terminalOpen: boolean;
+  surfaceDetailsOpen: boolean;
+  selectedDestinationId: string | null;
+  nearbyDestinationId: string | null;
+  autopilotTargetId: string | null;
+  setAlienModalOpen: (v: boolean) => void;
+  setPlanetChallengeOpen: (v: boolean) => void;
+  setAcademyOpen: (v: boolean) => void;
+  setCultureOpen: (v: boolean) => void;
+  setSimpleModeOpen: (v: boolean) => void;
+  setMapOpen: (v: boolean) => void;
+  setTerminalOpen: (v: boolean) => void;
+  setSurfaceDetailsOpen: (v: boolean) => void;
+  setSelectedDestinationId: (v: string | null) => void;
+  setAutopilotTargetId: (v: string | null) => void;
+  setRocketFlightMode: (updater: (prev: boolean) => boolean) => void;
+  handleInteract: () => void;
+  handleLandOnDestination: (id: string) => void;
+  handleTakeOffFromSurface: () => void;
+  handleReturnToShip: () => void;
+  cycleCameraMode: () => void;
+  handleToggleZeroG: () => void;
+  toggleSound: () => void;
+}
+
+/**
+ * Listener global de teclado da Nave, Superfície e Sistema Solar.
+ */
+export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
+  const {
+    inputRef,
+    viewMode,
+    guidedTourStep,
+    alienModalOpen,
+    planetChallengeOpen,
+    academyOpen,
+    cultureOpen,
+    simpleModeOpen,
+    mapOpen,
+    terminalOpen,
+    surfaceDetailsOpen,
+    selectedDestinationId,
+    nearbyDestinationId,
+    autopilotTargetId,
+    setAlienModalOpen,
+    setPlanetChallengeOpen,
+    setAcademyOpen,
+    setCultureOpen,
+    setSimpleModeOpen,
+    setMapOpen,
+    setTerminalOpen,
+    setSurfaceDetailsOpen,
+    setSelectedDestinationId,
+    setAutopilotTargetId,
+    setRocketFlightMode,
+    handleInteract,
+    handleLandOnDestination,
+    handleTakeOffFromSurface,
+    handleReturnToShip,
+    cycleCameraMode,
+    handleToggleZeroG,
+    toggleSound,
+  } = args;
+
+  useEffect(() => {
+    const isTypingTarget = (el: EventTarget | null) =>
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return;
+      const code = e.code;
+
+      if (code === "Escape") {
+        if (alienModalOpen) setAlienModalOpen(false);
+        else if (planetChallengeOpen) setPlanetChallengeOpen(false);
+        else if (academyOpen) setAcademyOpen(false);
+        else if (cultureOpen) setCultureOpen(false);
+        else if (simpleModeOpen) setSimpleModeOpen(false);
+        else if (mapOpen) setMapOpen(false);
+        else if (terminalOpen) setTerminalOpen(false);
+        else if (surfaceDetailsOpen) setSurfaceDetailsOpen(false);
+        else if (viewMode === "surface") handleTakeOffFromSurface();
+        else if (selectedDestinationId) setSelectedDestinationId(null);
+        else if (viewMode === "solar") handleReturnToShip();
+        return;
+      }
+
+      if (code === "KeyE") {
+        e.preventDefault();
+        handleInteract();
+        return;
+      }
+      if (code === "KeyP" && viewMode === "solar") {
+        const landTarget = selectedDestinationId ?? nearbyDestinationId;
+        if (landTarget) {
+          e.preventDefault();
+          handleLandOnDestination(landTarget);
+        }
+        return;
+      }
+      if (code === "KeyL" && viewMode === "surface") {
+        e.preventDefault();
+        handleTakeOffFromSurface();
+        return;
+      }
+      if (code === "KeyV" && (viewMode === "hall" || viewMode === "surface")) {
+        cycleCameraMode();
+        return;
+      }
+      if (code === "KeyG" && viewMode === "hall") {
+        handleToggleZeroG();
+        return;
+      }
+      if (code === "KeyF" && viewMode === "solar" && !selectedDestinationId) {
+        setRocketFlightMode((prev) => !prev);
+        cosmosSound.playUiClick();
+        return;
+      }
+      if (code === "KeyM") {
+        toggleSound();
+        return;
+      }
+
+      if (
+        guidedTourStep !== null ||
+        academyOpen ||
+        alienModalOpen ||
+        planetChallengeOpen ||
+        cultureOpen ||
+        terminalOpen ||
+        mapOpen ||
+        simpleModeOpen
+      )
+        return;
+
+      if (
+        autopilotTargetId &&
+        (code === "KeyW" ||
+          code === "KeyS" ||
+          code === "KeyA" ||
+          code === "KeyD" ||
+          code === "ArrowUp" ||
+          code === "ArrowDown" ||
+          code === "ArrowLeft" ||
+          code === "ArrowRight")
+      ) {
+        setAutopilotTargetId(null);
+      }
+
+      if (code === "KeyW" || code === "ArrowUp")
+        inputRef.current.forward = true;
+      if (code === "KeyS" || code === "ArrowDown")
+        inputRef.current.backward = true;
+      if (code === "KeyA" || code === "ArrowLeft") inputRef.current.left = true;
+      if (code === "KeyD" || code === "ArrowRight")
+        inputRef.current.right = true;
+      if (code === "ShiftLeft" || code === "ShiftRight")
+        inputRef.current.sprint = true;
+      if (code === "Space") {
+        e.preventDefault();
+        inputRef.current.jump = true;
+      }
+      if (code === "KeyC" || code === "ControlLeft")
+        inputRef.current.descend = true;
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      const code = e.code;
+      if (code === "KeyW" || code === "ArrowUp")
+        inputRef.current.forward = false;
+      if (code === "KeyS" || code === "ArrowDown")
+        inputRef.current.backward = false;
+      if (code === "KeyA" || code === "ArrowLeft")
+        inputRef.current.left = false;
+      if (code === "KeyD" || code === "ArrowRight")
+        inputRef.current.right = false;
+      if (code === "ShiftLeft" || code === "ShiftRight")
+        inputRef.current.sprint = false;
+      if (code === "Space") inputRef.current.jump = false;
+      if (code === "KeyC" || code === "ControlLeft")
+        inputRef.current.descend = false;
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [
+    inputRef,
+    viewMode,
+    guidedTourStep,
+    alienModalOpen,
+    planetChallengeOpen,
+    academyOpen,
+    cultureOpen,
+    simpleModeOpen,
+    mapOpen,
+    terminalOpen,
+    surfaceDetailsOpen,
+    selectedDestinationId,
+    nearbyDestinationId,
+    autopilotTargetId,
+    setAlienModalOpen,
+    setPlanetChallengeOpen,
+    setAcademyOpen,
+    setCultureOpen,
+    setSimpleModeOpen,
+    setMapOpen,
+    setTerminalOpen,
+    setSurfaceDetailsOpen,
+    setSelectedDestinationId,
+    setAutopilotTargetId,
+    setRocketFlightMode,
+    handleInteract,
+    handleLandOnDestination,
+    handleTakeOffFromSurface,
+    handleReturnToShip,
+    cycleCameraMode,
+    handleToggleZeroG,
+    toggleSound,
+  ]);
+}

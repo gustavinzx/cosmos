@@ -26,6 +26,10 @@ import type {
   SquadPeerSummary,
 } from "@/lib/multiplayer/cosmos-room";
 import {
+  computeOrreryAnglesByBody,
+  type UnifiedSolarMode,
+} from "@/lib/game/solar-modes";
+import {
   computePerformanceProfile,
   type PerformanceProfile,
 } from "@/lib/game/performance-profile";
@@ -153,6 +157,8 @@ export interface CosmosGameSceneProps {
   onFpsSample: (fps: number) => void;
   onJumpTriggered: () => void;
   realScaleMode: boolean;
+  solarMode?: UnifiedSolarMode;
+  orreryDateIso?: string;
   remotePeers: readonly SquadPeerSummary[];
   remotePosesRef: MutableRefObject<Record<string, RemotePlayerPose>>;
   alienActive: boolean;
@@ -449,6 +455,16 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       CUPOLA_BODIES.map((b) => [b.id, b.initialAngleRad])
     ) as Record<CupolaBodyId, number>
   );
+  const orreryAngles = useMemo(
+    () =>
+      props.solarMode === "orrery"
+        ? computeOrreryAnglesByBody(props.orreryDateIso ?? "2026-01-01")
+        : null,
+    [props.solarMode, props.orreryDateIso]
+  );
+  const overviewYawRef = useRef(0);
+  const overviewPitchRef = useRef(0.36);
+  const overviewDistRef = useRef(80);
   const planetDragYawRef = useRef(0.6);
   const planetDragPitchRef = useRef(0.28);
   const planetZoomMultRef = useRef(1.0);
@@ -866,13 +882,18 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     // 2. UNIVERSO 3D (SISTEMA SOLAR + EXOPLANETAS + OUTRAS GALÁXIAS!)
     // ============================================================
     if (props.viewMode === "solar") {
-      // Atualiza órbitas dos planetas (pausa quando focado num destino)
+      // Atualiza órbitas dos planetas (efeméride real JPL no modo Orrery; pausa quando focado)
+      const isOrrery = props.solarMode === "orrery" && orreryAngles !== null;
       const pauseOrbits =
-        props.effectsReduced || Boolean(props.selectedDestinationId);
+        isOrrery ||
+        props.effectsReduced ||
+        Boolean(props.selectedDestinationId);
       for (const body of CUPOLA_BODIES) {
         const effOrbit = getEffectiveOrbitRadius(body, props.realScaleMode);
         if (effOrbit > 0) {
-          if (!pauseOrbits) {
+          if (isOrrery && typeof orreryAngles[body.id] === "number") {
+            orbitAnglesRef.current[body.id] = orreryAngles[body.id] as number;
+          } else if (!pauseOrbits) {
             orbitAnglesRef.current[body.id] += body.orbitalSpeed * dt * 0.28;
           }
           const a = orbitAnglesRef.current[body.id];
@@ -1194,13 +1215,34 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           });
         }
       } else {
-        // Visão panorâmica da Cúpula
+        // Visão panorâmica orbital / Orrery com câmera 360° arrastável + zoom!
         applyFov(activeCam, 50);
-        const drift = props.effectsReduced
-          ? 0
-          : Math.sin(state.clock.elapsedTime * 0.12) * 3.0;
-        tmpDesiredCam.set(drift, 26, 76);
-        activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 3.2));
+        overviewYawRef.current -= dragYaw * 0.9;
+        overviewPitchRef.current = THREE.MathUtils.clamp(
+          overviewPitchRef.current + dragPitch * 0.75,
+          0.08,
+          1.32
+        );
+        if (Math.abs(wheelDelta) > 0.001) {
+          overviewDistRef.current = THREE.MathUtils.clamp(
+            overviewDistRef.current + wheelDelta * 0.04,
+            26,
+            190
+          );
+        }
+        const driftYaw =
+          props.effectsReduced || props.solarMode === "orrery"
+            ? 0
+            : Math.sin(state.clock.elapsedTime * 0.08) * 0.08;
+        const yaw = overviewYawRef.current + driftYaw;
+        const pitch = overviewPitchRef.current;
+        const dist = overviewDistRef.current;
+        tmpDesiredCam.set(
+          Math.sin(yaw) * Math.cos(pitch) * dist,
+          Math.sin(pitch) * dist,
+          Math.cos(yaw) * Math.cos(pitch) * dist
+        );
+        activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 6.5));
         activeCam.lookAt(0, 0, 0);
         if (lastSpaceDestRef.current !== null) {
           lastSpaceDestRef.current = null;
