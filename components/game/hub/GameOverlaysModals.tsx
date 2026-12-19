@@ -9,9 +9,14 @@ import { CosmosAcademyHub } from "@/components/study/CosmosAcademyHub";
 import { CosmosLogo } from "@/components/ui/CosmosLogo";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
 import type {
-  SquadChatMessage,
+  SquadEmoteEvent,
   SquadPeerSummary,
 } from "@/lib/multiplayer/cosmos-room";
+import {
+  CREW_VOTE_DESTINATIONS,
+  SQUAD_PRESET_EMOTES,
+  type CrewVoteResult,
+} from "@/lib/multiplayer/moderation";
 import { SIMPLE_MODE_LINKS } from "@/lib/nave/ship-graph";
 import type {
   AlienEasterEggMission,
@@ -61,22 +66,30 @@ export function SquadPanel(props: {
   squadCodeInput: string;
   squadStatus: SquadStatus;
   squadPeers: readonly SquadPeerSummary[];
-  squadChat: readonly SquadChatMessage[];
-  squadChatInput: string;
+  squadEmotes: readonly SquadEmoteEvent[];
+  crewVoteSummary: CrewVoteResult;
+  myVoteDestId: string | null;
   onNameChange: (v: string) => void;
   onCodeChange: (v: string) => void;
-  onChatInputChange: (v: string) => void;
   onJoin: () => void;
   onLeave: () => void;
-  onSendChat: (text: string) => void;
+  onSendEmote: (emoteId: string) => void;
+  onVoteDestination: (destId: string) => void;
+  onLaunchCrewDestination: (destId: string) => void;
   onClose: () => void;
 }) {
+  const winnerMeta = props.crewVoteSummary.winnerId
+    ? CREW_VOTE_DESTINATIONS.find(
+        (d) => d.id === props.crewVoteSummary.winnerId
+      )
+    : null;
+
   return (
     <aside
       aria-label="Esquadrão Cosmos — multiplayer"
-      className="cosmos-toon-panel fixed right-3 top-28 z-40 w-[calc(100%-1.5rem)] max-w-[320px] p-4 sm:right-5"
+      className="cosmos-toon-panel fixed right-3 top-20 z-40 max-h-[calc(100vh-6rem)] w-[calc(100%-1.5rem)] max-w-[344px] overflow-y-auto p-4 sm:right-5"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-base font-bold text-cosmos-text">
           Esquadrão Cosmos
         </h3>
@@ -84,86 +97,173 @@ export function SquadPanel(props: {
           type="button"
           onClick={props.onClose}
           aria-label="Fechar painel do esquadrão"
-          className="cosmos-toon-btn inline-flex h-6 w-6 items-center justify-center bg-cosmos-elevated text-cosmos-text"
+          className="cosmos-toon-btn inline-flex h-7 w-7 items-center justify-center bg-cosmos-elevated text-cosmos-text"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
       <p className="mt-1 text-[11px] leading-snug text-cosmos-text-muted">
-        Entre com o mesmo código que seus amigos: vocês se veem na nave, nos
-        planetas e voando pelo espaço.
+        Entre com o mesmo código que seus amigos: vocês se veem na nave, mandam
+        sinais seguros e votam no próximo destino.
       </p>
+
       {props.squadStatus === "off" ? (
         <div className="mt-3 space-y-2">
           <input
             value={props.squadName}
             onChange={(e) => props.onNameChange(e.target.value)}
-            aria-label="Seu nome"
-            placeholder="Seu nome"
-            className="w-full rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 text-xs text-cosmos-text"
+            maxLength={16}
+            aria-label="Seu apelido (máximo 16 caracteres)"
+            placeholder="Apelido (ex: Estela)"
+            className="w-full rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 text-xs text-cosmos-text focus:border-cosmos-gold focus:outline-none"
           />
           <input
             value={props.squadCodeInput}
             onChange={(e) => props.onCodeChange(e.target.value)}
+            maxLength={14}
             aria-label="Código da sala"
             placeholder="Código (ex: MARS-74)"
-            className="w-full rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 font-mono text-xs text-cosmos-text"
+            className="w-full rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 font-mono text-xs text-cosmos-text focus:border-cosmos-gold focus:outline-none"
           />
           <button
             type="button"
             onClick={props.onJoin}
-            className="cosmos-btn-glow w-full px-3 py-2 text-xs"
+            className="cosmos-btn-primary w-full px-3 py-2 text-xs"
           >
             Entrar no esquadrão
           </button>
+          <p className="font-mono text-[10px] leading-snug text-cosmos-text-muted">
+            Sem chat livre · Apelido efêmero e filtrado (nada salvo no
+            servidor).
+          </p>
         </div>
       ) : (
-        <div className="mt-3 space-y-2">
-          <p className="font-mono text-[11px] font-bold text-cosmos-cold">
-            {props.squadStatus === "connected"
-              ? "Online · tempo real"
-              : props.squadStatus === "connecting"
-                ? "Conectando..."
-                : "Modo local (mesmo navegador)"}{" "}
-            · {props.squadPeers.length + 1} no esquadrão
-          </p>
-          <div className="max-h-28 space-y-1 overflow-y-auto rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-2 text-[11px]">
-            {props.squadChat.length === 0 && (
-              <p className="text-cosmos-text-muted">Nenhuma mensagem ainda.</p>
-            )}
-            {props.squadChat.map((m) => (
-              <p key={m.id} className="text-cosmos-text">
-                <strong style={{ color: m.colorHex }}>{m.senderName}:</strong>{" "}
-                {m.text}
-              </p>
-            ))}
+        <div className="mt-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg px-2.5 py-1.5">
+            <span className="font-mono text-[10px] font-bold text-cosmos-cold">
+              {props.squadStatus === "connected"
+                ? "Online · Supabase Realtime"
+                : props.squadStatus === "connecting"
+                  ? "Conectando..."
+                  : "Modo local · Abas do navegador"}
+            </span>
+            <span className="font-mono text-[10px] font-extrabold text-cosmos-gold">
+              {props.squadPeers.length + 1} tripulante
+              {props.squadPeers.length === 0 ? "" : "s"}
+            </span>
           </div>
-          <form
-            className="flex gap-1.5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              props.onSendChat(props.squadChatInput);
-              props.onChatInputChange("");
-            }}
-          >
-            <input
-              value={props.squadChatInput}
-              onChange={(e) => props.onChatInputChange(e.target.value)}
-              aria-label="Mensagem"
-              placeholder="Mensagem"
-              className="min-w-0 flex-1 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-2.5 py-1 text-xs text-cosmos-text"
-            />
-            <button
-              type="submit"
-              className="cosmos-toon-btn bg-cosmos-gold px-3 text-xs font-bold text-cosmos-ink"
-            >
-              Enviar
-            </button>
-          </form>
+
+          {/* Emotes seguros (sem chat livre) */}
+          <div>
+            <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-cosmos-text-muted">
+              Sinais da tripulação (emotes)
+            </p>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+              {SQUAD_PRESET_EMOTES.map((emote) => (
+                <button
+                  key={emote.id}
+                  type="button"
+                  onClick={() => props.onSendEmote(emote.id)}
+                  className="cosmos-toon-btn flex items-center gap-1.5 bg-cosmos-surface px-2 py-1.5 text-left text-[11px] font-bold text-cosmos-text hover:bg-cosmos-elevated"
+                >
+                  <span
+                    className="font-mono text-cosmos-gold"
+                    aria-hidden="true"
+                  >
+                    {emote.symbol}
+                  </span>
+                  <span className="truncate">{emote.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 max-h-24 space-y-1 overflow-y-auto rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-2 text-[11px]">
+              {props.squadEmotes.length === 0 ? (
+                <p className="text-cosmos-text-muted">
+                  Toque em um sinal acima para avisar a equipe.
+                </p>
+              ) : (
+                props.squadEmotes.map((ev) => (
+                  <p key={ev.id} className="text-cosmos-text">
+                    <strong style={{ color: ev.colorHex }}>
+                      {ev.senderName}:
+                    </strong>{" "}
+                    <span className="font-mono text-cosmos-gold">
+                      {ev.symbol}
+                    </span>{" "}
+                    {ev.text}
+                  </p>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Votação de destino da tripulação */}
+          <div className="rounded-xl border-2 border-cosmos-ink bg-cosmos-surface p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-cosmos-text-muted">
+                Votação de destino
+              </p>
+              <span className="font-mono text-[10px] font-bold text-cosmos-cold">
+                {props.crewVoteSummary.totalVotes} voto
+                {props.crewVoteSummary.totalVotes === 1 ? "" : "s"}
+              </span>
+            </div>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+              {CREW_VOTE_DESTINATIONS.map((dest) => {
+                const votes = props.crewVoteSummary.counts[dest.id] ?? 0;
+                const isMine = props.myVoteDestId === dest.id;
+                const isWinner = props.crewVoteSummary.winnerId === dest.id;
+                return (
+                  <button
+                    key={dest.id}
+                    type="button"
+                    onClick={() => props.onVoteDestination(dest.id)}
+                    className={`rounded-lg border-2 px-2 py-1.5 text-left transition ${
+                      isMine
+                        ? "border-cosmos-ink bg-cosmos-gold text-cosmos-ink"
+                        : isWinner
+                          ? "border-cosmos-cold bg-cosmos-bg text-cosmos-text"
+                          : "border-cosmos-ink bg-cosmos-bg text-cosmos-text hover:bg-cosmos-elevated"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="truncate font-display text-[11px] font-bold">
+                        {dest.label}
+                      </span>
+                      <span className="font-mono text-[10px] font-black">
+                        {votes}
+                      </span>
+                    </div>
+                    <p
+                      className={`font-mono text-[9px] ${
+                        isMine ? "text-cosmos-ink/80" : "text-cosmos-text-muted"
+                      }`}
+                    >
+                      {dest.simulated ? "Viagem simulada" : dest.sectorLabel}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+            {winnerMeta && (
+              <button
+                type="button"
+                onClick={() => props.onLaunchCrewDestination(winnerMeta.id)}
+                className="cosmos-btn-primary mt-2 w-full px-3 py-1.5 font-mono text-[11px]"
+              >
+                Decolar para {winnerMeta.label} →
+              </button>
+            )}
+          </div>
+
+          <p className="font-mono text-[9px] leading-snug text-cosmos-text-muted">
+            Proteção infantil: sem chat livre. Nenhum dado pessoal é armazenado.
+          </p>
+
           <button
             type="button"
             onClick={props.onLeave}
-            className="cosmos-toon-btn w-full bg-cosmos-elevated py-1.5 text-xs font-bold text-cosmos-text"
+            className="cosmos-btn-secondary w-full py-1.5 text-xs font-bold"
           >
             Sair do esquadrão
           </button>

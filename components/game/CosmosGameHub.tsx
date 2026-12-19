@@ -1435,14 +1435,30 @@ export function CosmosGameHub({
           squadCodeInput={squad.squadCodeInput}
           squadStatus={squad.squadStatus}
           squadPeers={squad.squadPeers}
-          squadChat={squad.squadChat}
-          squadChatInput={squad.squadChatInput}
+          squadEmotes={squad.squadEmotes}
+          crewVoteSummary={squad.crewVoteSummary}
+          myVoteDestId={squad.myVoteDestId}
           onNameChange={squad.setSquadName}
           onCodeChange={squad.setSquadCodeInput}
-          onChatInputChange={squad.setSquadChatInput}
           onJoin={squad.joinSquad}
           onLeave={squad.leaveSquad}
-          onSendChat={squad.sendChat}
+          onSendEmote={squad.sendEmote}
+          onVoteDestination={squad.sendDestinationVote}
+          onLaunchCrewDestination={(destId) => {
+            const dest = getCosmicDestinationById(destId);
+            if (!dest) return;
+            cosmosSound.playSectorWarp();
+            squad.setSquadOpen(false);
+            if (dest.sector === "galaxias") {
+              handleJumpToSector("galaxias");
+              setSelectedDestinationId(dest.id);
+              showToast(
+                `Tripulação decolando para ${dest.namePt} (viagem simulada)`
+              );
+            } else {
+              handleLandOnDestination(dest.id);
+            }
+          }}
           onClose={() => squad.setSquadOpen(false)}
         />
       )}
