@@ -476,7 +476,7 @@ export function CosmosExplorerHub({
             <div
               role="tablist"
               aria-label="Modos do Explorar 3D"
-              className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-cosmos-border/80 bg-cosmos-surface/85 p-1 backdrop-blur-xl"
+              className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-cosmos-border/80 bg-cosmos-surface/85 p-1 backdrop-blur-xl sm:inline-flex sm:rounded-full"
             >
               {EXPLORER_MODES.map((item) => {
                 const active = item.id === mode;

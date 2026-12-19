@@ -15,9 +15,9 @@ import {
 } from "./world-layout.ts";
 
 describe("Cosmos Game Engine — Mapa em Cruz da Nave-Observatório", () => {
-  it("contém 10 estações, 12 experimentos interativos científicos, 4 portas e 10 estrelas colecionáveis", () => {
+  it("contém 10 estações, 15 experimentos e easter eggs científicos, 4 portas e 10 estrelas colecionáveis", () => {
     assert.equal(OBSERVATORY_STATIONS.length, 10);
-    assert.equal(OBSERVATORY_TOYS.length, 12);
+    assert.equal(OBSERVATORY_TOYS.length, 15);
     assert.equal(WING_DOORS.length, 4);
     assert.equal(COSMIC_STARS.length, 10);
     assert.equal(PLANET_WEIGHT_SAMPLES.length, 6);

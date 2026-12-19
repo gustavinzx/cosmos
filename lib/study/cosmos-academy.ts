@@ -1,5 +1,5 @@
 export type StudyTrackId =
-  "espaco" | "geografia" | "filosofia" | "astrobiologia";
+  "sistema-solar" | "cosmologia" | "mitos-fakes" | "astrobiologia";
 
 export interface StudyQuestion {
   id: string;
@@ -130,15 +130,16 @@ export function applyXpAndStreak(
 
 export const STUDY_TRACKS: readonly StudyTrackSpec[] = [
   {
-    id: "espaco",
-    title: "Astronomia & Sistema Solar",
-    subtitle: "Planetas, gravidade, luz do Sol e missões reais da NASA",
-    badge: "ESPAÇO",
+    id: "sistema-solar",
+    title: "Sistema Solar & Planetas",
+    subtitle:
+      "Planetas, órbitas, gravidade, luz do Sol e missões reais da NASA",
+    badge: "SISTEMA SOLAR",
     xpReward: 120,
     questions: [
       {
-        id: "esp-1",
-        track: "espaco",
+        id: "sol-1",
+        track: "sistema-solar",
         prompt: "Quanto tempo a luz do Sol leva para chegar até a Terra?",
         options: [
           "Cerca de 8 minutos e 20 segundos",
@@ -152,35 +153,35 @@ export const STUDY_TRACKS: readonly StudyTrackSpec[] = [
         source: "NASA Solar System Exploration",
       },
       {
-        id: "esp-2",
-        track: "espaco",
+        id: "sol-2",
+        track: "sistema-solar",
         prompt:
           "Qual planeta do Sistema Solar gira no sentido contrário ao da maioria (o Sol nasce no oeste)?",
         options: ["Marte", "Vênus", "Júpiter", "Mercúrio"],
         correctIndex: 1,
         explanation:
-          "Vênus tem rotação retrógrada bem lenta: um dia solar sideral lá dura 243 dias terrestres, mais longo que seu próprio ano!",
+          "Vênus tem rotação retrógrada lenta: um dia sideral lá dura 243 dias terrestres, mais longo que seu próprio ano de 224,7 dias.",
         source: "NASA Planetary Fact Sheet",
       },
       {
-        id: "esp-3",
-        track: "espaco",
+        id: "sol-3",
+        track: "sistema-solar",
         prompt:
           "Por que os astronautas flutuam dentro da Estação Espacial Internacional (ISS)?",
         options: [
           "Porque não existe nenhuma gravidade a 400 km de altitude",
-          "Porque a ISS e os astronautas estão em queda livre contínua ao redor da Terra",
+          "Porque a ISS e os astronautas estão em queda livre contínua em órbita ao redor da Terra",
           "Porque o oxigênio da estação anula o peso",
           "Porque os painéis solares geram antigravidade",
         ],
         correctIndex: 1,
         explanation:
-          "A 400 km de altura a gravidade terrestre ainda é ~89% da superfície! Eles flutuam porque caem continuamente junto com a estação em órbita a 27.600 km/h.",
+          "A 400 km de altura a gravidade terrestre ainda é ~89% da superfície. Eles flutuam porque caem continuamente junto com a estação a 27.600 km/h.",
         source: "NASA ISS Microgravity",
       },
       {
-        id: "esp-4",
-        track: "espaco",
+        id: "sol-4",
+        track: "sistema-solar",
         prompt:
           "Qual é o maior vulcão conhecido de todo o Sistema Solar (com ~21 km de altura)?",
         options: [
@@ -191,156 +192,159 @@ export const STUDY_TRACKS: readonly StudyTrackSpec[] = [
         ],
         correctIndex: 1,
         explanation:
-          "O Monte Olimpo em Marte é um vulcão em escudo quase três vezes mais alto que o Monte Everest!",
+          "O Monte Olimpo em Marte é um vulcão em escudo quase três vezes mais alto que o Monte Everest.",
         source: "NASA Mars Science",
       },
     ],
   },
   {
-    id: "geografia",
-    title: "Geografia Planetária & Terra",
-    subtitle: "Estações do ano, atmosfera, tectônica e biomas vistos da órbita",
-    badge: "GEOGRAFIA",
+    id: "cosmologia",
+    title: "Estrelas, Buracos Negros & Galáxias",
+    subtitle:
+      "Supernovas, Sagitário A*, Via Láctea e observações do James Webb",
+    badge: "COSMOLOGIA",
     xpReward: 120,
     questions: [
       {
-        id: "geo-1",
-        track: "geografia",
-        prompt: "O que realmente causa as estações do ano na Terra?",
-        options: [
-          "A Terra chegar muito mais perto do Sol no verão",
-          "A inclinação do eixo da Terra (~23,4°) durante sua órbita ao redor do Sol",
-          "As fases da Lua bloqueando o calor solar",
-          "A velocidade de rotação mudar a cada trimestre",
-        ],
-        correctIndex: 1,
-        explanation:
-          "A inclinação de 23,4° faz cada hemisfério receber luz solar em ângulos mais diretos ou inclinados ao longo do ano — inclusive a Terra fica mais perto do Sol em janeiro!",
-        source: "NASA Space Place — Seasons",
-      },
-      {
-        id: "geo-2",
-        track: "geografia",
+        id: "cos-1",
+        track: "cosmologia",
         prompt:
-          "Em qual camada da atmosfera terrestre ocorrem as chuvas, os ventos e quase todo o clima?",
-        options: ["Exosfera", "Termosfera", "Troposfera", "Mesosfera"],
-        correctIndex: 2,
-        explanation:
-          "A Troposfera vai da superfície até ~12 km de altitude e concentra cerca de 75% da massa da atmosfera e quase todo o vapor d'água.",
-        source: "NOAA / NASA Earth Observatory",
-      },
-      {
-        id: "geo-3",
-        track: "geografia",
-        prompt:
-          "Qual fenômeno geográfico molda continentes, terremotos e cadeias de montanhas como os Andes?",
+          "Qual é o nome do buraco negro supermassivo no centro da nossa galáxia, a Via Láctea?",
         options: [
-          "Movimento das placas tectônicas sobre o manto",
-          "Erosão causada por ventos solares",
-          "Atração gravitacional de Júpiter",
-          "Derretimento da camada de ozônio",
+          "Sagitário A*",
+          "Andrômeda Zero",
+          "Gargantua",
+          "Alpha Centauri B",
         ],
         correctIndex: 0,
         explanation:
-          "A Terra é o único planeta conhecido com tectônica de placas ativa, renovando a crosta e regulando o ciclo do carbono ao longo de milhões de anos.",
-        source: "USGS / NASA Earth Science",
+          "Sagitário A* (Sgr A*) tem cerca de 4,3 milhões de massas solares e teve a sombra do seu entorno fotografada pelo consórcio Event Horizon Telescope em 2022.",
+        source: "NASA / Event Horizon Telescope",
       },
       {
-        id: "geo-4",
-        track: "geografia",
+        id: "cos-2",
+        track: "cosmologia",
         prompt:
-          "Por que existem fusos horários diferentes ao redor do globo terrestre?",
+          "Por que observar galáxias a bilhões de anos-luz com o telescópio James Webb é como olhar para o passado?",
         options: [
-          "Porque cada país escolhe quantas horas tem o dia",
-          "Porque a Terra gira 360° em ~24 horas (15° de longitude por hora)",
-          "Porque a Lua gira em torno do Equador",
-          "Por causa das correntes marítimas",
+          "Porque o telescópio viaja no tempo",
+          "Porque a luz tem velocidade finita e levou bilhões de anos viajando até chegar aos espelhos do telescópio",
+          "Porque a gravidade inverte o relógio espacial",
+          "Porque galáxias distantes giram ao contrário",
         ],
         correctIndex: 1,
         explanation:
-          "Como 360° ÷ 24 h = 15° por hora, o Sol ilumina meridianos diferentes progressivamente de leste para oeste!",
-        source: "IBGE / Geografia Física",
+          "A luz viaja a 299.792 km/s. Quando captamos luz emitida há 13 bilhões de anos, estamos vendo aquela galáxia exatamente como era na infância do Universo.",
+        source: "NASA JWST Science",
+      },
+      {
+        id: "cos-3",
+        track: "cosmologia",
+        prompt:
+          "Qual é a grande galáxia espiral mais próxima da Via Láctea (a ~2,5 milhões de anos-luz)?",
+        options: [
+          "Galáxia do Sombreiro (M104)",
+          "Galáxia de Andrômeda (M31)",
+          "Galáxia do Redemoinho (M51)",
+          "Centaurus A",
+        ],
+        correctIndex: 1,
+        explanation:
+          "Andrômeda (M31) é a maior galáxia do Grupo Local, visível a olho nu em céus escuros, e está se aproximando da Via Láctea para uma fusão daqui a ~4,5 bilhões de anos.",
+        source: "NASA / ESA Hubble",
+      },
+      {
+        id: "cos-4",
+        track: "cosmologia",
+        prompt:
+          "Qual é a estrela mais próxima do Sistema Solar (depois do próprio Sol)?",
+        options: ["Sirius", "Betelgeuse", "Proxima Centauri", "Vega"],
+        correctIndex: 2,
+        explanation:
+          "Proxima Centauri é uma anã vermelha a 4,24 anos-luz da Terra e abriga o exoplaneta confirmado Proxima Centauri b.",
+        source: "NASA Exoplanet Archive",
       },
     ],
   },
   {
-    id: "filosofia",
-    title: "Filosofia Cósmica & Perspectiva",
-    subtitle: "Pálido Ponto Azul, Overview Effect, ética espacial e ciência",
-    badge: "FILOSOFIA",
+    id: "mitos-fakes",
+    title: "Fato ou Fake? Mitos do Espaço",
+    subtitle:
+      "Desmascare lendas espaciais com provas científicas reais da NASA",
+    badge: "FATO OU FAKE",
     xpReward: 120,
     questions: [
       {
-        id: "fil-1",
-        track: "filosofia",
+        id: "mit-1",
+        track: "mitos-fakes",
         prompt:
-          "O que é o 'Efeito Visão Geral' (Overview Effect) relatado por astronautas em órbita?",
+          "MITO OU FATO: 'A Grande Muralha da China é a única construção humana visível do espaço a olho nu.'",
         options: [
-          "Uma tontura causada pela falta de ar",
-          "Uma mudança profunda de perspectiva ao ver a Terra frágil e sem fronteiras no espaço",
-          "Um bug nas câmeras de satélites",
-          "A sensação de enxergar outras galáxias a olho nu",
+          "FAKE — ela é estreita demais para ver a olho nu da órbita, enquanto cidades iluminadas e rodovias largas aparecem facilmente",
+          "FATO — astronautas na Lua enxergam a muralha sem telescópio",
+          "FATO — ela brilha no infravermelho",
+          "FAKE — nenhuma obra humana aparece em fotos da ISS",
         ],
-        correctIndex: 1,
+        correctIndex: 0,
         explanation:
-          "Cunhado por Frank White em 1987, descreve o sentimento de unidade planetária e responsabilidade ambiental vivido por quem observa a Terra inteira do espaço.",
-        source: "NASA / Filosofia da Exploração",
+          "É FAKE! A própria NASA confirmou que a Grande Muralha tem apenas alguns metros de largura e a mesma cor do solo ao redor; da ISS vê-se cidades à noite, aeroportos e barragens, mas não a muralha a olho nu.",
+        source: "NASA Earth Observatory",
       },
       {
-        id: "fil-2",
-        track: "filosofia",
+        id: "mit-2",
+        track: "mitos-fakes",
         prompt:
-          "O que defende o 'Princípio Copernicano' na ciência e filosofia da natureza?",
+          "MITO OU FATO: 'Existe um lado permanentemente escuro da Lua que nunca recebe luz do Sol.'",
         options: [
-          "Que a Terra é o centro físico absoluto do universo",
-          "Que a humanidade não ocupa uma posição privilegiada ou central especial no cosmos",
-          "Que apenas o Sistema Solar possui planetas",
-          "Que as leis da física mudam em cada galáxia",
+          "FATO — a face oculta vive em escuridão eterna",
+          "FAKE — a face oculta recebe exatamente a mesma quantidade de luz solar (14 dias de dia e 14 de noite); apenas não fica voltada para a Terra",
+          "FATO — a sombra da Terra cobre metade da Lua o ano todo",
+          "FAKE — a Lua brilha com luz própria",
         ],
         correctIndex: 1,
         explanation:
-          "Iniciado com Copérnico ao tirar a Terra do centro do Sistema Solar, esse princípio nos convida à humildade científica ao estudar bilhões de galáxias.",
-        source: "História e Filosofia da Ciência",
+          "É FAKE! Quando temos Lua Nova na Terra, o Sol está iluminando em cheio a face oculta da Lua. O termo correto é 'face oculta', não 'lado escuro'.",
+        source: "NASA Moon Exploration",
       },
       {
-        id: "fil-3",
-        track: "filosofia",
+        id: "mit-3",
+        track: "mitos-fakes",
         prompt:
-          "Qual foi a reflexão central de Carl Sagan ao comentar a foto 'Pálido Ponto Azul' da Voyager 1?",
+          "MITO OU FATO: 'Se uma nave explodir no vácuo do espaço, quem está fora ouve um estrondo ensurdecedor como nos filmes.'",
         options: [
-          "Que devemos abandonar a Terra imediatamente",
-          "Que toda a história humana ocorreu naquele minúsculo pixel, reforçando o dever de cuidar uns dos outros e do nosso lar",
-          "Que a foto provava vida em Saturno",
-          "Que a ciência não precisa de imaginação",
+          "FATO — o vácuo amplifica o som das explosões",
+          "FAKE — no vácuo não há ar nem meio material suficiente para propagar ondas sonoras",
+          "FATO — o som viaja mais rápido que a luz no espaço",
+          "FAKE — explosões não produzem luz no espaço",
         ],
         correctIndex: 1,
         explanation:
-          "Tirada em 1990 a 6 bilhões de km, a imagem tornou-se um dos maiores marcos filosóficos sobre humildade, empatia e preservação ambiental.",
-        source: "Carl Sagan / NASA JPL Voyager",
+          "É FAKE! O som precisa de moléculas (ar, água ou sólido) para vibrar e se propagar. No vácuo espacial você veria o clarão da explosão em silêncio absoluto.",
+        source: "NASA Space Place",
       },
       {
-        id: "fil-4",
-        track: "filosofia",
+        id: "mit-4",
+        track: "mitos-fakes",
         prompt:
-          "Por que o método científico valoriza hipóteses que podem ser testadas e refutadas (Karl Popper)?",
+          "MITO OU FATO: 'Não há estrelas nas fotos das missões Apollo na Lua porque tudo foi filmado em estúdio.'",
         options: [
-          "Para garantir que nenhuma ideia seja questionada",
-          "Porque testar previsões contra evidências reais permite corrigir erros e aproximar o conhecimento da realidade",
-          "Porque só teorias fáceis podem ser verdadeiras",
-          "Para impedir novos experimentos",
+          "FATO — a Lua não tem céu estrelado",
+          "FAKE — era dia lunar (solo super iluminado pelo Sol) e as câmeras usaram exposição rápida, deixando estrelas fracas invisíveis na foto",
+          "FATO — o capacete bloqueava a luz das estrelas",
+          "FAKE — as estrelas só aparecem no polo sul da Lua",
         ],
         correctIndex: 1,
         explanation:
-          "A falseabilidade é o motor da ciência: quando uma observação contradiz uma teoria, aprendemos algo novo sobre o universo!",
-        source: "Filosofia da Ciência (Popper)",
+          "É FAKE! O mesmo acontece na Terra hoje: se você tirar foto de alguém sob um poste forte à noite, o céu sai preto sem estrelas. Além disso, espelhos retrorefletores deixados pela Apollo ainda refletem lasers da Terra até hoje.",
+        source: "NASA Apollo Lunar Surface Journal",
       },
     ],
   },
   {
     id: "astrobiologia",
-    title: "Astrobiologia, Aliens & Cinema",
-    subtitle: "SETI, vida extrema, Paradoxo de Fermi e ciência nos filmes",
-    badge: "ASTROBIOLOGIA",
+    title: "Missões, Exoplanetas & Astrobiologia",
+    subtitle: "SETI, vida extrema, Europa, TRAPPIST-1 e ciência nos filmes",
+    badge: "EXPLORAÇÃO",
     xpReward: 120,
     questions: [
       {
@@ -356,7 +360,7 @@ export const STUDY_TRACKS: readonly StudyTrackSpec[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Microrganismos terrestres que vivem sob radiação, frio extremo ou oceanos sem luz mostram que oceanos subterrâneos como o de Europa (lua de Júpiter) merecem investigação!",
+          "Microrganismos terrestres que vivem sob radiação, frio extremo ou oceanos sem luz mostram que oceanos subterrâneos como o de Europa (lua de Júpiter) merecem investigação.",
         source: "NASA Astrobiology",
       },
       {
@@ -372,7 +376,7 @@ export const STUDY_TRACKS: readonly StudyTrackSpec[] = [
         ],
         correctIndex: 1,
         explanation:
-          "As equações de relatividade geral usadas nos efeitos visuais de Gargantua foram tão precisas que geraram publicações científicas reais!",
+          "As equações de relatividade geral usadas nos efeitos visuais de Gargantua foram tão precisas que geraram publicações científicas reais.",
         source: "Caltech / Relatividade Geral",
       },
       {
@@ -383,7 +387,7 @@ export const STUDY_TRACKS: readonly StudyTrackSpec[] = [
         options: ["Io", "Europa", "Fobos", "Deimos"],
         correctIndex: 1,
         explanation:
-          "Europa possui possivelmente o dobro da água de todos os oceanos da Terra sob sua superfície congelada — um dos locais mais promissores para astrobiologia no Sistema Solar.",
+          "Europa possui possivelmente o dobro da água de todos os oceanos da Terra sob sua superfície congelada — um dos alvos mais promissores para astrobiologia.",
         source: "NASA Europa Clipper",
       },
       {

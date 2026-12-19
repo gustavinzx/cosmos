@@ -363,6 +363,9 @@ export interface TwelveSpaceExhibitsProps {
   goldenRecordUntil: number;
   blackHolePulseUntil: number;
   jukeboxPulseUntil: number;
+  wowSignalUntil: number;
+  sputnikUntil: number;
+  coffeeLoopUntil: number;
   toonGradient: THREE.DataTexture;
   effectsReduced: boolean;
 }
@@ -398,6 +401,11 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
   const bhDiskRef = useRef<THREE.Mesh>(null);
   const bhJetsRef = useRef<THREE.Group>(null);
   const jukeboxOrbsRef = useRef<THREE.Group>(null);
+  const wowDishRef = useRef<THREE.Group>(null);
+  const wowWaveRef = useRef<THREE.Mesh>(null);
+  const sputnikRef = useRef<THREE.Group>(null);
+  const sputnikLightRef = useRef<THREE.Mesh>(null);
+  const coffeeCupRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
     if (props.rocketLaunchNonce > 0) {
@@ -600,6 +608,47 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       jukeboxOrbsRef.current.position.y =
         1.55 + Math.sin(t * (jamming ? 8 : 2)) * (jamming ? 0.22 : 0.06);
     }
+
+    // 13. Easter Egg: Terminal do Sinal "Wow!" (1977)
+    const wowActive = now < props.wowSignalUntil;
+    if (wowDishRef.current && !effectsReduced) {
+      wowDishRef.current.rotation.y += dt * (wowActive ? 2.6 : 0.45);
+    }
+    if (wowWaveRef.current) {
+      wowWaveRef.current.visible = wowActive;
+      if (wowActive) {
+        const s = 1 + ((t * 3.0) % 1) * 1.6;
+        wowWaveRef.current.scale.setScalar(s);
+      }
+    }
+
+    // 14. Easter Egg: Memorial Sputnik & Laika (1957)
+    const sputnikActive = now < props.sputnikUntil;
+    if (sputnikRef.current && !effectsReduced) {
+      sputnikRef.current.rotation.y += dt * (sputnikActive ? 2.8 : 0.55);
+      sputnikRef.current.position.y = 1.68 + Math.sin(t * 2.3) * 0.09;
+    }
+    if (sputnikLightRef.current) {
+      sputnikLightRef.current.visible = sputnikActive && Math.sin(t * 18) > 0;
+    }
+
+    // 15. Easter Egg: Xícara de Café Zero-G (ISS)
+    const coffeeActive = now < props.coffeeLoopUntil;
+    if (coffeeCupRef.current && !effectsReduced) {
+      if (coffeeActive) {
+        coffeeCupRef.current.position.y = 1.55 + Math.sin(t * 5.2) * 0.35;
+        coffeeCupRef.current.rotation.z += dt * 4.2;
+        coffeeCupRef.current.rotation.y += dt * 2.5;
+      } else {
+        coffeeCupRef.current.position.y = 1.32 + Math.sin(t * 2.0) * 0.05;
+        coffeeCupRef.current.rotation.z = THREE.MathUtils.lerp(
+          coffeeCupRef.current.rotation.z,
+          0,
+          dt * 6
+        );
+        coffeeCupRef.current.rotation.y += dt * 0.6;
+      }
+    }
   });
 
   const isToyNear = (id: GameToyId) =>
@@ -659,19 +708,28 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </group>
       </group>
 
-      {/* Props que flutuam de verdade quando Gravidade Zero está LIGADA! */}
+      {/* Instrumentos de laboratório que flutuam de verdade quando Gravidade Zero está LIGADA! */}
       <group ref={floatPropsRef}>
-        <mesh position={[4.2, 0.34, 4.4]}>
-          <boxGeometry args={[0.64, 0.64, 0.64]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+        {/* Giroscópio orbital ao lado da alavanca Zero-G */}
+        <group position={[7.4, 0.6, -3.5]}>
+          <mesh>
+            <sphereGeometry args={[0.16, 14, 14]} />
+            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          </mesh>
+          <mesh rotation={[Math.PI / 3, 0.4, 0]}>
+            <torusGeometry args={[0.28, 0.03, 8, 22]} />
+            <meshBasicMaterial color="#7DD3FC" />
+          </mesh>
+        </group>
+        {/* Cápsula de amostra espacial */}
+        <mesh position={[5.6, 0.45, -5.2]}>
+          <capsuleGeometry args={[0.12, 0.24, 6, 12]} />
+          <meshToonMaterial color="#7DD3FC" gradientMap={toonGradient} />
         </mesh>
-        <mesh position={[-4.2, 0.34, 4.2]}>
-          <boxGeometry args={[0.58, 0.58, 0.58]} />
-          <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[3.2, 1.35, -3.2]}>
-          <cylinderGeometry args={[0.11, 0.1, 0.2, 14]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+        {/* Esfera magnética de telemetria */}
+        <mesh position={[7.1, 1.25, -5.1]}>
+          <octahedronGeometry args={[0.16, 0]} />
+          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
         </mesh>
       </group>
 
@@ -1072,6 +1130,96 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               </mesh>
             );
           })}
+        </group>
+      </group>
+
+      {/* 13. EASTER EGG: TERMINAL DO SINAL "WOW!" 1977 (Ala Norte: -4.4, -17.2) */}
+      <group position={[-4.4, 0, -17.2]}>
+        <mesh position={[0, 0.5, 0]}>
+          <cylinderGeometry args={[0.42, 0.54, 1.0, 16]} />
+          <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+        </mesh>
+        <group ref={wowDishRef} position={[0, 1.25, 0]}>
+          <mesh rotation={[0.55, 0, 0]}>
+            <cylinderGeometry args={[0.62, 0.14, 0.28, 20, 1, true]} />
+            <meshToonMaterial
+              color="#EAE3D4"
+              side={THREE.DoubleSide}
+              gradientMap={toonGradient}
+            />
+          </mesh>
+          <mesh position={[0, 0.34, 0.18]}>
+            <sphereGeometry args={[0.09, 12, 12]} />
+            <meshBasicMaterial color="#4ADE80" />
+          </mesh>
+        </group>
+        <mesh
+          ref={wowWaveRef}
+          position={[0, 1.65, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={false}
+        >
+          <torusGeometry args={[0.55, 0.035, 8, 28]} />
+          <meshBasicMaterial color="#4ADE80" transparent opacity={0.8} />
+        </mesh>
+      </group>
+
+      {/* 14. EASTER EGG: MEMORIAL SPUTNIK & LAIKA 1957 (Ala Oeste: -23.2, -4.6) */}
+      <group position={[-23.2, 0, -4.6]}>
+        <mesh position={[0, 0.45, 0]}>
+          <cylinderGeometry args={[0.44, 0.54, 0.9, 16]} />
+          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+        </mesh>
+        <group ref={sputnikRef} position={[0, 1.68, 0]}>
+          <mesh>
+            <sphereGeometry args={[0.32, 20, 20]} />
+            <meshToonMaterial color="#E2E8F0" gradientMap={toonGradient} />
+          </mesh>
+          {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((a) => (
+            <mesh
+              key={a}
+              position={[Math.cos(a) * 0.22, -0.32, Math.sin(a) * 0.22]}
+              rotation={[Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45]}
+            >
+              <cylinderGeometry args={[0.015, 0.015, 0.95, 6]} />
+              <meshToonMaterial color="#CBD5E1" gradientMap={toonGradient} />
+            </mesh>
+          ))}
+          <mesh ref={sputnikLightRef} position={[0, 0.36, 0]} visible={false}>
+            <sphereGeometry args={[0.08, 10, 10]} />
+            <meshBasicMaterial color="#7DD3FC" />
+          </mesh>
+        </group>
+      </group>
+
+      {/* 15. EASTER EGG: XÍCARA DE CAFÉ ZERO-G DA ISS (Ala Sul: 4.4, 23.2) */}
+      <group position={[4.4, 0, 23.2]}>
+        <mesh position={[0, 0.48, 0]}>
+          <cylinderGeometry args={[0.42, 0.52, 0.96, 16]} />
+          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+        </mesh>
+        <group ref={coffeeCupRef} position={[0, 1.32, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.16, 0.13, 0.26, 16]} />
+            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
+          </mesh>
+          <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.14, 14]} />
+            <meshBasicMaterial color="#78350F" />
+          </mesh>
+          <mesh position={[0.18, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <torusGeometry args={[0.08, 0.025, 8, 16]} />
+            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          </mesh>
+          {/* Gotinhas flutuantes de café em microgravidade */}
+          <mesh position={[0.05, 0.28, 0.04]}>
+            <sphereGeometry args={[0.04, 10, 10]} />
+            <meshBasicMaterial color="#92400E" />
+          </mesh>
+          <mesh position={[-0.08, 0.36, -0.03]}>
+            <sphereGeometry args={[0.03, 10, 10]} />
+            <meshBasicMaterial color="#92400E" />
+          </mesh>
         </group>
       </group>
     </group>

@@ -15,11 +15,16 @@ import {
   type PlayerKinematicState,
 } from "@/components/game/PlayableAstronautScene";
 import { RealNasaModel } from "@/components/game/RealNasaModelScene";
+import { RemotePlayersScene } from "@/components/game/RemotePlayersScene";
 import {
   ALIEN_VISITOR_POS,
   SpaceObservatoryWorldScene,
   type SpaceExhibitRuntimeState,
 } from "@/components/game/SpaceObservatoryWorldScene";
+import type {
+  RemotePlayerPose,
+  SquadPeerSummary,
+} from "@/lib/multiplayer/cosmos-room";
 import {
   computePerformanceProfile,
   type PerformanceProfile,
@@ -147,7 +152,9 @@ export interface CosmosGameSceneProps {
   onProjectMarker: (id: string, x: number, y: number, visible: boolean) => void;
   onFpsSample: (fps: number) => void;
   onJumpTriggered: () => void;
-  onSpeedRingBoost: () => void;
+  realScaleMode: boolean;
+  remotePeers: readonly SquadPeerSummary[];
+  remotePosesRef: MutableRefObject<Record<string, RemotePlayerPose>>;
   alienActive: boolean;
   onInteractAlien: () => void;
   onAlienNearbyChange?: (near: boolean) => void;
@@ -157,17 +164,18 @@ export interface CosmosGameSceneProps {
   onWebglError: () => void;
 }
 
-const SPACE_BOOST_RINGS: ReadonlyArray<{
-  id: string;
-  pos: [number, number, number];
-  rotY: number;
-}> = [
-  { id: "ring-1", pos: [0, 5.5, 22], rotY: 0 },
-  { id: "ring-2", pos: [20, 4.5, 8], rotY: Math.PI / 3 },
-  { id: "ring-3", pos: [16, 5.5, -24], rotY: -Math.PI / 4 },
-  { id: "ring-4", pos: [-22, 4.5, -12], rotY: Math.PI / 2.2 },
-  { id: "ring-5", pos: [-18, 5.0, 20], rotY: -Math.PI / 3 },
-];
+/**
+ * Distância orbital em escala linear real (Unidades Astronômicas — 1 UA ≈ 2,3 u + raio solar),
+ * preservando a proporção real entre os planetas internos compactos e os gigantes externos distantes.
+ */
+function getEffectiveOrbitRadius(
+  body: (typeof CUPOLA_BODIES)[number],
+  realScaleMode: boolean
+): number {
+  if (body.orbitRadiusVisual <= 0) return 0;
+  if (!realScaleMode) return body.orbitRadiusVisual;
+  return 5.8 + body.distanceAuApprox * 2.3;
+}
 
 function applyFov(camera: THREE.Camera, fov: number) {
   if (camera instanceof THREE.PerspectiveCamera) {
@@ -401,8 +409,6 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
   const rocketVyRef = useRef(0);
   const rocketGroupRef = useRef<THREE.Group | null>(null);
   const rocketFlameRef = useRef<THREE.Mesh | null>(null);
-  const rocketBoostUntilRef = useRef(0);
-  const lastBoostRingAtRef = useRef(0);
 
   // Referências da Cúpula / Sistema Solar
   const bodyGroupsRef = useRef<Record<CupolaBodyId, THREE.Group | null>>({
@@ -838,6 +844,21 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         }
       }
 
+      // Envia pose para amigos online na mesma superfície (~10x/s)
+      telemetryAccumRef.current += dt;
+      if (telemetryAccumRef.current > 0.1) {
+        telemetryAccumRef.current = 0;
+        props.onTelemetrySample({
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          yaw: p.yaw,
+          wing: "central",
+          sector: "sistema-solar",
+          rocketSpeed: p.speed,
+        });
+      }
+
       return;
     }
 
@@ -849,13 +870,14 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       const pauseOrbits =
         props.effectsReduced || Boolean(props.selectedDestinationId);
       for (const body of CUPOLA_BODIES) {
-        if (body.orbitRadiusVisual > 0) {
+        const effOrbit = getEffectiveOrbitRadius(body, props.realScaleMode);
+        if (effOrbit > 0) {
           if (!pauseOrbits) {
             orbitAnglesRef.current[body.id] += body.orbitalSpeed * dt * 0.28;
           }
           const a = orbitAnglesRef.current[body.id];
-          const x = Math.cos(a) * body.orbitRadiusVisual;
-          const z = Math.sin(a) * body.orbitRadiusVisual;
+          const x = Math.cos(a) * effOrbit;
+          const z = Math.sin(a) * effOrbit;
           bodyWorldPosRef.current[body.id].set(x, 0, z);
           const grp = bodyGroupsRef.current[body.id];
           if (grp) grp.position.set(x, 0, z);
@@ -1028,21 +1050,16 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           dt * 6.0
         );
 
-        const ringBoostActive = performance.now() < rocketBoostUntilRef.current;
         const nearBodyAssist =
           lastSpaceDestRef.current !== null && !input.sprint && !autoDest;
-        const maxSpd = ringBoostActive
-          ? 74
-          : autoDest
-            ? 52
-            : input.sprint
-              ? 56
-              : nearBodyAssist
-                ? 17
-                : 30;
-        const targetSpd = ringBoostActive
-          ? Math.max(54, thrustInput * maxSpd)
-          : thrustInput * maxSpd;
+        const maxSpd = autoDest
+          ? 52
+          : input.sprint
+            ? 56
+            : nearBodyAssist
+              ? 17
+              : 30;
+        const targetSpd = thrustInput * maxSpd;
         // Inércia espacial suave: acelera rápido e desliza suavemente sem travar seco!
         rocketSpeedRef.current = THREE.MathUtils.lerp(
           rocketSpeedRef.current,
@@ -1090,20 +1107,17 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         if (rocketFlameRef.current) {
           const boostScale =
             Math.abs(rocketSpeedRef.current) > 1
-              ? (ringBoostActive ? 2.2 : input.sprint ? 1.85 : 1.1) +
+              ? (input.sprint ? 1.85 : 1.1) +
                 Math.sin(state.clock.elapsedTime * 38) * 0.28
               : 0.35;
           rocketFlameRef.current.scale.set(
-            input.sprint || ringBoostActive ? 1.35 : 1,
+            input.sprint ? 1.35 : 1,
             boostScale,
-            input.sprint || ringBoostActive ? 1.35 : 1
+            input.sprint ? 1.35 : 1
           );
         }
 
-        applyFov(
-          activeCam,
-          ringBoostActive ? 72 : input.sprint && thrustInput > 0 ? 66 : 56
-        );
+        applyFov(activeCam, input.sprint && thrustInput > 0 ? 66 : 56);
         tmpDesiredCam.set(
           rocketPosRef.current.x - fwdX * 11.2,
           rocketPosRef.current.y + 4.4,
@@ -1157,23 +1171,6 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           );
           if (sd < 3.6) {
             props.onCollectStar(star.id);
-          }
-        }
-
-        // Anéis de Turbo Dourados no Sistema Solar!
-        if (performance.now() - lastBoostRingAtRef.current > 1200) {
-          for (const ring of SPACE_BOOST_RINGS) {
-            const rd = Math.hypot(
-              rocketPosRef.current.x - ring.pos[0],
-              rocketPosRef.current.y - ring.pos[1],
-              rocketPosRef.current.z - ring.pos[2]
-            );
-            if (rd < 3.8) {
-              lastBoostRingAtRef.current = performance.now();
-              rocketBoostUntilRef.current = performance.now() + 2000;
-              props.onSpeedRingBoost();
-              break;
-            }
           }
         }
 
@@ -1575,6 +1572,14 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         effectsReduced={props.effectsReduced}
       />
 
+      {/* AMIGOS ONLINE EM TEMPO REAL (NA NAVE, NA SUPERFÍCIE OU VOANDO NO ESPAÇO!) */}
+      <RemotePlayersScene
+        peers={props.remotePeers}
+        posesRef={props.remotePosesRef}
+        currentViewMode={props.viewMode}
+        toonGradient={atlas.toonGradient}
+      />
+
       {/* MUNDO 2: UNIVERSO 3D (montado SOMENTE no espaço — reduz draw calls em ~60%!) */}
       {props.viewMode === "solar" && (
         <group visible>
@@ -1678,13 +1683,19 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             </mesh>
           </group>
 
-          {/* Órbitas */}
+          {/* Órbitas (acompanham automaticamente Escala Visual ↔ Escala Real UA!) */}
           {CUPOLA_BODIES.filter((b) => b.orbitRadiusVisual > 0).map((body) => {
             const geom = orbitGeoms[body.id];
             if (!geom) return null;
             const isFocused = props.selectedDestinationId === body.id;
+            const effOrbit = getEffectiveOrbitRadius(body, props.realScaleMode);
+            const orbitScale = effOrbit / body.orbitRadiusVisual;
             return (
-              <lineLoop key={body.id} geometry={geom}>
+              <lineLoop
+                key={body.id}
+                geometry={geom}
+                scale={[orbitScale, 1, orbitScale]}
+              >
                 <lineBasicMaterial
                   color={isFocused ? "#FF7A4D" : "#7B86C9"}
                   transparent
@@ -1871,7 +1882,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             );
           })}
 
-          {/* 5 Anéis Dourados de Velocidade (Turbo do Foguete!) + Faixa da Via Láctea */}
+          {/* Faixa sutil da Via Láctea ao fundo (anéis de boost removidos!) */}
           <mesh position={[0, 14, -30]} rotation={[0.45, 0.2, -0.3]}>
             <torusGeometry args={[140, 18, 10, 48]} />
             <meshBasicMaterial
@@ -1881,28 +1892,6 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
               depthWrite={false}
             />
           </mesh>
-
-          {SPACE_BOOST_RINGS.map((ring) => (
-            <group
-              key={ring.id}
-              position={ring.pos}
-              rotation={[0, ring.rotY, 0]}
-            >
-              <mesh>
-                <torusGeometry args={[2.75, 0.22, 12, 32]} />
-                <meshToonMaterial
-                  color="#FFB830"
-                  emissive="#FF7A4D"
-                  emissiveIntensity={0.35}
-                  gradientMap={atlas.toonGradient}
-                />
-              </mesh>
-              <mesh>
-                <torusGeometry args={[2.18, 0.08, 10, 28]} />
-                <meshBasicMaterial color="#38BDF8" />
-              </mesh>
-            </group>
-          ))}
 
           {/* Foguete Pilotável 3D no Universo Completo! */}
           <PilotableRocketMesh
