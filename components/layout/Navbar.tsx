@@ -292,6 +292,8 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 <ul className="flex flex-col gap-2">
                   {[
                     ...NAV_ITEMS,
+                    { label: "Comparador", href: "/universo/comparador" },
+                    { label: "Brasil no Espaço", href: "/brasil-no-espaco" },
                     { label: "Sobre o Cosmos", href: "/sobre" },
                   ].map((item) => {
                     const active = isActiveRoute(item.href);

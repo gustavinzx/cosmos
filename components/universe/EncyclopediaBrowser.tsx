@@ -63,9 +63,23 @@ export function EncyclopediaBrowser() {
             Enciclopédia Completa ({stats.total} verbetes)
           </h2>
         </div>
-        <span className="cosmos-chip-reward">
-          {filtered.length} encontrados
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/universo/comparador"
+            className="cosmos-btn-secondary text-xs"
+          >
+            Comparador de Tamanhos
+          </Link>
+          <Link
+            href="/brasil-no-espaco"
+            className="cosmos-btn-secondary text-xs"
+          >
+            Brasil no Espaço
+          </Link>
+          <span className="cosmos-chip-reward">
+            {filtered.length} encontrados
+          </span>
+        </div>
       </div>
 
       {/* Barra de busca */}
@@ -170,7 +184,12 @@ export function EncyclopediaBrowser() {
                   </span>
                 </div>
                 <h3 className="mt-2 font-display text-base font-bold text-cosmos-text">
-                  {entry.titlePt}
+                  <Link
+                    href={`/universo/enciclopedia/${entry.slug}`}
+                    className="transition-colors hover:text-cosmos-gold"
+                  >
+                    {entry.titlePt}
+                  </Link>
                 </h3>
                 <p className="font-mono text-[11px] font-bold text-cosmos-gold">
                   {entry.subtitle}
@@ -180,19 +199,23 @@ export function EncyclopediaBrowser() {
                 </p>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-cosmos-line pt-2.5">
-                {entry.href ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-cosmos-line pt-2.5">
+                <div className="flex items-center gap-3">
                   <Link
-                    href={entry.href}
+                    href={`/universo/enciclopedia/${entry.slug}`}
                     className="font-mono text-[11px] font-bold text-cosmos-gold hover:underline"
                   >
-                    Abrir ficha →
+                    Ler verbete →
                   </Link>
-                ) : (
-                  <span className="truncate font-mono text-[10px] text-cosmos-text-muted">
-                    {entry.keyMetric}
-                  </span>
-                )}
+                  {entry.href && (
+                    <Link
+                      href={entry.href}
+                      className="font-mono text-[10px] font-bold text-cosmos-text-muted hover:text-cosmos-text hover:underline"
+                    >
+                      Ficha 3D
+                    </Link>
+                  )}
+                </div>
                 <a
                   href={entry.source.url}
                   target="_blank"

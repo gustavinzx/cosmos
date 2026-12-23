@@ -1,6 +1,7 @@
 import { Code2, Compass, Database, Globe } from "lucide-react";
 import Link from "next/link";
 import { CosmosLogo, CosmosMark } from "@/components/ui/CosmosLogo";
+import { ENCYCLOPEDIA_ENTRIES } from "@/lib/encyclopedia";
 
 const NAV_LINKS = [
   { name: "Nave 3D", href: "/" },
@@ -12,6 +13,8 @@ const NAV_LINKS = [
 ] as const;
 
 const RESOURCE_LINKS = [
+  { name: "Comparador de Tamanhos", href: "/universo/comparador" },
+  { name: "Brasil no Espaço", href: "/brasil-no-espaco" },
   { name: "Fontes da NASA", href: "/sobre#fontes" },
   { name: "APIs Públicas", href: "https://api.nasa.gov/", external: true },
   { name: "Sobre o Projeto", href: "/sobre" },
@@ -46,8 +49,9 @@ export function Footer({ customLogoSrc }: FooterProps) {
             </p>
 
             <p className="max-w-md text-sm leading-relaxed text-cosmos-text-muted">
-              Observatório 3D com 17 modelos oficiais da NASA, 433 verbetes
-              verificados e dados públicos ao vivo. Gravidade opcional.
+              Observatório 3D com 17 modelos oficiais da NASA,{" "}
+              {ENCYCLOPEDIA_ENTRIES.length} verbetes verificados e dados
+              públicos ao vivo. Gravidade opcional.
             </p>
 
             <div className="flex items-center gap-2.5 pt-1">

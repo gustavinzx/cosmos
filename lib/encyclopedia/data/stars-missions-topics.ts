@@ -475,67 +475,240 @@ const RAW_ASTRO_TOPICS: readonly [string, string, string][] = [
   ],
 ];
 
-const RAW_BRAZIL: readonly [string, string, string][] = [
-  [
-    "Agência Espacial Brasileira (AEB)",
-    "Instituição",
-    "Coordena o Programa Nacional de Atividades Espaciais (PNAE) desde 1994",
-  ],
-  [
-    "INPE",
-    "Pesquisa espacial",
-    "Instituto Nacional de Pesquisas Espaciais (1961), referência em satélites e clima",
-  ],
-  [
-    "Centro de Lançamento de Alcântara (CLA)",
-    "Base de lançamento",
-    "Base no Maranhão próxima à linha do Equador, vantagem econômica para órbitas",
-  ],
-  [
-    "Centro de Lançamento da Barreira do Inferno",
-    "Base de lançamento",
-    "Base histórica no Rio Grande do Norte inaugurada em 1965",
-  ],
-  [
-    "SCD-1",
-    "Satélite nacional",
-    "Primeiro satélite desenvolvido no Brasil, lançado em 1993",
-  ],
-  [
-    "Programa CBERS",
-    "Cooperação espacial",
-    "Satélites sino-brasileiros de monitoramento ambiental da Terra",
-  ],
-  [
-    "Amazônia-1",
-    "Satélite nacional",
-    "Primeiro satélite de observação da Terra totalmente projetado no Brasil (2021)",
-  ],
-  [
-    "Marcos Pontes",
-    "Missão Centenário",
-    "Primeiro astronauta brasileiro no espaço, em missão à ISS em 2006",
-  ],
-  [
-    "Observatório Nacional",
-    "Astronomia no Brasil",
-    "Fundado em 1827 no Rio de Janeiro, mantém a Hora Legal Brasileira",
-  ],
-  [
-    "Observatório do Pico dos Dias",
-    "Astronomia no Brasil",
-    "Principal observatório óptico do Brasil, operado pelo LNA em Minas Gerais",
-  ],
-  [
-    "VLS / Foguetes de Sondagem",
-    "Acesso ao espaço",
-    "Família brasileira de foguetes suborbitais (VSB-30) usada em experimentos",
-  ],
-  [
-    "Itasat / CubeSats Brasileiros",
-    "Educação espacial",
-    "Nanossatélites universitários voltados a ensino e validação de tecnologia",
-  ],
+const ON_SOURCE = {
+  name: "Observatório Nacional (ON/MCTI)",
+  url: "https://www.gov.br/observatorio/",
+};
+
+const LNA_SOURCE = {
+  name: "Laboratório Nacional de Astrofísica (LNA/MCTI)",
+  url: "https://www.gov.br/lna/",
+};
+
+const SIRIUS_SOURCE = {
+  name: "CNPEM / LNLS — Acelerador Sirius",
+  url: "https://lnls.cnpem.br/sirius/",
+};
+
+const MUSEU_NACIONAL_SOURCE = {
+  name: "Museu Nacional / UFRJ — Coleção de Meteorítica",
+  url: "https://www.museunacional.ufrj.br/",
+};
+
+const CBPF_SOURCE = {
+  name: "Centro Brasileiro de Pesquisas Físicas (CBPF)",
+  url: "https://www.gov.br/cbpf/",
+};
+
+export const BRAZIL_SPACE_ENTRIES: readonly EncyclopediaEntry[] = [
+  {
+    id: "br-agencia-espacial-brasileira-aeb",
+    slug: "brasil-agencia-espacial-brasileira-aeb",
+    titlePt: "Agência Espacial Brasileira (AEB)",
+    subtitle: "Brasil no Espaço · Instituição civil",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Autarquia civil criada em 10 de fevereiro de 1994, vinculada ao MCTI, responsável por formular, coordenar e executar a política espacial brasileira e o Programa Nacional de Atividades Espaciais (PNAE), além de acordos internacionais como o programa Artemis.",
+    keyMetric: "Criada em 10/02/1994",
+    source: AEB_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-inpe",
+    slug: "brasil-inpe",
+    titlePt: "Instituto Nacional de Pesquisas Espaciais (INPE)",
+    subtitle: "Brasil no Espaço · Pesquisa espacial",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Fundado em 1961 em São José dos Campos (SP), conduz engenharia de satélites, testes no Laboratório de Integração e Testes (LIT), monitoramento orbital ambiental, previsão numérica do tempo e estudos de clima espacial sob influência do vento solar.",
+    keyMetric: "Fundado em 1961 · SJC/SP",
+    source: INPE_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-centro-de-lancamento-de-alcantara-cla",
+    slug: "brasil-centro-de-lancamento-de-alcantara-cla",
+    titlePt: "Centro de Lançamento de Alcântara (CLA)",
+    subtitle: "Brasil no Espaço · Base de lançamento",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Instalado no Maranhão a 2°18′ de latitude sul, aproveita a maior velocidade tangencial de rotação da Terra próxima ao Equador para reduzir o propelente necessário na inserção em órbita equatorial e permite múltiplos azimutes sobre o Atlântico.",
+    keyMetric: "Latitude 2°18′ S · MA",
+    source: AEB_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-centro-de-lancamento-da-barreira-do-inferno",
+    slug: "brasil-centro-de-lancamento-da-barreira-do-inferno",
+    titlePt: "Centro de Lançamento da Barreira do Inferno (CLBI)",
+    subtitle: "Brasil no Espaço · Base histórica",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Inaugurado em 12 de outubro de 1965 em Parnamirim (RN), foi a primeira base sul-americana para foguetes de sondagem em órbita suborbital e atua como estação estratégica de rastreio e telemetria para lançamentos europeus da família Ariane.",
+    keyMetric: "Inaugurado em 12/10/1965 · RN",
+    source: AEB_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-scd-1",
+    slug: "brasil-scd-1",
+    titlePt: "Satélite SCD-1",
+    subtitle: "Brasil no Espaço · Satélite nacional",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Primeiro satélite desenvolvido integralmente no Brasil pelo INPE e lançado em 9 de fevereiro de 1993 em órbita baixa terrestre para coleta de dados meteorológicos e ambientais, superando amplamente sua vida útil prevista de um ano.",
+    keyMetric: "Lançado em 09/02/1993",
+    source: INPE_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-programa-cbers",
+    slug: "brasil-programa-cbers",
+    titlePt: "Programa CBERS",
+    subtitle: "Brasil no Espaço · Cooperação internacional",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Parceria sino-brasileira iniciada em 1988 entre INPE e CAST para sensoriamento remoto em órbita heliossíncrona, reconhecida internacionalmente pela política de distribuição gratuita e aberta de imagens de monitoramento florestal, agrícola e hídrico.",
+    keyMetric: "Cooperação desde 1988",
+    source: INPE_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-amazonia-1",
+    slug: "brasil-amazonia-1",
+    titlePt: "Satélite Amazônia-1",
+    subtitle: "Brasil no Espaço · Satélite nacional",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Primeiro satélite de observação da Terra 100% projetado, integrado, testado e operado pelo Brasil na Plataforma Multimissão (PMM). Lançado em 28 de fevereiro de 2021 com 637 kg, gera imagens óticas globais a cada 5 dias para acompanhamento do desmatamento.",
+    keyMetric: "Lançado em 28/02/2021 · 637 kg",
+    source: INPE_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-marcos-pontes",
+    slug: "brasil-marcos-pontes",
+    titlePt: "Marcos Pontes e a Missão Centenário",
+    subtitle: "Brasil no Espaço · Voo tripulado",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "De 30 de março a 8 de abril de 2006, o engenheiro aeronáutico Marcos Pontes tornou-se o primeiro astronauta brasileiro em órbita a bordo da nave Soyuz TMA-8 rumo à Estação Espacial Internacional, executando oito experimentos nacionais em microgravidade.",
+    keyMetric: "Mar–Abr 2006 · Soyuz TMA-8 / ISS",
+    source: AEB_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-meteorito-do-bendego",
+    slug: "brasil-meteorito-do-bendego",
+    titlePt: "Meteorito do Bendegó",
+    subtitle: "Brasil no Espaço · Meteorítica",
+    category: "brasil-no-espaco",
+    contentClass: "fato-observado",
+    summaryPt:
+      "Maior siderito já encontrado no Brasil, com massa medida de 5.360 kg composta majoritariamente por ferro e níquel. Localizado em 1784 em Monte Santo (BA) e transportado ao Rio de Janeiro em 1888, resistiu ao incêndio do Museu Nacional/UFRJ em 2018.",
+    keyMetric: "5.360 kg · Ferro-níquel",
+    source: MUSEU_NACIONAL_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-observatorio-nacional",
+    slug: "brasil-observatorio-nacional",
+    titlePt: "Observatório Nacional (ON)",
+    subtitle: "Brasil no Espaço · Astronomia e metrologia",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Fundado em 15 de outubro de 1827 no Rio de Janeiro, é a instituição científica mais antiga do país. Mantém a Hora Legal Brasileira por relógios atômicos e desenvolve pesquisas em astronomia, astrofísica, cosmologia e geofísica.",
+    keyMetric: "Fundado em 15/10/1827 · RJ",
+    source: ON_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-observatorio-do-pico-dos-dias",
+    slug: "brasil-observatorio-do-pico-dos-dias",
+    titlePt: "Observatório do Pico dos Dias (OPD / LNA)",
+    subtitle: "Brasil no Espaço · Observatório óptico",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Localizado a 1.864 metros de altitude em Brazópolis (MG) e operado pelo Laboratório Nacional de Astrofísica desde 1980, abriga o telescópio Perkin-Elmer de 1,60 m voltado a espectroscopia, polarimetria e detecção de exoplanetas.",
+    keyMetric: "Altitude 1.864 m · Telescópio 1,60 m",
+    source: LNA_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-laboratorio-sirius-lnls",
+    slug: "brasil-laboratorio-sirius-lnls",
+    titlePt: "Acelerador Sirius (LNLS / CNPEM)",
+    subtitle: "Brasil no Espaço · Infraestrutura científica",
+    category: "brasil-no-espaco",
+    contentClass: "fato-observado",
+    summaryPt:
+      "Fonte de luz síncrotron de 4ª geração com 518 metros de circunferência em Campinas (SP). Seu feixe de alto brilho permite investigar a química de amostras extraterrestres, meteoritos e novos materiais aeroespaciais em escala nanométrica.",
+    keyMetric: "Circunferência 518 m · Campinas/SP",
+    source: SIRIUS_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-foguete-de-sondagem-vsb-30",
+    slug: "brasil-foguete-de-sondagem-vsb-30",
+    titlePt: "Foguete de Sondagem VSB-30",
+    subtitle: "Brasil no Espaço · Acesso ao espaço",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Veículo suborbital bipropelente sólido desenvolvido pelo IAE/CTA em parceria com o centro aeroespacial alemão (DLR). Atinge apogeu próximo de 270 km e proporciona cerca de 6 minutos de microgravidade em campanhas europeias TEXUS em Esrange.",
+    keyMetric: "Apogeu ~270 km · ~6 min microgravidade",
+    source: AEB_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-itasat-1-cubesats",
+    slug: "brasil-itasat-1-cubesats",
+    titlePt: "ITASAT-1 e Nanossatélites Universitários",
+    subtitle: "Brasil no Espaço · Educação espacial",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Nanossatélite padrão CubeSat 6U liderado pelo ITA com apoio da AEB, INPE e universidades federais, lançado em 3 de dezembro de 2018 em órbita polar para formação de engenheiros e validação em voo de computadores de bordo e transponders.",
+    keyMetric: "Lançado em 03/12/2018 · CubeSat 6U",
+    source: AEB_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-cesar-lattes-mesons-pi",
+    slug: "brasil-cesar-lattes-mesons-pi",
+    titlePt: "César Lattes e a Detecção do Méson Pi",
+    subtitle: "Brasil no Espaço · Física de raios cósmicos",
+    category: "brasil-no-espaco",
+    contentClass: "historia-espacial",
+    summaryPt:
+      "Em 1947, no monte Chacaltaya (Andes bolivianos), o físico brasileiro César Lattes analisou emulsões nucleares expostas a raios cósmicos, confirmando experimentalmente a existência do méson pi (píon) e impulsionando a fundação do CBPF em 1949.",
+    keyMetric: "Chacaltaya, 1947 · Raios cósmicos",
+    source: CBPF_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
+  {
+    id: "br-duilia-de-mello-bolhas-azuis",
+    slug: "brasil-duilia-de-mello-bolhas-azuis",
+    titlePt: "Duília de Mello e as Bolhas Azuis Extragalácticas",
+    subtitle: "Brasil no Espaço · Astrofísica observacional",
+    category: "brasil-no-espaco",
+    contentClass: "fato-observado",
+    summaryPt:
+      "Astrofísica brasileira e pesquisadora colaboradora do Goddard Space Flight Center da NASA. Em 2008 liderou a identificação de aglomerados jovens fora de galáxias — apelidados de bolhas azuis — com dados dos telescópios Hubble e GALEX, além de descobrir a supernova SN 1997D.",
+    keyMetric: "2008 · Hubble / GALEX / SN 1997D",
+    source: NASA_SCI_SOURCE,
+    accessedAt: M4_ACCESS_DATE,
+  },
 ];
 
 export const STARS_MISSIONS_TOPICS: readonly EncyclopediaEntry[] = [
@@ -578,22 +751,5 @@ export const STARS_MISSIONS_TOPICS: readonly EncyclopediaEntry[] = [
     source: NASA_SCI_SOURCE,
     accessedAt: M4_ACCESS_DATE,
   })),
-  ...RAW_BRAZIL.map(([title, sub, note]) => ({
-    id: `br-${slugifyTerm(title)}`,
-    slug: `brasil-${slugifyTerm(title)}`,
-    titlePt: title,
-    subtitle: `Brasil no Espaço · ${sub}`,
-    category: "brasil-no-espaco" as const,
-    contentClass: "historia-espacial" as const,
-    summaryPt: `${note}.`,
-    keyMetric: sub,
-    source:
-      title.includes("INPE") ||
-      title.includes("SCD") ||
-      title.includes("CBERS") ||
-      title.includes("Amazônia")
-        ? INPE_SOURCE
-        : AEB_SOURCE,
-    accessedAt: M4_ACCESS_DATE,
-  })),
+  ...BRAZIL_SPACE_ENTRIES,
 ];

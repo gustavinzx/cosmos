@@ -45,6 +45,52 @@ export default function UniversePage() {
         {/* Vitrine interativa com abas e card dividido igual à Tela 7 */}
         <UniverseShowcaseTabs />
 
+        {/* Atalhos diretos para ferramentas do Bloco 2 */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link
+            href="/universo/comparador"
+            className="cosmos-toon-panel flex flex-col justify-between p-5 transition-transform hover:-translate-y-0.5 sm:p-6"
+          >
+            <div>
+              <span className="font-mono text-[11px] font-bold uppercase text-cosmos-cold">
+                Escala física · 12 m → 1,98 B km
+              </span>
+              <h2 className="mt-1 font-display text-xl font-bold text-cosmos-text">
+                Comparador de Tamanhos
+              </h2>
+              <p className="mt-1.5 text-sm text-cosmos-text-muted">
+                Coloque lado a lado ônibus escolar, ISS, Terra, Sol e VY Canis
+                Majoris com razão volumétrica e tempo de travessia da luz.
+              </p>
+            </div>
+            <span className="mt-4 font-mono text-xs font-bold text-cosmos-gold">
+              Abrir comparador →
+            </span>
+          </Link>
+
+          <Link
+            href="/brasil-no-espaco"
+            className="cosmos-toon-panel flex flex-col justify-between p-5 transition-transform hover:-translate-y-0.5 sm:p-6"
+          >
+            <div>
+              <span className="font-mono text-[11px] font-bold uppercase text-cosmos-gold">
+                AEB · INPE · ON · LNA · CNPEM · CBPF
+              </span>
+              <h2 className="mt-1 font-display text-xl font-bold text-cosmos-text">
+                Brasil no Espaço
+              </h2>
+              <p className="mt-1.5 text-sm text-cosmos-text-muted">
+                Linha do tempo e 16 verbetes oficiais sobre Alcântara, SCD-1,
+                Amazônia-1, Bendegó, Marcos Pontes, Sirius e pesquisadores
+                brasileiros.
+              </p>
+            </div>
+            <span className="mt-4 font-mono text-xs font-bold text-cosmos-gold">
+              Abrir hub Brasil no Espaço →
+            </span>
+          </Link>
+        </div>
+
         {/* Navegação por escalas cósmicas */}
         <div className="pt-2">
           <ScaleNavigation current="sistema-solar" />

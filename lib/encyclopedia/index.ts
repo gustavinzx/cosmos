@@ -92,6 +92,48 @@ if (validationErrors.length > 0) {
 
 export const ENCYCLOPEDIA_ENTRIES: readonly EncyclopediaEntry[] = RAW_ALL;
 
+const ENCYCLOPEDIA_BY_SLUG = new Map<string, EncyclopediaEntry>(
+  ENCYCLOPEDIA_ENTRIES.map((entry) => [entry.slug, entry])
+);
+
+export function getEncyclopediaEntryBySlug(
+  slug: string
+): EncyclopediaEntry | null {
+  return ENCYCLOPEDIA_BY_SLUG.get(slug) ?? null;
+}
+
+export function getEncyclopediaEntriesByCategory(
+  category: EncyclopediaCategory
+): EncyclopediaEntry[] {
+  return ENCYCLOPEDIA_ENTRIES.filter((entry) => entry.category === category);
+}
+
+/**
+ * Seleciona verbetes relacionados de forma determinística (sem `Math.random()`)
+ * a partir da posição circular do verbete dentro da própria categoria.
+ */
+export function getRelatedEncyclopediaEntries(
+  entry: EncyclopediaEntry,
+  limit = 6
+): EncyclopediaEntry[] {
+  const pool = getEncyclopediaEntriesByCategory(entry.category);
+  if (pool.length <= 1 || limit <= 0) return [];
+
+  const idx = pool.findIndex((item) => item.id === entry.id);
+  const start = idx >= 0 ? idx + 1 : 0;
+  const maxItems = Math.min(limit, pool.length - 1);
+  const related: EncyclopediaEntry[] = [];
+
+  for (let offset = 0; offset < maxItems; offset += 1) {
+    const candidate = pool[(start + offset) % pool.length];
+    if (candidate && candidate.id !== entry.id) {
+      related.push(candidate);
+    }
+  }
+
+  return related;
+}
+
 export function getEncyclopediaStats() {
   const byCategory: Partial<Record<EncyclopediaCategory, number>> = {};
   for (const e of ENCYCLOPEDIA_ENTRIES) {

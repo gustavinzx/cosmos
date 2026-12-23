@@ -83,3 +83,63 @@ test("Rota inexistente retorna 404 Sinal perdido com citação histórica da Apo
   ).toBeVisible();
   await expect(page.getByText(/Houston, we've had a problem/i)).toBeVisible();
 });
+
+test("Verbete público SEO carrega JSON-LD, abre glossário e gera OG PNG", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/universo/enciclopedia/brasil-meteorito-do-bendego");
+  await expect(
+    page.getByRole("heading", { name: "Meteorito do Bendegó" })
+  ).toBeVisible();
+
+  const jsonLd = await page
+    .locator('script[type="application/ld+json"]')
+    .textContent();
+  expect(jsonLd).toContain("DefinedTerm");
+  expect(jsonLd).toContain("Meteorito do Bendegó");
+
+  await page.getByRole("button", { name: /siderito/i }).click();
+  await expect(
+    page.getByRole("complementary", { name: /Definição de Siderito/i })
+  ).toBeVisible();
+
+  const ogResponse = await request.get(
+    "/api/og/verbete/brasil-meteorito-do-bendego"
+  );
+  expect(ogResponse.status()).toBe(200);
+  expect(ogResponse.headers()["content-type"]).toContain("image/png");
+});
+
+test("Comparador de Tamanhos calcula razão Sol × Terra e troca preset para VY Canis Majoris", async ({
+  page,
+}) => {
+  await page.goto("/universo/comparador");
+  await expect(
+    page.getByRole("heading", { name: "Comparador de Tamanhos" })
+  ).toBeVisible();
+  await expect(page.getByText("109,3×")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sol × VY Canis Majoris" }).click();
+  await expect(page.getByText(/1\.418×/)).toBeVisible();
+});
+
+test("Hub Brasil no Espaço carrega marcos oficiais sem overflow horizontal em 390px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/brasil-no-espaco");
+  await expect(
+    page.getByRole("heading", { name: "Brasil no Espaço", exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Agência Espacial Brasileira/i).first()
+  ).toBeVisible();
+  await expect(page.getByText(/Alcântara/i).first()).toBeVisible();
+  await expect(page.getByText(/Bendegó/i).first()).toBeVisible();
+
+  const hasOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1
+  );
+  expect(hasOverflow).toBe(false);
+});
