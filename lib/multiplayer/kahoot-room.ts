@@ -84,7 +84,12 @@ export function connectKahootRoom(input: {
   isHost: boolean;
   callbacks: KahootRoomCallbacks;
 }): KahootRoomSession {
-  const pin = normalizePartyPin(input.rawPin) || "COSMOS";
+  const pin = normalizePartyPin(input.rawPin);
+  if (!pin) {
+    throw new Error(
+      "PIN inválido: use um código de 8+ caracteres criado no servidor."
+    );
+  }
   const playerName = sanitizeNickname(input.rawName);
   const clientId = `quiz-${Math.random().toString(36).slice(2, 10)}`;
   const joinedAt = Date.now();
@@ -191,8 +196,9 @@ export function connectKahootRoom(input: {
   if (supabase) {
     transport = "supabase-realtime";
     input.callbacks.onStatus("connecting");
-    channel = supabase.channel(`cosmos-kahoot:${pin}`, {
+    channel = supabase.channel(`cosmos-room:${pin}`, {
       config: {
+        private: true,
         broadcast: { self: false, ack: false },
         presence: { key: clientId },
       },

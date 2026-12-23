@@ -75,8 +75,8 @@ describe("multiplayer moderation & safety (M6)", () => {
     assert.equal(limiter.allow(1150), true);
   });
 
-  it("normalizes party room PINs to safe uppercase alphanumeric", () => {
-    assert.equal(normalizePartyPin(" ab-9!k2 "), "AB-9K2");
-    assert.equal(normalizePartyPin("ABCDEFGHIJ"), "ABCDEFGH");
+  it("normalizes party room PINs to safe uppercase alphanumeric (>= 8 chars)", () => {
+    assert.equal(normalizePartyPin(" ab-9!k2 "), "");
+    assert.equal(normalizePartyPin("ABCDEFGHIJ"), "ABCDEFGHIJ");
   });
 });

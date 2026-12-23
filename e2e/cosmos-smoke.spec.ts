@@ -48,20 +48,12 @@ test("APIs de pontuação no servidor e telemetria privada respondem com seguran
 }) => {
   const probe = await request.post("/api/quiz/party/score", {
     data: {
-      roomCode: "MARS74",
-      trackId: "misto",
+      roomCode: "K7M4QX9P",
       roundIdx: 0,
-      chosenIndex: -1,
-      elapsedMs: 15000,
+      chosenIndex: 1,
     },
   });
-  expect(probe.ok()).toBeTruthy();
-  const probeJson = (await probe.json()) as {
-    correct: boolean;
-    pointsEarned: number;
-  };
-  expect(probeJson.correct).toBe(false);
-  expect(probeJson.pointsEarned).toBe(0);
+  expect(probe.status()).toBe(401);
 
   const telemetry = await request.post("/api/telemetry", {
     data: {

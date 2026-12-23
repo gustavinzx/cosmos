@@ -120,9 +120,9 @@ export function SquadPanel(props: {
           <input
             value={props.squadCodeInput}
             onChange={(e) => props.onCodeChange(e.target.value)}
-            maxLength={14}
-            aria-label="Código da sala"
-            placeholder="Código (ex: MARS-74)"
+            maxLength={12}
+            aria-label="Código da sala (mínimo 8 caracteres)"
+            placeholder="Código 8+ chars (ex: K7M4QX9P)"
             className="w-full rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 font-mono text-xs text-cosmos-text focus:border-cosmos-gold focus:outline-none"
           />
           <button
@@ -133,8 +133,19 @@ export function SquadPanel(props: {
             Entrar no esquadrão
           </button>
           <p className="font-mono text-[10px] leading-snug text-cosmos-text-muted">
-            Sem chat livre · Apelido efêmero e filtrado (nada salvo no
-            servidor).
+            Sem chat livre · Salas online privadas exigem login e expiram
+            automaticamente.{" "}
+            <Link href="/privacidade" className="underline text-cosmos-cold">
+              Privacidade
+            </Link>{" "}
+            ·{" "}
+            <Link href="/termos" className="underline text-cosmos-cold">
+              Termos
+            </Link>{" "}
+            ·{" "}
+            <Link href="/responsaveis" className="underline text-cosmos-cold">
+              Responsáveis
+            </Link>
           </p>
         </div>
       ) : (
@@ -257,7 +268,18 @@ export function SquadPanel(props: {
           </div>
 
           <p className="font-mono text-[9px] leading-snug text-cosmos-text-muted">
-            Proteção infantil: sem chat livre. Nenhum dado pessoal é armazenado.
+            Proteção infantil: sem chat livre.{" "}
+            <Link href="/privacidade" className="underline text-cosmos-cold">
+              Privacidade
+            </Link>{" "}
+            ·{" "}
+            <Link href="/termos" className="underline text-cosmos-cold">
+              Termos
+            </Link>{" "}
+            ·{" "}
+            <Link href="/responsaveis" className="underline text-cosmos-cold">
+              Responsáveis
+            </Link>
           </p>
 
           <button

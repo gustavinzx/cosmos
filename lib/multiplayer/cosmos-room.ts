@@ -113,7 +113,12 @@ export function connectCosmosSquad(
   rawPlayerName: string,
   callbacks: SessionCallbacks
 ): CosmosSquadSession {
-  const roomCode = normalizeSquadCode(rawRoomCode) || "MARS-74";
+  const roomCode = normalizeSquadCode(rawRoomCode);
+  if (roomCode.length < 8) {
+    throw new Error(
+      "Código de esquadrão inválido: use 8+ caracteres gerados no servidor."
+    );
+  }
   const clientId = `astro-${Math.random().toString(36).slice(2, 10)}`;
   const cleanName = sanitizeNickname(rawPlayerName);
   const colorHex = pickSquadColor(clientId);
@@ -185,8 +190,9 @@ export function connectCosmosSquad(
   if (supabase) {
     transport = "supabase-realtime";
     callbacks.onStatusChange?.("connecting");
-    channel = supabase.channel(`cosmos-squad:${roomCode}`, {
+    channel = supabase.channel(`cosmos-room:${roomCode}`, {
       config: {
+        private: true,
         broadcast: { self: false, ack: false },
         presence: { key: clientId },
       },

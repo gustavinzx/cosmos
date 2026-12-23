@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  Ban,
   CheckCircle2,
   Copy,
+  Flag,
   GraduationCap,
   LogOut,
   Play,
@@ -11,9 +13,13 @@ import {
   Timer,
   Trophy,
   Users,
+  UserX,
+  Volume2,
+  VolumeX,
   Wifi,
   XCircle,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import {
@@ -26,7 +32,6 @@ import {
   type PartyTrackFilter,
 } from "@/lib/multiplayer/kahoot-room";
 import {
-  generatePartyPin,
   normalizePartyPin,
   sanitizeNickname,
 } from "@/lib/multiplayer/moderation";
@@ -49,6 +54,16 @@ interface ServerScoreResult {
   source: string;
 }
 
+interface ServerRoomMember {
+  user_id: string;
+  nickname: string;
+  role: "host" | "player";
+  score: number;
+  is_muted: boolean;
+  is_kicked: boolean;
+  joined_at: string;
+}
+
 const TRACK_OPTIONS: ReadonlyArray<{ id: PartyTrackFilter; label: string }> = [
   { id: "misto", label: "Misto (Completo)" },
   { id: "sistema-solar", label: "Sistema Solar" },
@@ -65,11 +80,15 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
 
   const [inRoom, setInRoom] = useState(false);
   const [isHost, setIsHost] = useState(false);
-  const [roomPin, setRoomPin] = useState("MARS74");
+  const [roomPin, setRoomPin] = useState("");
   const [connStatus, setConnStatus] = useState<
     "connecting" | "connected" | "local-only"
   >("local-only");
   const [participants, setParticipants] = useState<PartyParticipant[]>([]);
+  const [serverMembers, setServerMembers] = useState<ServerRoomMember[]>([]);
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [selfUserId, setSelfUserId] = useState<string | null>(null);
+  const [moderationNotice, setModerationNotice] = useState<string | null>(null);
   const [phase, setPhase] = useState<PartyPhase>("lobby");
   const [activeTrack, setActiveTrack] = useState<PartyTrackFilter>("misto");
   const [roundIdx, setRoundIdx] = useState(0);
@@ -103,6 +122,10 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
     setInRoom(false);
     setIsHost(false);
     setParticipants([]);
+    setServerMembers([]);
+    setBlockedUserIds([]);
+    setSelfUserId(null);
+    setModerationNotice(null);
     setPhase("lobby");
     setRoundIdx(0);
     setPickedOption(null);
@@ -113,6 +136,69 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
     setExpired(false);
     setXpAwarded(false);
   }, []);
+
+  const refreshServerMembers = useCallback(async (pin: string) => {
+    try {
+      const res = await fetch(`/api/rooms?pin=${encodeURIComponent(pin)}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        members?: ServerRoomMember[];
+        blockedUserIds?: string[];
+      };
+      if (data.ok && Array.isArray(data.members)) {
+        setServerMembers(data.members);
+        setBlockedUserIds(data.blockedUserIds ?? []);
+      }
+    } catch {
+      // mantém estado local atual em falha transitória
+    }
+  }, []);
+
+  const handleModerate = useCallback(
+    async (
+      action: "mute" | "unmute" | "kick" | "block" | "report",
+      targetUserId: string
+    ) => {
+      if (!roomPin) return;
+      setModerationNotice(null);
+      try {
+        const payload =
+          action === "report"
+            ? {
+                action,
+                pin: roomPin,
+                targetUserId,
+                reasonCode: "comportamento",
+              }
+            : { action, pin: roomPin, targetUserId };
+        const res = await fetch("/api/rooms/moderate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || !data.ok) {
+          setModerationNotice(
+            data.error ?? "Não foi possível aplicar a ação de moderação."
+          );
+          return;
+        }
+        const labels: Record<typeof action, string> = {
+          mute: "Participante silenciado.",
+          unmute: "Participante reativado.",
+          kick: "Participante expulso da sala.",
+          block: "Participante bloqueado para você nesta sala.",
+          report: "Denúncia registrada sem expor dados pessoais.",
+        };
+        setModerationNotice(labels[action]);
+        await refreshServerMembers(roomPin);
+      } catch {
+        setModerationNotice("Falha de rede ao enviar ação de moderação.");
+      }
+    },
+    [refreshServerMembers, roomPin]
+  );
 
   const applyRemoteState = useCallback((state: PartySyncState) => {
     if (Date.now() > state.expiresAt) {
@@ -139,13 +225,18 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
   }, []);
 
   const connectToRoom = useCallback(
-    (targetPin: string, hostRole: boolean) => {
+    (targetPin: string, hostRole: boolean, userId?: string) => {
       sessionRef.current?.disconnect();
-      const safePin = normalizePartyPin(targetPin) || generatePartyPin();
+      const safePin = normalizePartyPin(targetPin);
+      if (!safePin) {
+        setScoreError("Código de sala inválido (mínimo 8 caracteres).");
+        return;
+      }
       const safeName = sanitizeNickname(nicknameInput);
       setNicknameInput(safeName);
       setRoomPin(safePin);
       setIsHost(hostRole);
+      setSelfUserId(userId ?? null);
       setInRoom(true);
       setPhase("lobby");
       setActiveTrack(selectedTrack);
@@ -153,6 +244,7 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
       setPickedOption(null);
       setLastResult(null);
       setScoreError(null);
+      setModerationNotice(null);
       setMyScore(0);
       myScoreRef.current = 0;
       setExpired(false);
@@ -168,7 +260,10 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
         isHost: hostRole,
         callbacks: {
           onStatus: (s) => setConnStatus(s),
-          onPeersChange: (list) => setParticipants(list),
+          onPeersChange: (list) => {
+            setParticipants(list);
+            void refreshServerMembers(safePin);
+          },
           onState: (state) => applyRemoteState(state),
           onScore: () => {
             // já atualizado em participants dentro de connectKahootRoom
@@ -181,6 +276,7 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
         },
       });
       sessionRef.current = session;
+      void refreshServerMembers(safePin);
 
       if (hostRole) {
         const initial: PartySyncState = {
@@ -197,19 +293,78 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
         session.sendState(initial);
       }
     },
-    [applyRemoteState, nicknameInput, selectedTrack, teacherMode]
+    [
+      applyRemoteState,
+      nicknameInput,
+      refreshServerMembers,
+      selectedTrack,
+      teacherMode,
+    ]
   );
 
-  const handleCreateRoom = () => {
+  const handleCreateRoom = async () => {
+    setScoreError(null);
     cosmosSound.playStarCollect();
-    connectToRoom(generatePartyPin(), true);
+    try {
+      const res = await fetch("/api/rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "kahoot",
+          trackId: selectedTrack,
+          teacherMode,
+          nickname: sanitizeNickname(nicknameInput),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        room?: { pin: string };
+        self?: { userId: string };
+      };
+      if (res.ok && data.ok && data.room?.pin) {
+        connectToRoom(data.room.pin, true, data.self?.userId);
+        return;
+      }
+      setScoreError(
+        data.error ?? "Faça login em /quiz para criar uma sala online privada."
+      );
+    } catch {
+      setScoreError("Não foi possível criar a sala no servidor.");
+    }
   };
 
-  const handleJoinRoom = () => {
+  const handleJoinRoom = async () => {
     const clean = normalizePartyPin(joinPinInput);
-    if (clean.length < 3) return;
+    if (clean.length < 8) {
+      setScoreError("Informe o código completo da sala (mínimo 8 caracteres).");
+      return;
+    }
+    setScoreError(null);
     cosmosSound.playUiClick();
-    connectToRoom(clean, false);
+    try {
+      const res = await fetch("/api/rooms/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pin: clean,
+          nickname: sanitizeNickname(nicknameInput),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        room?: { pin: string };
+        self?: { userId: string };
+      };
+      if (res.ok && data.ok && data.room?.pin) {
+        connectToRoom(data.room.pin, false, data.self?.userId);
+        return;
+      }
+      setScoreError(data.error ?? "Não foi possível entrar na sala.");
+    } catch {
+      setScoreError("Falha de conexão ao entrar na sala.");
+    }
   };
 
   const broadcastHostState = useCallback(
@@ -221,24 +376,28 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
     }) => {
       const session = sessionRef.current;
       if (!session || !isHost) return;
-      const now = Date.now();
-      const exp = expiresAt || now + PARTY_ROOM_TTL_MS;
-      const state: PartySyncState = {
-        pin: session.pin,
-        hostId: session.clientId,
-        teacherMode: next.teacherMode ?? teacherMode,
-        trackId: next.trackId ?? activeTrack,
-        phase: next.phase,
-        roundIdx: next.roundIdx,
-        roundStartedAt:
-          next.phase === "question" ? now : roundStartedAtRef.current,
-        expiresAt: exp,
-      };
-      latestStateRef.current = state;
-      session.sendState(state);
-      applyRemoteState(state);
+      void fetch("/api/rooms/state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pin: session.pin,
+          phase: next.phase,
+          roundIdx: next.roundIdx,
+        }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload: { ok?: boolean; state?: PartySyncState } | null) => {
+          if (payload?.ok && payload.state) {
+            latestStateRef.current = payload.state;
+            session.sendState(payload.state);
+            applyRemoteState(payload.state);
+          }
+        })
+        .catch(() => {
+          setScoreError("Falha ao sincronizar estado da rodada no servidor.");
+        });
     },
-    [activeTrack, applyRemoteState, expiresAt, isHost, teacherMode]
+    [applyRemoteState, isHost]
   );
 
   const submitAnswerToServer = useCallback(
@@ -249,21 +408,15 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
       setSubmitting(true);
       setScoreError(null);
 
-      const elapsedMs = Math.max(
-        0,
-        Date.now() - (roundStartedAtRef.current || Date.now())
-      );
-
       try {
+        // Sem envio de `elapsedMs`: o servidor calcula o tempo pelo próprio relógio.
         const res = await fetch("/api/quiz/party/score", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             roomCode: session.pin,
-            trackId: activeTrack,
             roundIdx,
             chosenIndex,
-            elapsedMs: chosenIndex === -1 ? ROUND_DURATION_S * 1000 : elapsedMs,
           }),
         });
         const data = (await res.json()) as {
@@ -272,6 +425,7 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
           correct?: boolean;
           correctIndex?: number;
           pointsEarned?: number;
+          totalScore?: number;
           explanation?: string;
           source?: string;
         };
@@ -296,7 +450,11 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
           cosmosSound.playSolarAlert();
         }
 
-        const nextScore = myScoreRef.current + result.pointsEarned;
+        // Placar acumulado vem diretamente do servidor
+        const nextScore =
+          typeof data.totalScore === "number"
+            ? data.totalScore
+            : myScoreRef.current + result.pointsEarned;
         myScoreRef.current = nextScore;
         setMyScore(nextScore);
 
@@ -314,7 +472,7 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
         setSubmitting(false);
       }
     },
-    [activeTrack, pickedOption, roundIdx, submitting]
+    [pickedOption, roundIdx, submitting]
   );
 
   // Timer da rodada sincronizado
@@ -507,21 +665,25 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
               Digite o PIN da turma
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-cosmos-text-muted">
-              Peça o código de 6 caracteres ao anfitrião ou professor. Funciona
-              entre dispositivos pelo Supabase Realtime e entre abas no modo
-              local.
+              Peça o código de 8 caracteres ao anfitrião ou professor. As salas
+              usam canal privado autorizado por RLS no Supabase Realtime (requer
+              login em{" "}
+              <Link href="/quiz" className="underline text-cosmos-cold">
+                /quiz
+              </Link>
+              ).
             </p>
 
             <div className="mt-4 flex gap-2">
               <input
                 type="text"
                 value={joinPinInput}
-                maxLength={8}
+                maxLength={12}
                 onChange={(e) => setJoinPinInput(e.target.value.toUpperCase())}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleJoinRoom();
                 }}
-                placeholder="Ex: K7M4QX"
+                placeholder="Ex: K7M4QX9P"
                 aria-label="Código PIN da sala"
                 className="flex-1 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-2 font-mono text-sm font-black tracking-widest text-cosmos-gold placeholder:text-cosmos-text-muted focus:border-cosmos-gold focus:outline-none"
               />
@@ -533,6 +695,14 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
                 Entrar
               </button>
             </div>
+            {scoreError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-xl border-2 border-cosmos-ignition bg-cosmos-surface px-3 py-2 text-xs font-bold text-cosmos-ignition"
+              >
+                {scoreError}
+              </p>
+            )}
           </div>
 
           <div className="mt-4 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface p-3 text-[11px] leading-relaxed text-cosmos-text-muted">
@@ -540,9 +710,20 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
               Privacidade & limites (LGPD)
             </p>
             <p className="mt-1">
-              Nenhum dado pessoal é salvo: usamos apenas seu apelido filtrado em
-              memória temporária. As salas expiram automaticamente em 30 minutos
-              e não possuem chat de texto livre.
+              Sem chat de texto livre. Apelido filtrado, pontuação e respostas
+              ficam vinculados à sala temporária no servidor (expira em 30 min e
+              é removida pela política de retenção).
+            </p>
+            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10px]">
+              <Link href="/privacidade" className="underline text-cosmos-cold">
+                Privacidade
+              </Link>
+              <Link href="/termos" className="underline text-cosmos-cold">
+                Termos
+              </Link>
+              <Link href="/responsaveis" className="underline text-cosmos-cold">
+                Responsáveis
+              </Link>
             </p>
           </div>
         </div>
@@ -620,27 +801,150 @@ export function LiveKahootPanel(props: { onGainXp: (amount: number) => void }) {
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm">
             <p className="font-mono text-[10px] font-extrabold uppercase text-cosmos-success">
-              Tripulação conectada ({participants.length})
+              Tripulação conectada (
+              {serverMembers.length > 0
+                ? serverMembers.length
+                : participants.length}
+              )
             </p>
             <div className="mt-2.5 space-y-1.5">
-              {participants.map((p, idx) => (
-                <div
-                  key={p.clientId}
-                  className="flex items-center justify-between rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-2"
-                >
-                  <span className="font-mono text-xs font-bold text-cosmos-text">
-                    #{idx + 1} · {p.name}
-                  </span>
-                  <span className="font-mono text-[10px] font-extrabold uppercase text-cosmos-cold">
-                    {p.isHost
-                      ? teacherMode
-                        ? "Professor"
-                        : "Anfitrião"
-                      : "Jogador"}
-                  </span>
-                </div>
-              ))}
+              {serverMembers.length > 0
+                ? serverMembers.map((m, idx) => {
+                    const isSelf = selfUserId === m.user_id;
+                    const isBlocked = blockedUserIds.includes(m.user_id);
+                    return (
+                      <div
+                        key={m.user_id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono text-xs font-bold text-cosmos-text">
+                            #{idx + 1} · {m.nickname}
+                            {isSelf ? " (você)" : ""}
+                          </span>
+                          <span className="ml-2 font-mono text-[10px] font-extrabold uppercase text-cosmos-cold">
+                            {m.role === "host"
+                              ? teacherMode
+                                ? "Professor"
+                                : "Anfitrião"
+                              : m.is_muted
+                                ? "Silenciado"
+                                : "Jogador"}
+                          </span>
+                          {isBlocked && (
+                            <span className="ml-2 font-mono text-[10px] font-bold text-cosmos-ignition">
+                              Bloqueado
+                            </span>
+                          )}
+                        </div>
+                        {!isSelf && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {isHost && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleModerate(
+                                      m.is_muted ? "unmute" : "mute",
+                                      m.user_id
+                                    )
+                                  }
+                                  title={
+                                    m.is_muted
+                                      ? "Reativar participante"
+                                      : "Silenciar participante"
+                                  }
+                                  aria-label={
+                                    m.is_muted
+                                      ? `Reativar ${m.nickname}`
+                                      : `Silenciar ${m.nickname}`
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg border border-cosmos-ink bg-cosmos-bg px-2 py-1 font-mono text-[10px] font-bold text-cosmos-text hover:bg-cosmos-elevated"
+                                >
+                                  {m.is_muted ? (
+                                    <Volume2
+                                      className="h-3 w-3"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <VolumeX
+                                      className="h-3 w-3"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  {m.is_muted ? "Reativar" : "Silenciar"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleModerate("kick", m.user_id)
+                                  }
+                                  aria-label={`Expulsar ${m.nickname}`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-cosmos-ignition bg-cosmos-bg px-2 py-1 font-mono text-[10px] font-bold text-cosmos-ignition hover:bg-cosmos-elevated"
+                                >
+                                  <UserX
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Expulsar
+                                </button>
+                              </>
+                            )}
+                            {!isBlocked && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleModerate("block", m.user_id)
+                                }
+                                aria-label={`Bloquear ${m.nickname}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-cosmos-ink bg-cosmos-bg px-2 py-1 font-mono text-[10px] font-bold text-cosmos-text-muted hover:text-cosmos-text"
+                              >
+                                <Ban className="h-3 w-3" aria-hidden="true" />
+                                Bloquear
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleModerate("report", m.user_id)
+                              }
+                              aria-label={`Denunciar ${m.nickname}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-cosmos-ink bg-cosmos-bg px-2 py-1 font-mono text-[10px] font-bold text-cosmos-text-muted hover:text-cosmos-ignition"
+                            >
+                              <Flag className="h-3 w-3" aria-hidden="true" />
+                              Denunciar
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                : participants.map((p, idx) => (
+                    <div
+                      key={p.clientId}
+                      className="flex items-center justify-between rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-2"
+                    >
+                      <span className="font-mono text-xs font-bold text-cosmos-text">
+                        #{idx + 1} · {p.name}
+                      </span>
+                      <span className="font-mono text-[10px] font-extrabold uppercase text-cosmos-cold">
+                        {p.isHost
+                          ? teacherMode
+                            ? "Professor"
+                            : "Anfitrião"
+                          : "Jogador"}
+                      </span>
+                    </div>
+                  ))}
             </div>
+            {moderationNotice && (
+              <p
+                role="status"
+                className="mt-2.5 rounded-lg border border-cosmos-cold bg-cosmos-surface px-2.5 py-1.5 font-mono text-[10px] font-bold text-cosmos-cold"
+              >
+                {moderationNotice}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col justify-between rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm">

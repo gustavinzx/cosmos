@@ -258,11 +258,36 @@ export function createRateLimiter(maxEvents: number, windowMs: number) {
 }
 
 export function normalizePartyPin(raw: string): string {
-  return raw
+  const clean = raw
     .trim()
     .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, "")
-    .slice(0, 8);
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 12);
+  return clean.length >= 8 ? clean : "";
+}
+
+const PIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 chars sem ambiguidade (I/O/0/1)
+
+/**
+ * Gera PIN criptográfico aleatório (mínimo 8 caracteres ≈ 40 bits de entropia).
+ * Jamais retorna fallbacks previsíveis ("COSMOS", "MARS-74").
+ */
+export function generatePartyPin(length = 8): string {
+  const safeLen = Math.max(8, Math.min(12, Math.round(length)));
+  const bytes = new Uint8Array(safeLen);
+  if (typeof globalThis.crypto?.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    throw new Error(
+      "crypto.getRandomValues indisponível para gerar PIN seguro."
+    );
+  }
+
+  let out = "";
+  for (let i = 0; i < safeLen; i += 1) {
+    out += PIN_ALPHABET[bytes[i] % PIN_ALPHABET.length];
+  }
+  return out;
 }
 
 const DEFAULT_NICK_COLORS = [
@@ -293,13 +318,4 @@ export function generateDefaultNickname(seed?: string): string {
   const color = DEFAULT_NICK_COLORS[num % DEFAULT_NICK_COLORS.length];
   const digits = String(Math.floor(num / 7) % 100).padStart(2, "0");
   return `Astronauta ${color} ${digits}`;
-}
-
-export function generatePartyPin(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let out = "";
-  for (let i = 0; i < 6; i++) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return out;
 }
