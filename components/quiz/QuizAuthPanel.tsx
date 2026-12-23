@@ -10,6 +10,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 export interface QuizUserSnapshot {
   isAuthenticated: boolean;
   nickname: string;
+  rankingOptIn?: boolean;
   nivel: QuizLevel;
   pontosTotais: number;
   melhorSequencia: number;
@@ -39,6 +40,9 @@ export function QuizAuthPanel({
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [nicknameInput, setNicknameInput] = useState(user?.nickname ?? "");
+  const [rankingOptIn, setRankingOptIn] = useState(
+    Boolean(user?.rankingOptIn)
+  );
   const [savingNick, setSavingNick] = useState(false);
   const [nickMessage, setNickMessage] = useState<string | null>(null);
   const [nickError, setNickError] = useState<string | null>(null);
@@ -120,19 +124,30 @@ export function QuizAuthPanel({
       const response = await fetch("/api/quiz/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname: nicknameInput }),
+        body: JSON.stringify({
+          nickname: nicknameInput,
+          rankingOptIn,
+        }),
       });
       const payload = (await response.json()) as {
         ok: boolean;
         nickname?: string;
+        rankingOptIn?: boolean;
         error?: string;
       };
       if (!payload.ok || !payload.nickname) {
-        setNickError(payload.error ?? "Não foi possível atualizar o apelido.");
+        setNickError(payload.error ?? "Não foi possível atualizar o perfil.");
         return;
       }
       setNicknameInput(payload.nickname);
-      setNickMessage("Apelido atualizado no ranking.");
+      if (typeof payload.rankingOptIn === "boolean") {
+        setRankingOptIn(payload.rankingOptIn);
+      }
+      setNickMessage(
+        payload.rankingOptIn
+          ? "Apelido salvo e visível no ranking público (opt-in ativo)."
+          : "Apelido salvo. Perfil oculto do ranking público."
+      );
       onProfileUpdated(payload.nickname);
     } catch {
       setNickError("Erro de conexão ao atualizar apelido.");
@@ -251,9 +266,25 @@ export function QuizAuthPanel({
             size="sm"
             disabled={savingNick}
           >
-            {savingNick ? "Salvando..." : "Salvar apelido"}
+            {savingNick ? "Salvando..." : "Salvar preferências"}
           </Button>
         </form>
+
+        <label className="flex items-start gap-2.5 rounded-control border border-cosmos-border bg-cosmos-bg/40 p-3 text-xs text-cosmos-text-muted">
+          <input
+            type="checkbox"
+            checked={rankingOptIn}
+            onChange={(event) => setRankingOptIn(event.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-cosmos-gold"
+          />
+          <span>
+            <strong className="text-cosmos-text">
+              Aparecer no ranking público (opt-in)
+            </strong>{" "}
+            — desligado por padrão. Exibe apenas apelido, nível e pontuação.
+            Você pode desmarcar a qualquer momento.
+          </span>
+        </label>
 
         {nickMessage && (
           <p role="status" className="font-mono text-xs text-cosmos-success">

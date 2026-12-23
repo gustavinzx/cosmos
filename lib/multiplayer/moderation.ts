@@ -265,6 +265,36 @@ export function normalizePartyPin(raw: string): string {
     .slice(0, 8);
 }
 
+const DEFAULT_NICK_COLORS = [
+  "Azul",
+  "Dourado",
+  "Coral",
+  "Verde",
+  "Celeste",
+  "Prata",
+] as const;
+
+/**
+ * Gera apelido padrão seguro e amigável (ex.: "Astronauta Azul 42") sem expor e-mail ou ID completo.
+ */
+export function generateDefaultNickname(seed?: string): string {
+  let num = 0;
+  if (seed) {
+    for (let i = 0; i < seed.length; i += 1) {
+      num = (num * 31 + seed.charCodeAt(i)) >>> 0;
+    }
+  } else if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    num = buf[0] ?? 0;
+  } else {
+    num = Math.floor(Math.random() * 1000);
+  }
+  const color = DEFAULT_NICK_COLORS[num % DEFAULT_NICK_COLORS.length];
+  const digits = String(Math.floor(num / 7) % 100).padStart(2, "0");
+  return `Astronauta ${color} ${digits}`;
+}
+
 export function generatePartyPin(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";

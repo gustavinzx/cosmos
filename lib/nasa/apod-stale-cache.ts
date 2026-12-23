@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import type { ApodData } from "@/types/nasa";
 
@@ -24,11 +25,11 @@ export async function saveLastGoodApod(apod: ApodData): Promise<void> {
   const clean: ApodData = { ...apod, staleNotice: null };
   lastGoodApodMemory = clean;
 
-  const supabase = createServerlessSupabaseClient();
-  if (!supabase) return;
+  const adminSupabase = createSupabaseAdminClient();
+  if (!adminSupabase) return;
 
   try {
-    await supabase.rpc("upsert_apod_cache", {
+    await adminSupabase.rpc("upsert_apod_cache", {
       p_apod_date: clean.date,
       p_title: clean.title,
       p_explanation: clean.explanation,

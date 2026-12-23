@@ -8,6 +8,8 @@ import { Container, Skeleton } from "@/components/ui";
 import { getExoplanetsCatalog } from "@/lib/nasa/services";
 import { selectBalancedQuizRound } from "@/lib/quiz/round-builder";
 import { QUIZ_SCORING_RULES, type QuizLevel } from "@/lib/quiz/scoring";
+import { generateDefaultNickname } from "@/lib/multiplayer/moderation";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -45,13 +47,15 @@ async function QuizContent({
   let initialLeaderboard: LeaderboardEntry[] = [];
 
   if (supabaseEnabled) {
+    const admin = createSupabaseAdminClient();
     const supabase = await createSupabaseServerClient();
+    const leaderboardPromise = admin
+      ? admin.rpc("get_quiz_leaderboard", { limit_count: 20 })
+      : Promise.resolve({ data: null });
+
     if (supabase) {
       const [{ data: userData }, { data: leaderboardData }] = await Promise.all(
-        [
-          supabase.auth.getUser(),
-          supabase.rpc("get_quiz_leaderboard", { limit_count: 20 }),
-        ]
+        [supabase.auth.getUser(), leaderboardPromise]
       );
 
       if (Array.isArray(leaderboardData)) {
@@ -62,7 +66,7 @@ async function QuizContent({
         const [{ data: profile }, { data: progress }] = await Promise.all([
           supabase
             .from("profiles")
-            .select("nickname")
+            .select("nickname, ranking_opt_in")
             .eq("id", userData.user.id)
             .maybeSingle(),
           supabase
@@ -74,10 +78,11 @@ async function QuizContent({
             .maybeSingle(),
         ]);
 
-        const fallbackNick = `explorador_${userData.user.id.replace(/-/g, "").slice(0, 8)}`;
+        const fallbackNick = generateDefaultNickname(userData.user.id);
         initialUser = {
           isAuthenticated: true,
           nickname: profile?.nickname ?? fallbackNick,
+          rankingOptIn: Boolean(profile?.ranking_opt_in),
           nivel: (progress?.nivel as QuizLevel | undefined) ?? "Iniciante",
           pontosTotais: progress?.pontos_totais ?? 0,
           melhorSequencia: progress?.melhor_sequencia ?? 0,
