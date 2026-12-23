@@ -74,13 +74,13 @@ Contagens auditadas diretamente sobre os módulos de produção:
 
 ---
 
-## 5. Expedições (`/expedicoes`)
+## 5. Expedições (`/expedicoes` — v2.0)
 
-| Item                                                                             |  Status   | Evidência verificada                                                                                                                      |
-| :------------------------------------------------------------------------------- | :-------: | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| Experiência ponta a ponta atual                                                  | `parcial` | Console 2D com janela SVG estática por trecho, telemetria, ping de rádio na velocidade da luz, 2 eventos dinâmicos ao vivo e `RadioDeck`. |
-| Cabine 3D contínua, foguete em viagem longa, duração por trecho e salvar/retomar |  `falta`  | Não implementados em `/expedicoes`.                                                                                                       |
-| Vídeo demonstrativo real                                                         |  `falta`  | `ffmpeg-win64.exe` do Playwright não instalado neste ambiente (`npx playwright install ffmpeg`).                                          |
+| Item                                                       | Status  | Evidência verificada                                                                                                                                                                                     |
+| :--------------------------------------------------------- | :-----: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Experiência ponta a ponta atual                            |  `OK`   | `ExpeditionsConsole.tsx` + `ExpeditionFlightScene.tsx`: cabine 3D contínua (R3F) com 5 modelos GLB oficiais da NASA, câmera 1ª/3ª pessoa, escudo solar visual, controles `1×`/`2×`/`4×` e fallback 2D.   |
+| Duração de trecho, checkpoints, conclusão e salvar/retomar |  `OK`   | `lib/expeditions/engine.ts` (`durationSec`, `advanceFlightState`, `interpolateExpeditionDistanceKm`) + `lib/expeditions/storage.ts` (`cosmos-expeditions-progress` no `localStorage`) + diário de bordo. |
+| Vídeo demonstrativo real                                   | `falta` | `ffmpeg-win64.exe` do Playwright não instalado neste ambiente (`npx playwright install ffmpeg`).                                                                                                         |
 
 ---
 
@@ -153,5 +153,5 @@ _(Nota: em Fast 4G `1,6 Mbps / 150 ms RTT`, o `LCP` ficou em `1,55–1,57 s`, be
 | **6**  |  **ALTO**   |      **CHECKLIST PRONTA**       | Criado `docs/TESTE-DISPOSITIVOS.md`. Falta execução manual em iPhone/Safari, Android modesto, Firefox e leitor de tela + Lighthouse formal.                                                                                            |
 | **7**  |  **MÉDIO**  |          **RESOLVIDO**          | Teste de isolamento RLS cross-user validado (`RLS_CROSS_USER_PASS`) + `lib/supabase/rls-security.test.ts`.                                                                                                                             |
 | **8**  |  **MÉDIO**  |   **RESOLVIDO** _(req. env)_    | Keep-alive diário `/api/cron/keep-alive` + telemetria persistida sem PII (`006_persistent_telemetry.sql`, retenção 30/90 dias). Requer `CRON_SECRET` e `SUPABASE_SERVICE_ROLE_KEY` na Vercel.                                          |
-| **9**  |  **MÉDIO**  |          Não (produto)          | Expedições (`/expedicoes`) ainda em console 2D sem cabine 3D contínua nem salvar/retomar.                                                                                                                                              |
+| **9**  |  **MÉDIO**  |          **RESOLVIDO**          | Expedições 2.0: cabine 3D contínua com modelos NASA GLB, câmera 1ª/3ª pessoa, velocidade `1×`/`2×`/`4×`, checkpoints, conclusão e salvar/retomar em `localStorage` (com fallback 2D leve).                                             |
 | **10** |  **BAIXO**  |               Não               | Leitor de tela manual, URLs `https://` nas 16 perguntas da Academia e 8 mitos culturais, e aviso de validade `02/08/2027` no Calendário do Céu.                                                                                        |

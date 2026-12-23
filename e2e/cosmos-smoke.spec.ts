@@ -157,6 +157,41 @@ test("Expedições Cinematográficas troca missão e dispara ping de rádio", as
   await expect(page.getByText(/ACK recebido/i)).toBeVisible({ timeout: 5000 });
 });
 
+test("Expedições 2.0 inicia voo contínuo, alterna câmera/2D e salva/retoma progresso", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/expedicoes");
+  await expect(
+    page.getByRole("button", { name: "1×", exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "2×", exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "4×", exact: true })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "4×", exact: true }).click();
+  await page.getByRole("button", { name: /Iniciar voo/i }).click();
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: /Pausar voo/i }).click();
+
+  const viewToggle = page.getByRole("button", {
+    name: /Visão 2D leve|Cabine 3D/i,
+  });
+  await expect(viewToggle).toBeVisible();
+  await viewToggle.click();
+
+  await page.reload();
+  await expect(page.getByText(/Progresso salvo/i)).toBeVisible({
+    timeout: 5000,
+  });
+  expect(pageErrors).toEqual([]);
+});
+
 test("Construa seu Foguete simula lançamento LEO com Tsiolkovsky", async ({
   page,
 }) => {

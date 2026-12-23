@@ -108,6 +108,12 @@ export const LOCAL_STORAGE_ITEMS: ReadonlyArray<{
       "Resultado temporário de visitante para validar após login opcional.",
     expires: "Removido após envio ou limpeza dos dados.",
   },
+  {
+    key: "cosmos-expeditions-progress",
+    purpose:
+      "Progresso local das Expedições 2.0 (trecho atual, decisões e diário de bordo).",
+    expires: "Até reiniciar progresso ou clicar em 'Apagar meus dados'.",
+  },
 ];
 
 export function isExpiredForRetention(
