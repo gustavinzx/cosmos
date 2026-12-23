@@ -80,6 +80,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     { url: `${SITE_URL}/quiz`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/sobre`, changeFrequency: "monthly", priority: 0.6 },
+    {
+      url: `${SITE_URL}/privacidade`,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    { url: `${SITE_URL}/termos`, changeFrequency: "monthly", priority: 0.4 },
+    {
+      url: `${SITE_URL}/responsaveis`,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
   ];
 
   const universeRoutes: MetadataRoute.Sitemap = [];

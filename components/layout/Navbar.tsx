@@ -303,6 +303,9 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                     { label: "Comparador", href: "/universo/comparador" },
                     { label: "Brasil no Espaço", href: "/brasil-no-espaco" },
                     { label: "Sobre o Cosmos", href: "/sobre" },
+                    { label: "Privacidade", href: "/privacidade" },
+                    { label: "Termos de Uso", href: "/termos" },
+                    { label: "Responsáveis", href: "/responsaveis" },
                   ].map((item) => {
                     const active = isActiveRoute(item.href);
                     return (

@@ -22,6 +22,9 @@ const RESOURCE_LINKS = [
   { name: "Brasil no Espaço", href: "/brasil-no-espaco" },
   { name: "Fontes da NASA", href: "/sobre#fontes" },
   { name: "Sobre o Projeto", href: "/sobre" },
+  { name: "Privacidade (rascunho)", href: "/privacidade" },
+  { name: "Termos de Uso (rascunho)", href: "/termos" },
+  { name: "Para Responsáveis", href: "/responsaveis" },
   {
     name: "Repositório GitHub",
     href: "https://github.com/gustavinzx/cosmos",
