@@ -1,5 +1,7 @@
 import { Calendar, MapPin, Rocket } from "lucide-react";
+import Image from "next/image";
 import { Container } from "@/components/ui";
+import { isOptimizedImageUrl } from "@/lib/dashboard/image-hosts";
 import type {
   JplCloseApproachData,
   UpcomingLaunchesData,
@@ -107,13 +109,15 @@ export function UpcomingLaunchesSection({
                   className="flex flex-col overflow-hidden rounded-panel border border-cosmos-border bg-cosmos-surface/80 transition-colors hover:border-cosmos-accent/50"
                 >
                   <div className="cosmos-image-veil relative aspect-[16/9] w-full overflow-hidden bg-cosmos-bg">
-                    {item.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                    {item.imageUrl && isOptimizedImageUrl(item.imageUrl) ? (
+                      <Image
                         src={item.imageUrl}
                         alt={`Foguete ${item.rocketName}`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        quality={65}
+                        className="object-cover"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-cosmos-accent/50">

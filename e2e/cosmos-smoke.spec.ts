@@ -207,3 +207,36 @@ test("Meu Céu Agora ativa Modo Noturno Vermelho sem overflow em 390px", async (
   );
   expect(hasOverflow).toBe(false);
 });
+
+test("Páginas de privacidade, termos e responsáveis carregam como rascunho", async ({
+  page,
+}) => {
+  await page.goto("/privacidade");
+  await expect(
+    page.getByRole("heading", { name: "Política de Privacidade" })
+  ).toBeVisible();
+  await expect(page.getByText(/Rascunho/i).first()).toBeVisible();
+
+  await page.goto("/termos");
+  await expect(
+    page.getByRole("heading", { name: "Termos de Uso" })
+  ).toBeVisible();
+
+  await page.goto("/responsaveis");
+  await expect(
+    page.getByRole("heading", { name: "Guia para Responsáveis" })
+  ).toBeVisible();
+});
+
+test("Dashboard /hoje renderiza cabeçalho e seções sem erros", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/hoje");
+  await expect(
+    page.getByRole("heading", { name: /Próximos Lançamentos Espaciais/i })
+  ).toBeVisible({ timeout: 15000 });
+  expect(pageErrors).toEqual([]);
+});
