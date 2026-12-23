@@ -51,6 +51,22 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
     mechanism: "private.purge_expired_data() via pg_cron (a cada hora)",
   },
   {
+    id: "telemetry_error_events",
+    table: "public.telemetry_error_events",
+    label: "Registros técnicos de erro (sem PII)",
+    maxAgeLabel: "30 dias",
+    maxAgeMs: 30 * DAY_MS,
+    mechanism: "private.purge_expired_data() via pg_cron (a cada hora)",
+  },
+  {
+    id: "telemetry_daily_counts",
+    table: "public.telemetry_daily_counts",
+    label: "Contadores diários agregados de telemetria (sem PII)",
+    maxAgeLabel: "90 dias",
+    maxAgeMs: 90 * DAY_MS,
+    mechanism: "private.purge_expired_data() via pg_cron (a cada hora)",
+  },
+  {
     id: "profile_progress",
     table: "public.profiles e public.user_progress",
     label: "Apelido, preferência de ranking (opt-in) e progresso acumulado",

@@ -6,14 +6,22 @@ import { generateDefaultNickname } from "../multiplayer/moderation.ts";
 
 describe("Segurança Supabase e RLS (Bloqueador 1)", () => {
   it("gera apelido padrão amigável sem expor e-mail nem UUID bruto", () => {
-    const nick = generateDefaultNickname("123e4567-e89b-12d3-a456-426614174000");
-    assert.match(nick, /^Astronauta (Azul|Dourado|Coral|Verde|Celeste|Prata) \d{2}$/);
+    const nick = generateDefaultNickname(
+      "123e4567-e89b-12d3-a456-426614174000"
+    );
+    assert.match(
+      nick,
+      /^Astronauta (Azul|Dourado|Coral|Verde|Celeste|Prata) \d{2}$/
+    );
     assert.ok(!nick.includes("@"));
   });
 
   it("valida invariantes da migration 003_security_hardening.sql", () => {
     const sql = fs.readFileSync(
-      path.join(process.cwd(), "supabase/migrations/003_security_hardening.sql"),
+      path.join(
+        process.cwd(),
+        "supabase/migrations/003_security_hardening.sql"
+      ),
       "utf8"
     );
     assert.match(sql, /ranking_opt_in boolean NOT NULL DEFAULT false/i);
@@ -25,8 +33,14 @@ describe("Segurança Supabase e RLS (Bloqueador 1)", () => {
       sql,
       /REVOKE ALL ON FUNCTION public\.get_quiz_leaderboard\(integer\) FROM PUBLIC, anon, authenticated/i
     );
-    assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.upsert_apod_cache[\s\S]*?TO service_role/i);
-    assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.get_quiz_leaderboard[\s\S]*?TO service_role/i);
+    assert.match(
+      sql,
+      /GRANT EXECUTE ON FUNCTION public\.upsert_apod_cache[\s\S]*?TO service_role/i
+    );
+    assert.match(
+      sql,
+      /GRANT EXECUTE ON FUNCTION public\.get_quiz_leaderboard[\s\S]*?TO service_role/i
+    );
     assert.match(sql, /SET search_path = ''/i);
     assert.match(sql, /p\.ranking_opt_in = true/i);
   });
@@ -68,7 +82,9 @@ describe("Segurança Supabase e RLS (Bloqueador 1)", () => {
       }),
     });
     assert.ok(
-      resApod.status === 401 || resApod.status === 403 || resApod.status === 404,
+      resApod.status === 401 ||
+        resApod.status === 403 ||
+        resApod.status === 404,
       `upsert_apod_cache deveria bloquear anon, retornou HTTP ${resApod.status}`
     );
 

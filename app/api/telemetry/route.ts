@@ -1,6 +1,7 @@
 import { connection, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSlidingWindowLimiter } from "@/lib/api/rate-limit";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   recordAggregatedEvent,
   sanitizeRoutePath,
@@ -21,8 +22,9 @@ const telemetryLimiter = createSlidingWindowLimiter({
 });
 
 /**
- * Endpoint de telemetria agregada privada (Bloco 1 v1.0).
- * Nunca lê cookies, IP ou User-Agent; remove qualquer padrão de PII antes de contabilizar.
+ * Endpoint de telemetria agregada privada (Bloco 1 v1.0 + Bloqueador 5).
+ * Nunca lê cookies, IP ou User-Agent; remove qualquer padrão de PII antes de
+ * contabilizar em memória e persistir no Supabase via RPC restrita ao servidor.
  */
 export async function POST(request: Request) {
   await connection();
@@ -59,11 +61,16 @@ export async function POST(request: Request) {
 
   recordAggregatedEvent(parsed.data.kind, safeRoute);
 
-  if (parsed.data.kind === "runtime_error" && parsed.data.message) {
-    const cleanMsg = scrubPersonalData(parsed.data.message, 220);
-    const cleanDigest = parsed.data.digest
+  const cleanMsg =
+    parsed.data.kind === "runtime_error" && parsed.data.message
+      ? scrubPersonalData(parsed.data.message, 220)
+      : undefined;
+  const cleanDigest =
+    parsed.data.kind === "runtime_error" && parsed.data.digest
       ? scrubPersonalData(parsed.data.digest, 48)
       : undefined;
+
+  if (cleanMsg) {
     console.warn("[cosmos-telemetry]", {
       route: safeRoute,
       digest: cleanDigest,
@@ -71,5 +78,24 @@ export async function POST(request: Request) {
     });
   }
 
-  return NextResponse.json({ ok: true, accepted: true }, { status: 202 });
+  let persisted = false;
+  try {
+    const admin = createSupabaseAdminClient();
+    if (admin) {
+      const { error } = await admin.rpc("record_telemetry_event", {
+        p_kind: parsed.data.kind,
+        p_route: safeRoute,
+        p_message: cleanMsg ?? null,
+        p_digest: cleanDigest ?? null,
+      });
+      persisted = !error;
+    }
+  } catch {
+    // Falha de persistência nunca pode quebrar a resposta da telemetria.
+  }
+
+  return NextResponse.json(
+    { ok: true, accepted: true, persisted },
+    { status: 202 }
+  );
 }

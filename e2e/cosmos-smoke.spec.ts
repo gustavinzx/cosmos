@@ -63,6 +63,9 @@ test("APIs de pontuação no servidor e telemetria privada respondem com seguran
     },
   });
   expect(telemetry.status()).toBe(202);
+
+  const cronProbe = await request.get("/api/cron/keep-alive");
+  expect([401, 503]).toContain(cronProbe.status());
 });
 
 test("Rota inexistente retorna 404 Sinal perdido com citação histórica da Apollo 13", async ({
