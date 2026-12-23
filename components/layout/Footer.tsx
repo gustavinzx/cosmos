@@ -13,13 +13,15 @@ const NAV_LINKS = [
 ] as const;
 
 const RESOURCE_LINKS = [
+  { name: "Expedições Reais", href: "/expedicoes" },
+  { name: "Construa seu Foguete", href: "/foguete" },
+  { name: "Zoom Hubble & Webb", href: "/universo/zoom" },
+  { name: "Calendário do Céu", href: "/universo/calendario" },
+  { name: "Meu Céu Agora", href: "/meu-ceu" },
   { name: "Comparador de Tamanhos", href: "/universo/comparador" },
   { name: "Brasil no Espaço", href: "/brasil-no-espaco" },
   { name: "Fontes da NASA", href: "/sobre#fontes" },
-  { name: "APIs Públicas", href: "https://api.nasa.gov/", external: true },
   { name: "Sobre o Projeto", href: "/sobre" },
-  { name: "Orrery em Data Real", href: "/universo/orrery" },
-  { name: "Missões 3D", href: "/universo/missoes" },
   {
     name: "Repositório GitHub",
     href: "https://github.com/gustavinzx/cosmos",

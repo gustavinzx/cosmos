@@ -95,14 +95,19 @@ export function CosmosLogo({
   className,
 }: CosmosLogoProps) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-2 whitespace-nowrap",
+        className
+      )}
+    >
       <CosmosMark size={size} />
-      <span className="flex items-baseline gap-2">
+      <span className="inline-flex items-center gap-2 whitespace-nowrap">
         <span className="font-display text-lg font-bold tracking-[0.06em] uppercase text-cosmos-text drop-shadow-[2px_2px_0_var(--cosmos-ink)]">
           COSMOS
         </span>
         {showSubtitle && (
-          <span className="hidden rounded-tag border-2 border-cosmos-ink bg-cosmos-gold px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink sm:inline">
+          <span className="hidden shrink-0 whitespace-nowrap rounded-tag border-2 border-cosmos-ink bg-cosmos-gold px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink sm:inline-block">
             HQ 3D
           </span>
         )}

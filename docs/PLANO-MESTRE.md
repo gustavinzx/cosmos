@@ -169,7 +169,15 @@ Priorizado para **máximo impacto visual, técnico e científico** em demonstra�
 
 ---
 
-## Próximo passo
+## Próximo passo — v1.0 Concluída
 
-Revise o escopo da **v1.0 (Blocos 1 a 6)** acima.  
-Com o seu **"ok"**, começamos imediatamente pelo **Bloco 1 — Base de Qualidade & Deploy (Q-base)**. Se quiser trocar algum bloco (ex.: puxar _Fato ou Fake 60+_ ou _Fábrica n-corpos_ para a v1.0), basta avisar agora.
+Todos os **6 blocos da v1.0** foram implementados, testados e validados:
+
+- [x] **Bloco 1:** Base de Qualidade, Telemetria Privada, Rate-Limit, Feature Flags, Acessibilidade e Playwright E2E (`f61fe88`)
+- [x] **Bloco 2:** Enciclopédia Pública SEO (437 páginas + OG dinâmica), Glossário Contextual, Comparador de Tamanhos e Hub Brasil no Espaço (`ba40cad`)
+- [x] **Bloco 3:** Expedições Cinematográficas com Eventos Reais e Atraso de Rádio (`/expedicoes`)
+- [x] **Bloco 4:** Construa seu Foguete — Equação de Tsiolkovsky $\Delta v$ (`/foguete`)
+- [x] **Bloco 5:** Zoom Profundo Hubble/Webb (`/universo/zoom`), Calendário do Céu (`/universo/calendario`) e Meu Céu Agora 100% local (`/meu-ceu`)
+- [x] **Bloco 6:** Rádio da Nave (4 estações Web Audio + 3 volumes independentes), polimento da Navbar desktop, sitemap e documentação final v1.0
+
+Pendente apenas envio manual de `.github/workflows/ci.yml` via PAT/SSH/UI do GitHub (o token OAuth atual não tem escopo `workflow`) e eventual publicação na Vercel com variáveis de ambiente.

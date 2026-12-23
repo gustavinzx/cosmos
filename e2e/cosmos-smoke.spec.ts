@@ -143,3 +143,75 @@ test("Hub Brasil no Espaço carrega marcos oficiais sem overflow horizontal em 3
   );
   expect(hasOverflow).toBe(false);
 });
+
+test("Expedições Cinematográficas troca missão e dispara ping de rádio", async ({
+  page,
+}) => {
+  await page.goto("/expedicoes");
+  await expect(
+    page.getByRole("heading", { name: "Expedições Cinematográficas" })
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /Heliopausa & Pálido Ponto Azul/i })
+    .click();
+  await page.getByRole("button", { name: /3\. Heliopausa/i }).click();
+  await expect(
+    page.getByText(/16 h 54 min|16 h 55 min/i).first()
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Enviar ping de rádio/i }).click();
+  await expect(page.getByText(/ACK recebido/i)).toBeVisible({ timeout: 5000 });
+});
+
+test("Construa seu Foguete simula lançamento LEO com Tsiolkovsky", async ({
+  page,
+}) => {
+  await page.goto("/foguete");
+  await expect(
+    page.getByRole("heading", { name: "Construa seu Foguete" })
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /Iniciar lançamento de teste/i })
+    .click();
+  await expect(page.getByText(/Missão nominal/i)).toBeVisible();
+});
+
+test("Zoom Profundo Hubble & Webb amplia imagem e abre anotação", async ({
+  page,
+}) => {
+  await page.goto("/universo/zoom");
+  await expect(
+    page.getByRole("heading", { name: /Zoom Profundo Hubble/i })
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Anotação 2: Berçário estelar oculto" })
+    .click();
+  await expect(page.getByText("2.0×")).toBeVisible();
+});
+
+test("Calendário do Céu lista eventos 2026–2027 e fase da Lua", async ({
+  page,
+}) => {
+  await page.goto("/universo/calendario");
+  await expect(
+    page.getByRole("heading", { name: "Calendário do Céu" })
+  ).toBeVisible();
+  await expect(page.getByText(/Eclipse Solar Total/i).first()).toBeVisible();
+  await expect(page.getByText(/%/).first()).toBeVisible();
+});
+
+test("Meu Céu Agora ativa Modo Noturno Vermelho sem overflow em 390px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/meu-ceu");
+  await expect(
+    page.getByRole("heading", { name: "Meu Céu Agora" })
+  ).toBeVisible();
+  await expect(page.getByText(/Privacidade local/i)).toBeVisible();
+  await page.getByRole("button", { name: /Modo noturno vermelho/i }).click();
+
+  const hasOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1
+  );
+  expect(hasOverflow).toBe(false);
+});

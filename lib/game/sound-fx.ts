@@ -1,8 +1,27 @@
+import type { RadioStationId } from "./radio-stations.ts";
+
 /**
  * Motor de Áudio Espacial do Cosmos (100% Web Audio API pura — zero MP3 externos):
- * - Trilha sonora ambiente cósmica procedural (pads quentes + arpejo suave de estrelas)
+ * - 3 canais com volumes independentes (`fx`, `ambient`, `radio`) persistidos em localStorage
+ * - Trilha sonora ambiente cósmica procedural (pads quentes + arpejo suave)
+ * - Rádio da Nave com 4 estações de síntese educativa inspiradas em sonificações NASA
  * - Efeitos sonoros arcade para pulo, Jetpack, coleta de estrelas, dobra, pouso, decolagem e voz do Astro
  */
+
+export type SoundChannel = "fx" | "ambient" | "radio";
+
+export interface SoundVolumes {
+  fx: number;
+  ambient: number;
+  radio: number;
+}
+
+const VOLUMES_STORAGE_KEY = "cosmos_sound_volumes_v1";
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0.7;
+  return Math.min(1, Math.max(0, value));
+}
 
 class CosmosCartoonSoundEngine {
   private ctx: AudioContext | null = null;
@@ -10,14 +29,60 @@ class CosmosCartoonSoundEngine {
   private musicActive = false;
   private musicTimer: number | null = null;
   private musicStep = 0;
+  private radioStation: RadioStationId | null = null;
+  private radioTimer: number | null = null;
+  private volumes: SoundVolumes = { fx: 0.8, ambient: 0.6, radio: 0.65 };
+  private volumesLoaded = false;
+
+  private loadVolumesOnce() {
+    if (this.volumesLoaded || typeof window === "undefined") return;
+    this.volumesLoaded = true;
+    try {
+      const raw = window.localStorage.getItem(VOLUMES_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<SoundVolumes>;
+      this.volumes = {
+        fx: clamp01(parsed.fx ?? this.volumes.fx),
+        ambient: clamp01(parsed.ambient ?? this.volumes.ambient),
+        radio: clamp01(parsed.radio ?? this.volumes.radio),
+      };
+    } catch {
+      // ignora armazenamento inválido
+    }
+  }
+
+  getVolumes(): SoundVolumes {
+    this.loadVolumesOnce();
+    return { ...this.volumes };
+  }
+
+  setChannelVolume(channel: SoundChannel, value: number) {
+    this.loadVolumesOnce();
+    this.volumes = {
+      ...this.volumes,
+      [channel]: clamp01(value),
+    };
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          VOLUMES_STORAGE_KEY,
+          JSON.stringify(this.volumes)
+        );
+      } catch {
+        // ignora erro de quota
+      }
+    }
+  }
 
   setEnabled(on: boolean) {
+    this.loadVolumesOnce();
     this.enabled = on;
     if (on) {
       this.ensureContext();
       this.startAmbientMusic();
     } else {
       this.stopAmbientMusic();
+      this.stopRadioChannel();
     }
   }
 
@@ -27,6 +92,10 @@ class CosmosCartoonSoundEngine {
 
   isMusicPlaying(): boolean {
     return this.musicActive;
+  }
+
+  getActiveRadioStation(): RadioStationId | null {
+    return this.radioStation;
   }
 
   private ensureContext(): AudioContext | null {
@@ -51,9 +120,14 @@ class CosmosCartoonSoundEngine {
     durationSec: number,
     type: OscillatorType = "triangle",
     gainPeak = 0.08,
-    delaySec = 0
+    delaySec = 0,
+    channel: SoundChannel = "fx"
   ) {
     if (!this.enabled) return;
+    this.loadVolumesOnce();
+    const vol = this.volumes[channel];
+    if (vol <= 0.001) return;
+
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -63,13 +137,14 @@ class CosmosCartoonSoundEngine {
     osc.type = type;
     osc.frequency.setValueAtTime(freqStart, now);
     osc.frequency.exponentialRampToValueAtTime(
-      Math.max(40, freqEnd),
+      Math.max(36, freqEnd),
       now + durationSec
     );
 
-    gain.gain.setValueAtTime(0.0008, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.0006, now + durationSec);
+    const peak = Math.max(0.001, gainPeak * vol);
+    gain.gain.setValueAtTime(0.0005, now);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + durationSec);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -98,13 +173,18 @@ class CosmosCartoonSoundEngine {
 
     const playBar = () => {
       if (!this.enabled || !this.musicActive) return;
+      this.loadVolumesOnce();
+      const ambVol = this.volumes.ambient;
+      if (ambVol <= 0.001) {
+        this.musicStep += 1;
+        return;
+      }
       const c = this.ensureContext();
       if (!c) return;
 
       const chord = chords[this.musicStep % chords.length];
       const now = c.currentTime;
 
-      // Pad quente filtrado (lowpass suave)
       const filter = c.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.setValueAtTime(680, now);
@@ -116,7 +196,10 @@ class CosmosCartoonSoundEngine {
         osc.type = idx === 0 ? "sine" : "triangle";
         osc.frequency.setValueAtTime(freq, now);
         g.gain.setValueAtTime(0.0005, now);
-        g.gain.linearRampToValueAtTime(idx === 0 ? 0.024 : 0.014, now + 0.9);
+        g.gain.linearRampToValueAtTime(
+          (idx === 0 ? 0.024 : 0.014) * ambVol,
+          now + 0.9
+        );
         g.gain.exponentialRampToValueAtTime(0.0004, now + 3.4);
         osc.connect(g);
         g.connect(filter);
@@ -124,11 +207,10 @@ class CosmosCartoonSoundEngine {
         osc.stop(now + 3.5);
       });
 
-      // Estrelinhas musicais delicadas no compasso
       const noteA = twinkles[(this.musicStep * 2) % twinkles.length];
       const noteB = twinkles[(this.musicStep * 2 + 3) % twinkles.length];
-      this.tone(noteA, noteA * 1.002, 0.55, "sine", 0.022, 0.6);
-      this.tone(noteB, noteB * 1.002, 0.65, "sine", 0.018, 1.85);
+      this.tone(noteA, noteA * 1.002, 0.55, "sine", 0.022, 0.6, "ambient");
+      this.tone(noteB, noteB * 1.002, 0.65, "sine", 0.018, 1.85, "ambient");
 
       this.musicStep += 1;
     };
@@ -142,6 +224,50 @@ class CosmosCartoonSoundEngine {
     if (this.musicTimer !== null) {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
+    }
+  }
+
+  startRadioChannel(stationId: RadioStationId) {
+    if (typeof window === "undefined") return;
+    this.stopRadioChannel();
+    this.enabled = true;
+    this.radioStation = stationId;
+
+    if (stationId === "orbital-ambient") {
+      this.startAmbientMusic();
+      return;
+    }
+
+    const tick = () => {
+      if (!this.enabled || this.radioStation !== stationId) return;
+      if (stationId === "saturn-plasma") {
+        this.tone(180, 420, 1.2, "sine", 0.055, 0, "radio");
+        this.tone(360, 140, 1.1, "triangle", 0.035, 0.65, "radio");
+      } else if (stationId === "vela-pulsar") {
+        // Cadência inspirada nos 11,2 Hz do pulsar de Vela (período ~89 ms)
+        this.tone(92, 62, 0.045, "triangle", 0.065, 0, "radio");
+      } else if (stationId === "perseus-black-hole") {
+        this.tone(53, 55, 1.8, "sine", 0.075, 0, "radio");
+        this.tone(106, 104, 1.6, "triangle", 0.025, 0.1, "radio");
+      }
+    };
+
+    const intervalMs =
+      stationId === "vela-pulsar"
+        ? 89
+        : stationId === "saturn-plasma"
+          ? 1850
+          : 2000;
+
+    tick();
+    this.radioTimer = window.setInterval(tick, intervalMs);
+  }
+
+  stopRadioChannel() {
+    this.radioStation = null;
+    if (this.radioTimer !== null) {
+      window.clearInterval(this.radioTimer);
+      this.radioTimer = null;
     }
   }
 

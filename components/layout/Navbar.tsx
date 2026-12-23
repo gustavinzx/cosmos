@@ -143,16 +143,16 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
           </Link>
 
           <nav aria-label="Navegação principal" className="hidden md:block">
-            <ul className="flex items-center gap-1.5 lg:gap-2">
+            <ul className="flex items-center gap-1 lg:gap-1.5">
               {NAV_ITEMS.map((item) => {
                 const active = isActiveRoute(item.href);
                 return (
-                  <li key={item.href}>
+                  <li key={item.href} className="shrink-0">
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "inline-flex items-center rounded-control px-3 py-1.5 font-display text-[13px] font-semibold transition-all duration-150",
+                        "inline-flex items-center whitespace-nowrap rounded-control px-2 py-1.5 font-display text-[13px] font-semibold transition-all duration-150 lg:px-2.5",
                         active
                           ? "cosmos-btn-glow text-cosmos-ink"
                           : "border-2 border-transparent text-cosmos-text-muted hover:border-cosmos-ink hover:bg-cosmos-elevated hover:text-cosmos-text hover:shadow-[2px_2px_0_var(--cosmos-ink)]"
@@ -292,6 +292,14 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 <ul className="flex flex-col gap-2">
                   {[
                     ...NAV_ITEMS,
+                    { label: "Expedições", href: "/expedicoes" },
+                    { label: "Construa seu Foguete", href: "/foguete" },
+                    { label: "Zoom Hubble & Webb", href: "/universo/zoom" },
+                    {
+                      label: "Calendário do Céu",
+                      href: "/universo/calendario",
+                    },
+                    { label: "Meu Céu Agora", href: "/meu-ceu" },
                     { label: "Comparador", href: "/universo/comparador" },
                     { label: "Brasil no Espaço", href: "/brasil-no-espaco" },
                     { label: "Sobre o Cosmos", href: "/sobre" },

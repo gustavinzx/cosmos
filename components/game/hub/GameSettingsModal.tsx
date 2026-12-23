@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AccessibilityControls } from "@/components/accessibility/AccessibilityControls";
 import type { GameViewMode } from "@/components/game/CosmosGameScene";
+import { RadioDeck } from "@/components/game/RadioDeck";
 import { AccessibleDialog } from "@/components/game/hub/AccessibleDialog";
 import type { SquadStatus } from "@/components/game/hub/useCosmosSquad";
 import type { PerformanceProfile } from "@/lib/game/performance-profile";
@@ -293,6 +294,13 @@ export function GameSettingsModal(p: GameSettingsModalProps) {
         className="mt-4 border-t-2 border-cosmos-ink pt-3.5"
       >
         <AccessibilityControls compact />
+      </section>
+
+      <section
+        aria-label="Rádio e volumes independentes"
+        className="mt-4 border-t-2 border-cosmos-ink pt-3.5"
+      >
+        <RadioDeck compact />
       </section>
 
       <section
