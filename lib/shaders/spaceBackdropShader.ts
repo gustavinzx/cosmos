@@ -95,13 +95,21 @@ export const SPACE_BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     float auxGlow = pow(max(0.0, dot(d, auxDir)), 6.0);
     col += vec3(0.07, 0.24, 0.42) * auxGlow * (0.4 + 0.6 * nWide) * 0.26;
 
-    // Micro-estrelas de fundo distribuídas em grade esférica
-    vec3 starCell = floor(d * 210.0);
+    // Micro-estrelas circulares suaves com distância radial dentro da célula (zero blocos quadrados!)
+    vec3 starGrid = d * 230.0;
+    vec3 starCell = floor(starGrid);
     float sRand = hash31(starCell);
-    if (sRand > 0.9915) {
-      float brightness = smoothstep(0.9915, 0.9998, sRand);
+    if (sRand > 0.986) {
+      vec3 jitter = (vec3(
+        hash31(starCell + 3.7),
+        hash31(starCell + 9.1),
+        hash31(starCell + 15.3)
+      ) - 0.5) * 0.46;
+      float radialDist = length(fract(starGrid) - vec3(0.5) - jitter);
+      float radialFalloff = smoothstep(0.21, 0.02, radialDist);
+      float brightness = smoothstep(0.986, 0.9998, sRand);
       vec3 sTint = mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.92, 0.76), hash31(starCell + 19.3));
-      col += sTint * (0.35 + brightness * 0.95) * (0.65 + 0.35 * bandMask);
+      col += sTint * radialFalloff * (0.45 + brightness * 1.15) * (0.65 + 0.35 * bandMask);
     }
 
     gl_FragColor = vec4(col, 1.0);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, Lightformer, Stars } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
@@ -494,11 +494,11 @@ function SpaceSpeedDust({
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
-      <boxGeometry args={[1, 1, 1]} />
+      <cylinderGeometry args={[0.18, 0.18, 1, 6]} />
       <meshBasicMaterial
-        color="#BAE6FD"
+        color="#73BFFF"
         transparent
-        opacity={0.7}
+        opacity={0.42}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
       />
@@ -507,7 +507,66 @@ function SpaceSpeedDust({
 }
 
 /**
- * Estrelas colecionáveis orbitando no Sistema Solar (coletáveis com o Foguete!).
+ * Domo estelar astronômico com sprite radial suave (elimina 100% dos quadrados pixelados!).
+ */
+function SoftStarDome({
+  count,
+  radius,
+  spriteMap,
+}: {
+  count: number;
+  radius: number;
+  spriteMap: THREE.Texture;
+}) {
+  const geom = useMemo(() => {
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const palette = [
+      new THREE.Color("#F8FAFC"),
+      new THREE.Color("#CFE8FF"),
+      new THREE.Color("#93C5FD"),
+      new THREE.Color("#FDE68A"),
+    ];
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (i / Math.max(1, count - 1)) * 2;
+      const rXZ = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = i * 2.39996323;
+      const dist = radius * (0.78 + ((i * 37) % 100) * 0.0042);
+      pos[i * 3] = Math.cos(theta) * rXZ * dist;
+      pos[i * 3 + 1] = y * dist;
+      pos[i * 3 + 2] = Math.sin(theta) * rXZ * dist;
+      const c = palette[i % palette.length];
+      col[i * 3] = c.r;
+      col[i * 3 + 1] = c.g;
+      col[i * 3 + 2] = c.b;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    return g;
+  }, [count, radius]);
+
+  useEffect(() => () => geom.dispose(), [geom]);
+
+  return (
+    <points geometry={geom}>
+      <pointsMaterial
+        map={spriteMap}
+        alphaTest={0.04}
+        vertexColors
+        size={radius > 200 ? 2.6 : 1.9}
+        sizeAttenuation
+        transparent
+        opacity={0.9}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </points>
+  );
+}
+
+/**
+ * Estrelas colecionáveis orbitando no Sistema Solar (astrolábio giroscópico PBR).
  */
 function SpaceCollectibleStars({
   collectedStars,
@@ -518,14 +577,15 @@ function SpaceCollectibleStars({
   toonGradient: THREE.DataTexture;
   effectsReduced: boolean;
 }) {
+  void toonGradient;
   const groupRef = useRef<THREE.Group>(null);
   useFrame((state, delta) => {
     if (!groupRef.current || effectsReduced) return;
     groupRef.current.children.forEach((c, idx) => {
-      c.rotation.y += Math.min(delta, 0.05) * 1.8;
+      c.rotation.y += Math.min(delta, 0.05) * 1.6;
       c.position.y =
         COSMIC_STARS.filter((s) => s.location === "space")[idx].pos[1] +
-        Math.sin(state.clock.elapsedTime * 2.4 + idx) * 0.45;
+        Math.sin(state.clock.elapsedTime * 2.2 + idx) * 0.35;
     });
   });
 
@@ -535,17 +595,26 @@ function SpaceCollectibleStars({
         collectedStars.has(star.id) ? null : (
           <group key={star.id} position={star.pos}>
             <mesh>
-              <octahedronGeometry args={[1.05, 0]} />
-              <meshToonMaterial
-                color="#FFD43B"
-                emissive="#FFB830"
-                emissiveIntensity={0.65}
-                gradientMap={toonGradient}
+              <icosahedronGeometry args={[0.72, 1]} />
+              <meshStandardMaterial
+                color="#FDE68A"
+                emissive="#F5B84B"
+                emissiveIntensity={0.8}
+                roughness={0.18}
+                metalness={0.78}
               />
             </mesh>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[1.65, 0.09, 8, 28]} />
-              <meshBasicMaterial color="#FFFDF5" />
+            <mesh rotation={[Math.PI / 2, 0.25, 0]}>
+              <torusGeometry args={[1.28, 0.055, 10, 36]} />
+              <meshStandardMaterial
+                color="#F5B84B"
+                roughness={0.22}
+                metalness={0.85}
+              />
+            </mesh>
+            <mesh rotation={[0.42, 0, Math.PI / 4]}>
+              <torusGeometry args={[1.56, 0.035, 10, 36]} />
+              <meshBasicMaterial color="#42D9E8" transparent opacity={0.82} />
             </mesh>
           </group>
         )
@@ -1892,11 +1961,46 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         args={[
           props.viewMode === "surface" && props.surfaceDestination
             ? props.surfaceDestination.surfaceTheme.skyHex
-            : props.viewMode === "solar"
-              ? "#0E0B29"
-              : "#0F1233",
+            : "#040812",
         ]}
       />
+
+      {/* AMBIENTE HDRI DE ESTÚDIO GLOBAL (frames=1: assado uma única vez no boot, 0 custo por frame!):
+          garante reflexos PBR reais no titânio da nave, visor do astronauta e modelos ouro/prata da NASA! */}
+      <Environment resolution={128} frames={1}>
+        <Lightformer
+          form="ring"
+          intensity={2.6}
+          color="#F8FAFC"
+          scale={24}
+          position={[0, 20, 4]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2.0}
+          color="#73BFFF"
+          scale={[26, 12, 1]}
+          position={[22, 8, -16]}
+          rotation={[0, -Math.PI / 3, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.7}
+          color="#DCEBFF"
+          scale={[24, 12, 1]}
+          position={[-22, 10, 14]}
+          rotation={[0, (2 * Math.PI) / 3, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.1}
+          color="#FDE68A"
+          scale={[16, 8, 1]}
+          position={[0, -14, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        />
+      </Environment>
 
       <SceneInspectorRaycaster
         enabled={Boolean(props.inspectorEnabled)}
@@ -1968,42 +2072,23 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       {/* MUNDO 2: UNIVERSO 3D (montado SOMENTE no espaço — reduz draw calls em ~60%!) */}
       {props.viewMode === "solar" && (
         <group visible>
-          {perf.useEnvironment && (
-            <Environment resolution={128} frames={1}>
-              <Lightformer
-                form="ring"
-                intensity={2.4}
-                color="#FFF5DF"
-                scale={22}
-                position={[0, 18, 12]}
-                rotation={[Math.PI / 2, 0, 0]}
-              />
-              <Lightformer
-                form="rect"
-                intensity={1.5}
-                color="#7DD3FC"
-                scale={[20, 10, 1]}
-                position={[-20, 8, -16]}
-                rotation={[0, Math.PI / 3, 0]}
-              />
-            </Environment>
-          )}
-          <ambientLight intensity={0.46} color="#9BAEE8" />
+          <ambientLight intensity={0.62} color="#B4CCF0" />
+          <directionalLight
+            position={[-40, 28, 36]}
+            intensity={0.58}
+            color="#73BFFF"
+          />
           <pointLight
             position={[0, 0, 0]}
-            intensity={5.4}
-            distance={260}
-            decay={0.12}
+            intensity={5.8}
+            distance={280}
+            decay={0.11}
             color="#FFF5DF"
           />
-          <Stars
-            radius={220}
-            depth={90}
-            count={perf.starCount}
-            factor={4.0}
-            saturation={0.25}
-            fade
-            speed={0}
+          <SoftStarDome
+            count={effectiveLite ? 380 : 820}
+            radius={240}
+            spriteMap={atlas.starSpriteMap}
           />
 
           {/* Skybox GLSL de espaço profundo (Via Láctea, poeira escura, núcleo quente e estrelas) */}
@@ -2052,7 +2137,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             />
           </instancedMesh>
 
-          {/* 5 sondas reais da NASA (posições aproximadas de referência) */}
+          {/* 5 sondas reais da NASA em miniatura detalhada PBR (antena HGA + bus Kapton ouro + painéis) */}
           {NASA_SPACE_PROBES.map((probe) => {
             const pPos = computeProbeWorldPosition(probe, props.realScaleMode);
             return (
@@ -2064,20 +2149,52 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
                   props.onSelectProbe?.(probe);
                 }}
               >
-                <mesh>
-                  <coneGeometry args={[0.38, 0.22, 12]} />
-                  <meshStandardMaterial color="#F7F0DF" roughness={0.4} />
+                {/* Antena parabólica de alto ganho (HGA) */}
+                <mesh rotation={[Math.PI, 0, 0]} position={[0, 0.12, 0]}>
+                  <coneGeometry args={[0.42, 0.16, 20, 1, true]} />
+                  <meshStandardMaterial
+                    color="#E2ECF8"
+                    roughness={0.26}
+                    metalness={0.62}
+                    side={THREE.DoubleSide}
+                  />
                 </mesh>
-                <mesh position={[0, -0.22, 0]}>
-                  <boxGeometry args={[0.26, 0.22, 0.26]} />
-                  <meshStandardMaterial color="#FFB830" roughness={0.4} />
+                {/* Bus térmico revestido em folha Kapton dourada */}
+                <mesh position={[0, -0.14, 0]}>
+                  <cylinderGeometry args={[0.19, 0.21, 0.28, 10]} />
+                  <meshStandardMaterial
+                    color="#F5B84B"
+                    roughness={0.24}
+                    metalness={0.85}
+                  />
                 </mesh>
+                {/* Painéis solares laterais */}
+                {([-0.52, 0.52] as const).map((sx) => (
+                  <mesh key={sx} position={[sx, -0.12, 0]}>
+                    <boxGeometry args={[0.62, 0.03, 0.22]} />
+                    <meshStandardMaterial
+                      color="#1D4ED8"
+                      roughness={0.22}
+                      metalness={0.72}
+                    />
+                  </mesh>
+                ))}
+                {/* Haste de magnetômetro */}
+                <mesh position={[0, -0.44, 0]}>
+                  <cylinderGeometry args={[0.018, 0.018, 0.42, 8]} />
+                  <meshStandardMaterial
+                    color="#9AAAC0"
+                    roughness={0.3}
+                    metalness={0.8}
+                  />
+                </mesh>
+                {/* Anel marcador discreto de telemetria */}
                 <mesh rotation={[Math.PI / 2, 0, 0]}>
-                  <ringGeometry args={[0.58, 0.68, 16]} />
+                  <ringGeometry args={[0.74, 0.8, 28]} />
                   <meshBasicMaterial
-                    color="#7DD3FC"
+                    color="#42D9E8"
                     transparent
-                    opacity={0.7}
+                    opacity={0.62}
                     side={THREE.DoubleSide}
                   />
                 </mesh>
@@ -2141,10 +2258,10 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
                 scale={[orbitScale, 1, orbitScale]}
               >
                 <lineBasicMaterial
-                  color={isFocused ? "#FF7A4D" : "#7B86C9"}
+                  color={isFocused ? "#42D9E8" : "#3B5E8C"}
                   transparent
                   opacity={
-                    isFocused ? 0.96 : props.selectedDestinationId ? 0.12 : 0.3
+                    isFocused ? 0.92 : props.selectedDestinationId ? 0.14 : 0.38
                   }
                 />
               </lineLoop>
@@ -2384,7 +2501,7 @@ export const CosmosGameScene = memo(function CosmosGameScene(
         powerPreference: perf.powerPreference,
         outputColorSpace: THREE.SRGBColorSpace,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.04,
+        toneMappingExposure: 1.12,
       }}
       onCreated={({ gl }) => {
         // Detecta renderização WebGL por software (ex.: Brave com aceleração gráfica desligada / SwiftShader)

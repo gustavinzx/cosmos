@@ -477,51 +477,53 @@ export function UniverseMap2DConsole() {
   return (
     <div className="mx-auto w-full max-w-[1220px] space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       {/* Cabeçalho do Console */}
-      <div className="cosmos-toon-panel p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-[66ch]">
-            <span className="cosmos-toon-chip inline-flex items-center gap-1.5 bg-cosmos-gold px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink">
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Console Mapa Galáctico 2D · Escala contínua</span>
-            </span>
-            <h1 className="mt-2 font-display text-2xl font-bold text-cosmos-text sm:text-3xl">
+      <div className="cosmos-toon-panel border border-cosmos-line/60 bg-cosmos-surface/80 p-4 backdrop-blur-xl sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cosmos-cold/30 bg-cosmos-cold/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-cosmos-cold">
+                <Compass className="h-3 w-3" aria-hidden="true" />
+                <span>Atlas Cósmico 2D · 7 Escalas Reais</span>
+              </span>
+              <span className="rounded-full border border-cosmos-line/60 bg-cosmos-night/70 px-2.5 py-0.5 font-mono text-[10px] text-cosmos-text-muted">
+                {exploration.visitedCount}/{exploration.total} no Códice (
+                {exploration.pct}%)
+              </span>
+            </div>
+            <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-cosmos-text sm:text-2xl">
               Mapa do Universo em 2D
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-cosmos-text-muted sm:text-sm">
-              Do Sistema Solar ao horizonte do universo observável com zoom
-              semântico, régua em anos-luz e viagem simulada.{" "}
-              <strong className="text-cosmos-gold">
+            <p className="mt-0.5 text-xs text-cosmos-text-muted">
+              Zoom contínuo do Sistema Solar ao universo observável com régua em
+              anos-luz.{" "}
+              <span className="text-cosmos-cold">
                 Sem planetas inventados fora da Via Láctea.
-              </strong>
+              </span>
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/sistema-solar?modo=foguete&expedicao=terra-lua"
-              className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-surface px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-gold hover:bg-cosmos-gold hover:text-cosmos-ink"
+              className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-elevated/80 px-3 py-1.5 font-mono text-[11px] font-semibold text-cosmos-ignition hover:text-cosmos-cold"
             >
               <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Cabine 3D (Sistema Solar)</span>
+              <span>Voar no Espaço 3D</span>
             </Link>
-            <span className="cosmos-toon-chip bg-cosmos-elevated px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-cold">
-              {exploration.visitedCount}/{exploration.total} no Códice (
-              {exploration.pct}%)
-            </span>
             <div
               role="tablist"
               aria-label="Modo de visualização do mapa"
-              className="inline-flex rounded-control border-2 border-cosmos-ink bg-cosmos-bg p-0.5"
+              className="inline-flex rounded-control border border-cosmos-line/70 bg-cosmos-night/80 p-0.5"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === "map"}
                 onClick={() => setViewMode("map")}
-                className={`inline-flex items-center gap-1.5 rounded-tag px-3 py-1.5 font-display text-xs font-bold ${
+                className={`inline-flex items-center gap-1.5 rounded-tag px-3 py-1 font-sans text-xs font-semibold transition-colors ${
                   viewMode === "map"
-                    ? "bg-cosmos-gold text-cosmos-ink"
-                    : "text-cosmos-text hover:bg-cosmos-elevated"
+                    ? "bg-cosmos-ignition text-cosmos-ink"
+                    : "text-cosmos-text-muted hover:text-cosmos-text"
                 }`}
               >
                 <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -532,10 +534,10 @@ export function UniverseMap2DConsole() {
                 role="tab"
                 aria-selected={viewMode === "list"}
                 onClick={() => setViewMode("list")}
-                className={`inline-flex items-center gap-1.5 rounded-tag px-3 py-1.5 font-display text-xs font-bold ${
+                className={`inline-flex items-center gap-1.5 rounded-tag px-3 py-1 font-sans text-xs font-semibold transition-colors ${
                   viewMode === "list"
-                    ? "bg-cosmos-gold text-cosmos-ink"
-                    : "text-cosmos-text hover:bg-cosmos-elevated"
+                    ? "bg-cosmos-ignition text-cosmos-ink"
+                    : "text-cosmos-text-muted hover:text-cosmos-text"
                 }`}
               >
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -545,11 +547,11 @@ export function UniverseMap2DConsole() {
           </div>
         </div>
 
-        {/* Barra de busca + filtro por faixa + seletor das 7 escalas */}
-        <div className="mt-4 grid gap-3 md:grid-cols-[1fr_220px]">
+        {/* Barra compacta única: Busca + Filtro + 7 Escalas */}
+        <div className="mt-3.5 grid gap-2.5 md:grid-cols-[1fr_200px]">
           <label className="relative flex items-center">
             <Search
-              className="pointer-events-none absolute left-3 h-4 w-4 text-cosmos-text-muted"
+              className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-cosmos-text-muted"
               aria-hidden="true"
             />
             <input
@@ -558,7 +560,7 @@ export function UniverseMap2DConsole() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar estrela, planeta, nebulosa ou galáxia (ex: Andrômeda, TRAPPIST-1)"
               aria-label="Buscar objeto no Mapa do Universo 2D"
-              className="w-full rounded-control border-2 border-cosmos-ink bg-cosmos-bg py-2 pl-9 pr-3 text-xs text-cosmos-text placeholder:text-cosmos-text-muted focus:border-cosmos-gold focus:outline-none sm:text-sm"
+              className="w-full rounded-control border border-cosmos-line/70 bg-cosmos-night/85 py-1.5 pl-8 pr-3 text-xs text-cosmos-text placeholder:text-cosmos-text-muted focus:border-cosmos-cold focus:outline-none sm:text-sm"
             />
           </label>
           <select
@@ -573,7 +575,7 @@ export function UniverseMap2DConsole() {
                 setPanY(0);
               }
             }}
-            className="rounded-control border-2 border-cosmos-ink bg-cosmos-bg px-3 py-2 font-mono text-xs font-bold text-cosmos-text focus:border-cosmos-gold focus:outline-none"
+            className="rounded-control border border-cosmos-line/70 bg-cosmos-night/85 px-3 py-1.5 font-mono text-xs text-cosmos-text focus:border-cosmos-cold focus:outline-none"
           >
             <option value="todas">Todas as 7 escalas</option>
             {UNIVERSE_SCALE_BANDS.map((band) => (
@@ -584,8 +586,8 @@ export function UniverseMap2DConsole() {
           </select>
         </div>
 
-        {/* Navegação rápida pelas 7 faixas semânticas */}
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        {/* Seletor elegante das 7 faixas semânticas */}
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
           {UNIVERSE_SCALE_BANDS.map((band) => {
             const active = currentBand.id === band.id;
             return (
@@ -594,10 +596,10 @@ export function UniverseMap2DConsole() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => focusBand(band.id)}
-                className={`cosmos-toon-btn px-2.5 py-1.5 font-mono text-[11px] font-bold ${
+                className={`rounded-control border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
                   active
-                    ? "bg-cosmos-cold text-cosmos-ink"
-                    : "bg-cosmos-bg text-cosmos-text hover:bg-cosmos-elevated"
+                    ? "border-cosmos-ignition bg-cosmos-ignition text-cosmos-ink"
+                    : "border-cosmos-line/60 bg-cosmos-night/65 text-cosmos-text-muted hover:border-cosmos-cold/50 hover:text-cosmos-text"
                 }`}
               >
                 {band.order}. {band.shortLabelPt}
@@ -679,8 +681,8 @@ export function UniverseMap2DConsole() {
                 </div>
               </div>
 
-              {/* Viewport SVG Pan/Zoom */}
-              <div className="relative overflow-hidden rounded-xl border-2 border-cosmos-line bg-cosmos-ink">
+              {/* Viewport SVG Pan/Zoom — Carta Astronômica Cinematográfica */}
+              <div className="relative overflow-hidden rounded-xl border border-cosmos-line/70 bg-cosmos-ink shadow-inner">
                 <svg
                   ref={svgRef}
                   viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -693,8 +695,56 @@ export function UniverseMap2DConsole() {
                   onPointerUp={handlePointerUp}
                   onPointerCancel={handlePointerUp}
                   onKeyDown={handleMapKeyDown}
-                  className="block h-[360px] w-full cursor-grab touch-none select-none active:cursor-grabbing sm:h-[460px]"
+                  className="block h-[420px] w-full cursor-grab touch-none select-none active:cursor-grabbing sm:h-[510px]"
                 >
+                  <defs>
+                    <radialGradient id="atlas-nebula-bg" cx="50%" cy="50%" r="65%">
+                      <stop offset="0%" stopColor={COSMOS_COLORS.elevated} stopOpacity="0.88" />
+                      <stop offset="52%" stopColor={COSMOS_COLORS.night} stopOpacity="0.96" />
+                      <stop offset="100%" stopColor={COSMOS_COLORS.ink} stopOpacity="1" />
+                    </radialGradient>
+                    <radialGradient id="atlas-node-halo" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor={COSMOS_COLORS.coldData} stopOpacity="0.45" />
+                      <stop offset="100%" stopColor={COSMOS_COLORS.coldData} stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id="atlas-sun-halo" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor={COSMOS_COLORS.sunGold} stopOpacity="0.62" />
+                      <stop offset="55%" stopColor={COSMOS_COLORS.sunGold} stopOpacity="0.14" />
+                      <stop offset="100%" stopColor={COSMOS_COLORS.sunGold} stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+
+                  {/* Fundo de nebulosa espacial profunda + retícula polar sutil */}
+                  <rect width={SVG_W} height={SVG_H} fill="url(#atlas-nebula-bg)" />
+                  <g aria-hidden="true" opacity={0.22}>
+                    <line
+                      x1={0}
+                      y1={SVG_H / 2}
+                      x2={SVG_W}
+                      y2={SVG_H / 2}
+                      stroke={COSMOS_COLORS.lineStrong}
+                      strokeWidth={0.75}
+                      strokeDasharray="3 6"
+                    />
+                    <line
+                      x1={SVG_W / 2}
+                      y1={0}
+                      x2={SVG_W / 2}
+                      y2={SVG_H}
+                      stroke={COSMOS_COLORS.lineStrong}
+                      strokeWidth={0.75}
+                      strokeDasharray="3 6"
+                    />
+                    <circle
+                      cx={SVG_W / 2}
+                      cy={SVG_H / 2}
+                      r={235}
+                      fill="none"
+                      stroke={COSMOS_COLORS.lineStrong}
+                      strokeWidth={0.75}
+                    />
+                  </g>
+
                   {/* Estrelas sutis de fundo */}
                   <g aria-hidden="true">
                     {AMBIENT_STAR_COORDS.map((st, idx) => (
@@ -905,15 +955,43 @@ export function UniverseMap2DConsole() {
                         }}
                         className="cursor-pointer focus:outline-none"
                       >
+                        {/* Halo luminoso suave para estrelas, galáxias e item focado */}
+                        {(node.id === "sol" ||
+                          node.colorToken === "sunGold" ||
+                          isSelected) && (
+                          <circle
+                            cx={sx}
+                            cy={sy}
+                            r={node.id === "sol" ? r * 2.6 : r * 2.1}
+                            fill={
+                              node.colorToken === "sunGold"
+                                ? "url(#atlas-sun-halo)"
+                                : "url(#atlas-node-halo)"
+                            }
+                          />
+                        )}
                         {isSelected && (
                           <circle
                             cx={sx}
                             cy={sy}
                             r={r + 8}
                             fill="none"
+                            stroke={COSMOS_COLORS.coldData}
+                            strokeWidth={1.8}
+                            strokeDasharray="5 3"
+                          />
+                        )}
+                        {node.id === "saturno" && (
+                          <ellipse
+                            cx={sx}
+                            cy={sy}
+                            rx={r * 1.85}
+                            ry={r * 0.62}
+                            fill="none"
                             stroke={COSMOS_COLORS.sunGold}
-                            strokeWidth={2.5}
-                            strokeDasharray="4 3"
+                            strokeWidth={1.6}
+                            opacity={0.78}
+                            transform={`rotate(-18 ${sx} ${sy})`}
                           />
                         )}
                         <circle
@@ -924,21 +1002,31 @@ export function UniverseMap2DConsole() {
                           stroke={
                             isVisited
                               ? COSMOS_COLORS.success
-                              : COSMOS_COLORS.ink
+                              : "rgba(241, 245, 252, 0.28)"
                           }
-                          strokeWidth={isVisited ? 2.5 : 2}
+                          strokeWidth={isVisited ? 2 : 1.2}
                         />
+                        {/* Brilho especular esférico sutil */}
+                        {r >= 7 && (
+                          <circle
+                            cx={sx - r * 0.28}
+                            cy={sy - r * 0.28}
+                            r={Math.max(1.4, r * 0.26)}
+                            fill={COSMOS_COLORS.text}
+                            opacity={0.34}
+                          />
+                        )}
                         <text
                           x={sx}
-                          y={sy + r + 14}
+                          y={sy + r + 15}
                           textAnchor="middle"
                           fill={
                             isSelected
-                              ? COSMOS_COLORS.sunGold
+                              ? COSMOS_COLORS.coldData
                               : COSMOS_COLORS.text
                           }
                           fontSize={isSelected ? 12 : 10.5}
-                          fontWeight={isSelected ? 700 : 600}
+                          fontWeight={isSelected ? 700 : 500}
                         >
                           {node.namePt.split(" (")[0]}
                         </text>

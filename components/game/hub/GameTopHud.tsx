@@ -85,6 +85,7 @@ interface GameTopHudProps {
   onOpenPlanetChallenge: () => void;
   onToggleExpeditionOverlay?: () => void;
   onOpenDeepSpaceMap?: (nodeId?: string, autoJump?: boolean) => void;
+  onEnterSolarSpace?: () => void;
 }
 
 /**
@@ -171,8 +172,8 @@ export function GameTopHud(p: GameTopHudProps) {
             </span>
           </button>
 
-          {/* Localização atual apenas em telas largas */}
-          <div className="cosmos-toon-chip hidden min-w-0 items-center gap-2 bg-cosmos-surface/80 px-3 py-1.5 xl:flex">
+          {/* Localização atual apenas em telas muito largas */}
+          <div className="cosmos-toon-chip hidden min-w-0 items-center gap-2 bg-cosmos-surface/80 px-3 py-1.5 2xl:flex">
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-cosmos-cold"
               aria-hidden="true"
@@ -187,6 +188,60 @@ export function GameTopHud(p: GameTopHudProps) {
                   : p.currentWingName}
             </span>
           </div>
+        </div>
+
+        {/* Centro: Alternador direto em 1 clique (Nave 3D · Espaço 3D · Atlas 2D) */}
+        <div
+          role="group"
+          aria-label="Alternar modo de exploração"
+          className="cosmos-toon-panel pointer-events-auto hidden items-center gap-1 bg-cosmos-night/85 p-1 backdrop-blur-xl md:inline-flex"
+        >
+          <button
+            type="button"
+            aria-pressed={p.viewMode === "hall"}
+            onClick={() => {
+              if (p.viewMode === "surface") p.onTakeOff();
+              else if (p.viewMode !== "hall") p.onReturnToShip();
+              else p.onGoHome();
+            }}
+            className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-control px-3 py-1 font-sans text-xs font-semibold transition-colors ${
+              p.viewMode === "hall"
+                ? "bg-cosmos-ignition text-cosmos-ink shadow-sm"
+                : "text-cosmos-text-muted hover:bg-cosmos-elevated/70 hover:text-cosmos-text"
+            }`}
+          >
+            <Globe2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Nave 3D</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={p.viewMode === "solar" || p.viewMode === "surface"}
+            onClick={() => {
+              if (p.viewMode === "hall") {
+                p.onEnterSolarSpace?.();
+              } else if (p.viewMode === "surface") {
+                p.onTakeOff();
+              }
+            }}
+            className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-control px-3 py-1 font-sans text-xs font-semibold transition-colors ${
+              p.viewMode === "solar" || p.viewMode === "surface"
+                ? "bg-cosmos-ignition text-cosmos-ink shadow-sm"
+                : "text-cosmos-text-muted hover:bg-cosmos-elevated/70 hover:text-cosmos-text"
+            }`}
+          >
+            <Rocket className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Espaço 3D</span>
+          </button>
+          {p.onOpenDeepSpaceMap && (
+            <button
+              type="button"
+              onClick={() => p.onOpenDeepSpaceMap?.()}
+              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-control px-3 py-1 font-sans text-xs font-semibold text-cosmos-text-muted transition-colors hover:bg-cosmos-elevated/70 hover:text-cosmos-cold"
+            >
+              <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Atlas 2D</span>
+            </button>
+          )}
         </div>
 
         {/* Direita: Exatamente 5 ações principais em uma única fileira */}
@@ -296,24 +351,24 @@ export function GameTopHud(p: GameTopHudProps) {
 
       {/* Aviso dispensável de renderização por CPU (Brave) */}
       {p.softwareWebglRenderer && !p.braveTipDismissed && (
-        <div className="pointer-events-auto mx-auto flex max-w-[780px] items-start gap-2.5 rounded-2xl border-2 border-cosmos-ink bg-cosmos-gold px-3.5 py-2 text-xs font-bold text-cosmos-ink shadow-ink-sm">
+        <div className="pointer-events-auto mx-auto flex max-w-[780px] items-start gap-2.5 rounded-xl border border-cosmos-gold/40 bg-cosmos-surface/95 px-3.5 py-2 text-xs font-medium text-cosmos-text shadow-lg backdrop-blur-xl">
           <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0"
+            className="mt-0.5 h-4 w-4 shrink-0 text-cosmos-gold"
             aria-hidden="true"
           />
-          <p className="leading-snug">
+          <p className="leading-snug text-cosmos-text-muted">
             Renderização por CPU detectada ({p.softwareWebglRenderer}). No{" "}
-            <strong>Brave</strong>, ative{" "}
-            <code className="rounded bg-cosmos-cream px-1 py-0.5 font-mono text-[10px]">
+            <strong className="text-cosmos-text">Brave</strong>, ative{" "}
+            <code className="rounded bg-cosmos-elevated px-1.5 py-0.5 font-mono text-[10px] text-cosmos-cold">
               brave://settings/system
             </code>{" "}
-            → <strong>Usar aceleração gráfica</strong> para desempenho máximo.
+            → <strong className="text-cosmos-text">Usar aceleração gráfica</strong> para desempenho máximo.
           </p>
           <button
             type="button"
             onClick={p.onDismissBraveTip}
             aria-label="Dispensar aviso de desempenho"
-            className="rounded-lg border border-cosmos-ink bg-cosmos-cream p-1"
+            className="rounded-control border border-cosmos-line bg-cosmos-elevated p-1 text-cosmos-text-muted hover:text-cosmos-text"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -423,10 +478,10 @@ export function GameTopHud(p: GameTopHudProps) {
                       aria-selected={p.solarMode === m}
                       onClick={() => p.onSelectSolarMode(m)}
                       title={SOLAR_MODE_META[m].description}
-                      className={`rounded-tag px-2 py-1 font-display text-[11px] font-bold transition-colors sm:px-2.5 sm:text-xs ${
+                      className={`rounded-tag px-2.5 py-1 font-display text-[11px] font-semibold transition-colors sm:text-xs ${
                         p.solarMode === m
-                          ? "border-2 border-cosmos-ink bg-cosmos-ignition text-cosmos-ink"
-                          : "text-cosmos-text hover:bg-cosmos-elevated"
+                          ? "bg-cosmos-ignition text-cosmos-ink"
+                          : "text-cosmos-text-muted hover:bg-cosmos-elevated hover:text-cosmos-text"
                       }`}
                     >
                       {SOLAR_MODE_META[m].shortLabel}
@@ -453,10 +508,10 @@ export function GameTopHud(p: GameTopHudProps) {
                     aria-selected={active}
                     type="button"
                     onClick={() => p.onJumpToSector(sec)}
-                    className={`inline-flex items-center gap-1 rounded-tag px-2 py-1 font-display text-[11px] font-bold transition-colors sm:px-2.5 sm:text-xs ${
+                    className={`inline-flex items-center gap-1 rounded-tag px-2.5 py-1 font-display text-[11px] font-semibold transition-colors sm:text-xs ${
                       active
-                        ? "border-2 border-cosmos-ink bg-cosmos-gold text-cosmos-ink"
-                        : "text-cosmos-text hover:bg-cosmos-elevated"
+                        ? "bg-cosmos-gold text-cosmos-ink"
+                        : "text-cosmos-text-muted hover:bg-cosmos-elevated hover:text-cosmos-text"
                     }`}
                   >
                     <Globe2 className="h-3 w-3 shrink-0" aria-hidden="true" />

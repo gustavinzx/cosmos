@@ -19,7 +19,20 @@ import {
 import { ROCKET_THROTTLE_TIERS } from "@/lib/game/rocket-telemetry";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
+import type { NaveStationId } from "@/lib/nave/ship-graph";
 import type { StationPreviewSpec } from "@/lib/nave/station-previews";
+
+const QUICK_DOCK_STATIONS: ReadonlyArray<{
+  id: NaveStationId;
+  label: string;
+}> = [
+  { id: "ponte", label: "Ponte" },
+  { id: "missoes", label: "Hangar NASA" },
+  { id: "hoje", label: "Hoje" },
+  { id: "universo", label: "Universo" },
+  { id: "exoplanetas", label: "Exoplanetas" },
+  { id: "quiz", label: "Quiz" },
+];
 
 export interface ActiveDiscoveryState {
   title: string;
@@ -69,6 +82,7 @@ interface GameBottomHudProps {
   onLand: (id: string) => void;
   onSelectDestination: (id: string | null) => void;
   onOpenSurfaceDetails: () => void;
+  onQuickTeleportStation?: (id: NaveStationId) => void;
 }
 
 export function GameBottomHud({
@@ -110,6 +124,7 @@ export function GameBottomHud({
   onLand,
   onSelectDestination,
   onOpenSurfaceDetails,
+  onQuickTeleportStation,
 }: GameBottomHudProps) {
   const anyOverlayOpen =
     terminalOpen ||
@@ -213,7 +228,7 @@ export function GameBottomHud({
               onClick={() => onLand(nearbyDestination.id)}
               className="cosmos-btn-glow pointer-events-auto inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-xs sm:text-sm"
             >
-              <span className="rounded-tag border-2 border-cosmos-ink bg-cosmos-cream px-1.5 py-0.5 font-mono text-[11px] font-bold text-cosmos-ink">
+              <span className="rounded-tag border border-cosmos-ink/40 bg-cosmos-cream px-1.5 py-0.5 font-mono text-[11px] font-bold text-cosmos-ink">
                 P
               </span>
               <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
@@ -223,9 +238,9 @@ export function GameBottomHud({
           <button
             type="button"
             onClick={onInteract}
-            className="cosmos-toon-btn pointer-events-auto inline-flex min-h-[42px] items-center gap-2 bg-cosmos-gold px-4 py-2 font-display text-xs font-bold text-cosmos-ink sm:text-sm"
+            className="cosmos-toon-btn pointer-events-auto inline-flex min-h-[40px] items-center gap-2 bg-cosmos-ignition px-4 py-2 font-display text-xs font-semibold text-cosmos-ink shadow-lg sm:text-sm"
           >
-            <span className="rounded-tag border-2 border-cosmos-ink bg-cosmos-cream px-1.5 py-0.5 font-mono text-[11px] font-bold text-cosmos-ink">
+            <span className="rounded-tag bg-cosmos-night/90 px-1.5 py-0.5 font-mono text-[11px] font-bold text-cosmos-cold">
               E
             </span>
             <span>{promptLabel}</span>
@@ -250,18 +265,37 @@ export function GameBottomHud({
                     onClick={onDismissControlsHint}
                     title="Clique para ocultar (tecla H mostra novamente)"
                     aria-label="Dicas de controle: WASD mover, Shift correr, Espaço pular ou jetpack, arrastar girar câmera, E interagir. Clique para ocultar."
-                    className="cosmos-toon-chip hidden items-center gap-2 bg-cosmos-surface/80 px-3 py-1.5 text-left font-mono text-[10px] font-medium text-cosmos-text-muted transition-colors hover:text-cosmos-text lg:flex"
+                    className="cosmos-toon-chip hidden items-center gap-2 bg-cosmos-surface/80 px-3 py-1.5 text-left font-mono text-[10px] font-medium text-cosmos-text-muted transition-colors hover:text-cosmos-text xl:flex"
                   >
                     <Gamepad2
-                      className="h-3.5 w-3.5 shrink-0 text-cosmos-gold"
+                      className="h-3.5 w-3.5 shrink-0 text-cosmos-cold"
                       aria-hidden="true"
                     />
                     <span>
-                      WASD mover · Espaço jetpack · E interagir · H ocultar
+                      WASD mover · Espaço jetpack · E abrir
                     </span>
                   </button>
                 )}
               </div>
+
+              {/* Dock central de teleporte rápido em 1 clique entre as alas da Nave */}
+              {onQuickTeleportStation && !anyOverlayOpen && (
+                <nav
+                  aria-label="Acesso rápido às estações da Nave"
+                  className="cosmos-toon-panel pointer-events-auto hidden items-center gap-1 bg-cosmos-night/85 px-1.5 py-1 backdrop-blur-xl md:flex"
+                >
+                  {QUICK_DOCK_STATIONS.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => onQuickTeleportStation(st.id)}
+                      className="rounded-control px-2.5 py-1 font-sans text-xs font-medium text-cosmos-text-muted transition-colors hover:bg-cosmos-elevated hover:text-cosmos-cold"
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </nav>
+              )}
 
               <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2">
                 <button
@@ -280,6 +314,16 @@ export function GameBottomHud({
                 >
                   Jetpack
                 </button>
+                {onOpenDeepSpaceMap && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenDeepSpaceMap()}
+                    className="cosmos-toon-btn inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap bg-cosmos-surface/85 px-3 py-2 font-sans text-xs font-semibold text-cosmos-cold hover:bg-cosmos-elevated md:hidden"
+                  >
+                    <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Atlas 2D</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onRequestWarp}
@@ -358,10 +402,10 @@ export function GameBottomHud({
                           cosmosSound.playUiClick();
                           onSelectDestination(active ? null : dest.id);
                         }}
-                        className={`min-h-[32px] whitespace-nowrap rounded-tag px-2 py-1 font-display text-[11px] font-bold transition-colors sm:px-2.5 sm:text-xs ${
+                        className={`min-h-[30px] whitespace-nowrap rounded-tag px-2.5 py-1 font-display text-[11px] font-semibold transition-colors sm:text-xs ${
                           active
-                            ? "border-2 border-cosmos-ink bg-cosmos-ignition text-cosmos-ink"
-                            : "text-cosmos-text hover:bg-cosmos-elevated"
+                            ? "bg-cosmos-ignition text-cosmos-ink"
+                            : "text-cosmos-text-muted hover:bg-cosmos-elevated hover:text-cosmos-text"
                         }`}
                       >
                         {dest.namePt}

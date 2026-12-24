@@ -1,6 +1,6 @@
 "use client";
 
-import { Stars, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
   Component,
@@ -169,20 +169,28 @@ function CollectibleStarMesh({
         },
       }}
     >
-      {/* Beacon orbital discreto e elegante (sem losango cartoon gigante!) */}
+      {/* Astrolábio giroscópico dourado PBR (sem losangos toscos!) */}
       <mesh>
-        <octahedronGeometry args={[0.16, 0]} />
+        <icosahedronGeometry args={[0.13, 1]} />
         <meshStandardMaterial
-          color="#E2ECF8"
-          emissive="#42D9E8"
+          color="#FDE68A"
+          emissive="#F5B84B"
           emissiveIntensity={0.85}
-          roughness={0.2}
-          metalness={0.6}
+          roughness={0.18}
+          metalness={0.78}
         />
       </mesh>
-      <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.3, 0.014, 8, 32]} />
-        <meshBasicMaterial color="#42D9E8" transparent opacity={0.75} />
+      <mesh ref={ringRef} rotation={[Math.PI / 2, 0.22, 0]}>
+        <torusGeometry args={[0.24, 0.014, 10, 36]} />
+        <meshStandardMaterial
+          color="#F5B84B"
+          roughness={0.22}
+          metalness={0.85}
+        />
+      </mesh>
+      <mesh rotation={[0.45, 0, Math.PI / 4]}>
+        <torusGeometry args={[0.31, 0.009, 8, 36]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.82} />
       </mesh>
     </group>
   );
@@ -387,253 +395,252 @@ function StationShowcase({
         />
       </mesh>
 
-      {/* Arquétipo único de estação MK-II em PBR aeroespacial puro (ZERO toon!) */}
+      {/* Arquétipo único de estação MK-III: pódios usinados redondos/chanfrados com topo em vidro acrílico iluminado */}
       {station.id === "ponte" ? (
-        /* 1. Ponte: console holográfico em titânio escuro com mini Sistema Solar */
+        /* 1. Ponte: mesa de comando circular usinada com lente holográfica retroiluminada */
         <group>
-          <mesh position={[0, 0.22, 0]}>
-            <cylinderGeometry args={[1.48, 1.62, 0.44, 8]} />
+          <mesh position={[0, 0.2, 0]}>
+            <cylinderGeometry args={[1.52, 1.68, 0.4, 48]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.38}
+              color="#1A2944"
+              roughness={0.32}
               metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.68, 0]}>
-            <cylinderGeometry args={[1.26, 1.4, 0.56, 8]} />
+          <mesh position={[0, 0.64, 0]}>
+            <cylinderGeometry args={[1.28, 1.42, 0.52, 48]} />
             <meshStandardMaterial
-              color="#1B2A46"
-              roughness={0.32}
-              metalness={0.58}
+              color="#263B5E"
+              roughness={0.28}
+              metalness={0.66}
             />
           </mesh>
-          <mesh position={[0, 1.02, 0]}>
-            <cylinderGeometry args={[1.36, 1.32, 0.12, 8]} />
+          <mesh position={[0, 0.96, 0]}>
+            <cylinderGeometry args={[1.38, 1.34, 0.12, 48]} />
             <meshStandardMaterial
-              color="#0B1324"
-              roughness={0.26}
-              metalness={0.68}
+              color="#163258"
+              emissive="#42D9E8"
+              emissiveIntensity={0.24}
+              roughness={0.18}
+              metalness={0.42}
             />
           </mesh>
-          <mesh position={[0, 1.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[1.22, 0.03, 8, 8]} />
+          <mesh position={[0, 1.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.32, 0.026, 12, 64]} />
             <meshBasicMaterial color="#42D9E8" />
           </mesh>
         </group>
       ) : station.id === "hoje" ? (
-        /* 2. Hoje no Espaço: estação de telemetria solar PBR */
+        /* 2. Hoje no Espaço: console curvo de telemetria solar com lente retroiluminada */
         <group>
-          <mesh position={[0, 0.3, 0]}>
-            <boxGeometry args={[2.0, 0.6, 1.28]} />
+          <mesh position={[0, 0.28, 0]}>
+            <boxGeometry args={[2.02, 0.56, 1.3]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.38}
+              color="#1A2944"
+              roughness={0.32}
               metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.78, 0]}>
-            <boxGeometry args={[1.76, 0.38, 1.02]} />
+          <mesh position={[0, 0.74, 0]}>
+            <boxGeometry args={[1.78, 0.38, 1.04]} />
             <meshStandardMaterial
-              color="#1B2A46"
-              roughness={0.34}
-              metalness={0.56}
+              color="#263B5E"
+              roughness={0.28}
+              metalness={0.64}
             />
           </mesh>
-          <mesh position={[0, 1.02, 0]}>
+          <mesh position={[0, 0.98, 0]}>
             <boxGeometry args={[1.86, 0.1, 1.12]} />
             <meshStandardMaterial
-              color="#3B5278"
-              roughness={0.28}
-              metalness={0.7}
+              color="#163258"
+              emissive="#56B4FF"
+              emissiveIntensity={0.26}
+              roughness={0.2}
+              metalness={0.48}
             />
           </mesh>
-          <mesh position={[0, 1.085, 0]}>
-            <boxGeometry args={[1.74, 0.025, 0.98]} />
-            <meshBasicMaterial color="#56B4FF" transparent opacity={0.65} />
-          </mesh>
-          {/* Haste de sensor meteorológico lateral */}
-          <mesh position={[0.88, 1.62, -0.42]}>
-            <cylinderGeometry args={[0.035, 0.045, 1.15, 10]} />
+          <mesh position={[0.88, 1.58, -0.42]}>
+            <cylinderGeometry args={[0.032, 0.042, 1.12, 16]} />
             <meshStandardMaterial
-              color="#3B5278"
-              roughness={0.3}
-              metalness={0.74}
+              color="#6482AD"
+              roughness={0.24}
+              metalness={0.78}
             />
           </mesh>
-          <mesh position={[0.88, 2.22, -0.42]}>
-            <sphereGeometry args={[0.075, 12, 12]} />
+          <mesh position={[0.88, 2.18, -0.42]}>
+            <sphereGeometry args={[0.072, 16, 16]} />
             <meshBasicMaterial color="#F5B84B" />
           </mesh>
         </group>
       ) : station.id === "missoes" ? (
-        /* 3. Hangar NASA 3D: plataforma escalonada com 4 sub-pedestais simétricos */
+        /* 3. Hangar NASA 3D: 4 pódios circulares usinados de museu com lentes retroiluminadas */
         <group>
-          {/* Base principal JWST (centro) */}
-          <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[1.55, 1.75, 0.48, 8]} />
+          <mesh position={[0, 0.22, 0]}>
+            <cylinderGeometry args={[1.56, 1.74, 0.44, 48]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.38}
+              color="#1A2944"
+              roughness={0.32}
               metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.7, 0]}>
-            <cylinderGeometry args={[1.3, 1.44, 0.44, 8]} />
+          <mesh position={[0, 0.66, 0]}>
+            <cylinderGeometry args={[1.32, 1.44, 0.44, 48]} />
             <meshStandardMaterial
-              color="#1B2A46"
-              roughness={0.32}
-              metalness={0.58}
+              color="#263B5E"
+              roughness={0.28}
+              metalness={0.66}
             />
           </mesh>
-          <mesh position={[0, 0.95, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[1.28, 0.032, 10, 8]} />
+          <mesh position={[0, 0.9, 0]}>
+            <cylinderGeometry args={[1.28, 1.28, 0.06, 48]} />
+            <meshStandardMaterial
+              color="#163258"
+              emissive="#42D9E8"
+              emissiveIntensity={0.25}
+              roughness={0.18}
+              metalness={0.45}
+            />
+          </mesh>
+          <mesh position={[0, 0.94, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.28, 0.028, 12, 64]} />
             <meshBasicMaterial color="#42D9E8" />
           </mesh>
-          {/* Sub-pedestal ISS (fundo direita: -Z) */}
-          <mesh position={[-0.6, 0.36, -3.6]}>
-            <cylinderGeometry args={[0.96, 1.1, 0.72, 8]} />
+          <mesh position={[-0.6, 0.34, -3.6]}>
+            <cylinderGeometry args={[0.96, 1.1, 0.68, 40]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.36}
+              color="#1E304F"
+              roughness={0.3}
               metalness={0.64}
             />
           </mesh>
-          <mesh position={[-0.6, 0.74, -3.6]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.92, 0.025, 8, 24]} />
+          <mesh position={[-0.6, 0.7, -3.6]}>
+            <cylinderGeometry args={[0.92, 0.92, 0.05, 40]} />
+            <meshStandardMaterial
+              color="#163258"
+              emissive="#56B4FF"
+              emissiveIntensity={0.26}
+              roughness={0.18}
+              metalness={0.45}
+            />
+          </mesh>
+          <mesh position={[-0.6, 0.73, -3.6]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.92, 0.024, 10, 48]} />
             <meshBasicMaterial color="#56B4FF" />
           </mesh>
-          {/* Sub-pedestal Apollo LM (frente lateral esquerda: +X, +Z) */}
-          <mesh position={[2.2, 0.32, 2.8]}>
-            <cylinderGeometry args={[0.88, 1.0, 0.64, 8]} />
+          <mesh position={[2.2, 0.3, 2.8]}>
+            <cylinderGeometry args={[0.88, 1.0, 0.6, 40]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.36}
+              color="#1E304F"
+              roughness={0.3}
               metalness={0.64}
             />
           </mesh>
-          <mesh position={[2.2, 0.66, 2.8]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.84, 0.025, 8, 24]} />
+          <mesh position={[2.2, 0.62, 2.8]}>
+            <cylinderGeometry args={[0.84, 0.84, 0.05, 40]} />
+            <meshStandardMaterial
+              color="#2A2418"
+              emissive="#F5B84B"
+              emissiveIntensity={0.22}
+              roughness={0.22}
+              metalness={0.45}
+            />
+          </mesh>
+          <mesh position={[2.2, 0.65, 2.8]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.84, 0.024, 10, 48]} />
             <meshBasicMaterial color="#F5B84B" />
           </mesh>
-          {/* Plataforma de lançamento Saturn V + torre de serviço (fundo esquerda: +Z) */}
-          <mesh position={[-0.6, 0.24, 3.6]}>
-            <cylinderGeometry args={[0.98, 1.12, 0.48, 8]} />
+          <mesh position={[-0.6, 0.22, 3.6]}>
+            <cylinderGeometry args={[0.98, 1.12, 0.44, 40]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.38}
+              color="#1E304F"
+              roughness={0.3}
               metalness={0.65}
             />
           </mesh>
-          <mesh position={[-0.6, 0.5, 3.6]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.92, 0.025, 8, 24]} />
+          <mesh position={[-0.6, 0.47, 3.6]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.92, 0.024, 10, 48]} />
             <meshBasicMaterial color="#F5B84B" />
           </mesh>
           <mesh position={[-1.32, 1.95, 3.6]}>
-            <boxGeometry args={[0.16, 2.9, 0.16]} />
+            <boxGeometry args={[0.14, 2.9, 0.14]} />
             <meshStandardMaterial
-              color="#3B5278"
-              roughness={0.34}
-              metalness={0.7}
+              color="#52709C"
+              roughness={0.28}
+              metalness={0.76}
             />
           </mesh>
           <mesh position={[-0.98, 2.58, 3.6]}>
-            <boxGeometry args={[0.56, 0.08, 0.1]} />
+            <boxGeometry args={[0.56, 0.07, 0.09]} />
             <meshStandardMaterial
-              color="#3B5278"
-              roughness={0.34}
-              metalness={0.7}
+              color="#52709C"
+              roughness={0.28}
+              metalness={0.76}
             />
           </mesh>
         </group>
       ) : station.id === "quiz" ? (
-        /* 4. Quiz: cabine de treino aeroespacial PBR */
+        /* 4. Quiz: púlpito de simulação aeroespacial com arco metálico acetinado */
         <group>
-          <mesh position={[0, 0.48, 0]}>
-            <boxGeometry args={[1.6, 0.96, 1.08]} />
+          <mesh position={[0, 0.46, 0]}>
+            <cylinderGeometry args={[0.86, 0.98, 0.92, 36]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.38}
-              metalness={0.62}
-            />
-          </mesh>
-          <mesh position={[0, 1.02, 0]}>
-            <boxGeometry args={[1.7, 0.12, 1.18]} />
-            <meshStandardMaterial
-              color="#1B2A46"
-              roughness={0.32}
-              metalness={0.66}
-            />
-          </mesh>
-          <mesh position={[0, 1.095, 0]}>
-            <boxGeometry args={[1.56, 0.025, 1.02]} />
-            <meshBasicMaterial color="#F5B84B" transparent opacity={0.7} />
-          </mesh>
-          <mesh position={[0, 1.55, -0.54]}>
-            <torusGeometry args={[0.88, 0.08, 10, 24, Math.PI]} />
-            <meshStandardMaterial
-              color="#3B5278"
+              color="#1E304F"
               roughness={0.3}
-              metalness={0.72}
+              metalness={0.64}
             />
           </mesh>
-          <mesh position={[-0.88, 1.12, -0.54]}>
-            <boxGeometry args={[0.14, 1.02, 0.14]} />
+          <mesh position={[0, 0.96, 0]}>
+            <cylinderGeometry args={[0.92, 0.92, 0.08, 36]} />
             <meshStandardMaterial
-              color="#1B2A46"
-              roughness={0.35}
-              metalness={0.68}
+              color="#2A2418"
+              emissive="#F5B84B"
+              emissiveIntensity={0.24}
+              roughness={0.2}
+              metalness={0.48}
             />
           </mesh>
-          <mesh position={[0.88, 1.12, -0.54]}>
-            <boxGeometry args={[0.14, 1.02, 0.14]} />
+          <mesh position={[0, 1.55, -0.52]}>
+            <torusGeometry args={[0.88, 0.065, 12, 36, Math.PI]} />
             <meshStandardMaterial
-              color="#1B2A46"
-              roughness={0.35}
-              metalness={0.68}
+              color="#52709C"
+              roughness={0.25}
+              metalness={0.78}
             />
           </mesh>
         </group>
       ) : (
-        /* 5. Arquivo / Universo / Sobre: pedestal octogonal PBR com trim em alumínio */
+        /* 5. Arquivo / Universo / Sobre: pódio cilíndrico usinado com lente acrílica luminosa */
         <group>
-          <mesh position={[0, 0.42, 0]}>
-            <cylinderGeometry args={[0.6, 0.88, 0.84, 8]} />
+          <mesh position={[0, 0.4, 0]}>
+            <cylinderGeometry args={[0.64, 0.9, 0.8, 36]} />
             <meshStandardMaterial
-              color="#121C30"
-              roughness={0.38}
+              color="#1A2944"
+              roughness={0.32}
               metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.94, 0]}>
-            <cylinderGeometry args={[0.92, 0.72, 0.22, 8]} />
+          <mesh position={[0, 0.9, 0]}>
+            <cylinderGeometry args={[0.94, 0.74, 0.2, 36]} />
             <meshStandardMaterial
-              color="#1B2A46"
-              roughness={0.32}
-              metalness={0.6}
-            />
-          </mesh>
-          <mesh position={[0, 1.09, 0]}>
-            <cylinderGeometry args={[0.96, 0.96, 0.06, 8]} />
-            <meshStandardMaterial
-              color="#3B5278"
+              color="#263B5E"
               roughness={0.28}
-              metalness={0.74}
+              metalness={0.66}
             />
           </mesh>
-          <mesh position={[0, 1.14, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.78, 0.028, 8, 28]} />
+          <mesh position={[0, 1.03, 0]}>
+            <cylinderGeometry args={[0.94, 0.94, 0.06, 36]} />
+            <meshStandardMaterial
+              color="#163258"
+              emissive={station.accentHex}
+              emissiveIntensity={0.22}
+              roughness={0.18}
+              metalness={0.45}
+            />
+          </mesh>
+          <mesh position={[0, 1.07, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.88, 0.024, 10, 48]} />
             <meshBasicMaterial color={station.accentHex} />
           </mesh>
-          {([-0.9, 0.9] as const).map((bx) => (
-            <mesh key={bx} position={[bx, 0.82, 0]}>
-              <boxGeometry args={[0.11, 0.72, 0.18]} />
-              <meshStandardMaterial
-                color="#263B5E"
-                roughness={0.32}
-                metalness={0.68}
-              />
-            </mesh>
-          ))}
         </group>
       )}
 
@@ -1385,60 +1392,52 @@ export function SpaceObservatoryWorldScene({
 
   return (
     <group visible={visible}>
-      <Stars
-        radius={160}
-        depth={70}
-        count={liteMode ? 320 : 620}
-        factor={3.6}
-        saturation={0.25}
-        fade
-        speed={0}
-      />
+      {/* Névoa atmosférica profunda (recuada para não escurecer as alas!) */}
+      {visible && <fog attach="fog" args={["#040812", 42, 118]} />}
 
-      {/* Névoa atmosférica profunda */}
-      {visible && <fog attach="fog" args={["#050912", 34, 96]} />}
-
-      {/* Iluminação de estúdio espacial PBR equilibrada e legível em todas as alas */}
-      <ambientLight intensity={0.52} color="#9FBFE8" />
-      <hemisphereLight args={["#DCEBFF", "#1A2B4C", 1.85]} />
+      {/* Iluminação de estúdio espacial PBR equilibrada + reflexos do <Environment> global */}
+      <ambientLight intensity={0.66} color="#B8D4F8" />
+      <hemisphereLight args={["#E6F1FF", "#1E3256", 2.05]} />
       <directionalLight
         position={[24, 24, -18]}
-        intensity={2.2}
+        intensity={2.35}
         color="#F8FAFC"
       />
       <directionalLight
-        position={[-22, 14, 18]}
-        intensity={0.85}
-        color="#73BFFF"
+        position={[-22, 16, 18]}
+        intensity={1.05}
+        color="#8EC8FF"
       />
       {!liteMode && (
         <>
           <pointLight
             position={[0, 5.4, 0]}
-            color="#DCEBFF"
-            intensity={28}
-            distance={34}
+            color="#E2F0FF"
+            intensity={32}
+            distance={36}
             decay={2}
           />
           <pointLight
             position={[-21, 5.0, 0]}
-            color="#CFE8FF"
-            intensity={26}
-            distance={32}
+            color="#D6ECFF"
+            intensity={30}
+            distance={34}
             decay={2}
           />
         </>
       )}
 
       {/* ============================================================
-          PONTE CENTRAL OCTOGONAL MK-II (r=9.6, cúpula y=4.6..6.2)
+          PONTE CENTRAL CIRCULAR/OCTOGONAL MK-III (bumpMap PBR real!)
          ============================================================ */}
       <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[9.8, 8]} />
+        <circleGeometry args={[9.9, 64]} />
         <meshStandardMaterial
           map={atlas.floorMap}
-          roughness={0.44}
-          metalness={0.38}
+          bumpMap={atlas.floorBumpMap}
+          bumpScale={0.018}
+          roughness={0.32}
+          metalness={0.44}
         />
       </mesh>
       {/* Borda circular interna encaixando suavemente nas 4 anteparas */}
@@ -1539,8 +1538,10 @@ export function SpaceObservatoryWorldScene({
             <boxGeometry args={[0.48, 1.3, 8.8]} />
             <meshStandardMaterial
               map={atlas.wallMap}
-              roughness={0.42}
-              metalness={0.48}
+              bumpMap={atlas.wallBumpMap}
+              bumpScale={0.022}
+              roughness={0.35}
+              metalness={0.46}
             />
           </mesh>
           {/* Verga superior ligando ao anel da cúpula */}
@@ -1548,8 +1549,10 @@ export function SpaceObservatoryWorldScene({
             <boxGeometry args={[0.48, 0.9, 8.8]} />
             <meshStandardMaterial
               map={atlas.wallMap}
-              roughness={0.42}
-              metalness={0.48}
+              bumpMap={atlas.wallBumpMap}
+              bumpScale={0.022}
+              roughness={0.35}
+              metalness={0.46}
             />
           </mesh>
           {/* Janela panorâmica pressurizada */}
@@ -1646,16 +1649,20 @@ export function SpaceObservatoryWorldScene({
               <boxGeometry args={[0.45, 1.3, 14.8]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.44}
-                metalness={0.42}
+                bumpMap={atlas.wallBumpMap}
+                bumpScale={0.022}
+                roughness={0.35}
+                metalness={0.46}
               />
             </mesh>
             <mesh position={[0, 4.15, 0]}>
               <boxGeometry args={[0.45, 0.9, 14.8]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.44}
-                metalness={0.42}
+                bumpMap={atlas.wallBumpMap}
+                bumpScale={0.022}
+                roughness={0.35}
+                metalness={0.46}
               />
             </mesh>
             <mesh position={[0, 2.5, 0]}>
@@ -1750,16 +1757,20 @@ export function SpaceObservatoryWorldScene({
               <boxGeometry args={[0.45, 1.3, 17.0]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.44}
-                metalness={0.42}
+                bumpMap={atlas.wallBumpMap}
+                bumpScale={0.022}
+                roughness={0.35}
+                metalness={0.46}
               />
             </mesh>
             <mesh position={[0, 4.15, 0]}>
               <boxGeometry args={[0.45, 0.9, 17.0]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.44}
-                metalness={0.42}
+                bumpMap={atlas.wallBumpMap}
+                bumpScale={0.022}
+                roughness={0.35}
+                metalness={0.46}
               />
             </mesh>
             <mesh position={[0, 2.5, 0]}>
@@ -1813,16 +1824,20 @@ export function SpaceObservatoryWorldScene({
             <boxGeometry args={[0.45, 1.2, 12.4]} />
             <meshStandardMaterial
               map={atlas.wallMap}
-              roughness={0.42}
-              metalness={0.48}
+              bumpMap={atlas.wallBumpMap}
+              bumpScale={0.022}
+              roughness={0.35}
+              metalness={0.46}
             />
           </mesh>
           <mesh position={[0, 4.15, 0]}>
             <boxGeometry args={[0.45, 0.9, 12.4]} />
             <meshStandardMaterial
               map={atlas.wallMap}
-              roughness={0.42}
-              metalness={0.48}
+              bumpMap={atlas.wallBumpMap}
+              bumpScale={0.022}
+              roughness={0.35}
+              metalness={0.46}
             />
           </mesh>
           <mesh position={[0, 2.45, 0]}>
@@ -1851,16 +1866,20 @@ export function SpaceObservatoryWorldScene({
               <boxGeometry args={[18.4, 1.3, 0.45]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.44}
-                metalness={0.42}
+                bumpMap={atlas.wallBumpMap}
+                bumpScale={0.022}
+                roughness={0.35}
+                metalness={0.46}
               />
             </mesh>
             <mesh position={[0, 4.15, 0]}>
               <boxGeometry args={[18.4, 0.9, 0.45]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.44}
-                metalness={0.42}
+                bumpMap={atlas.wallBumpMap}
+                bumpScale={0.022}
+                roughness={0.35}
+                metalness={0.46}
               />
             </mesh>
             <mesh position={[0, 2.5, 0]}>
@@ -1892,8 +1911,10 @@ export function SpaceObservatoryWorldScene({
           <planeGeometry args={[19.0, 13.0]} />
           <meshStandardMaterial
             map={atlas.floorMap}
-            roughness={0.44}
-            metalness={0.4}
+            bumpMap={atlas.floorBumpMap}
+            bumpScale={0.018}
+            roughness={0.32}
+            metalness={0.46}
           />
         </mesh>
         <mesh
@@ -2010,8 +2031,10 @@ export function SpaceObservatoryWorldScene({
                 <boxGeometry args={[cheekWidth, wingHeight, 0.42]} />
                 <meshStandardMaterial
                   map={atlas.wallMap}
-                  roughness={0.42}
-                  metalness={0.5}
+                  bumpMap={atlas.wallBumpMap}
+                  bumpScale={0.022}
+                  roughness={0.35}
+                  metalness={0.48}
                 />
               </mesh>
             ))}
@@ -2113,10 +2136,11 @@ export function SpaceObservatoryWorldScene({
         </mesh>
       ))}
 
-      {/* EXTERIOR ESPACIAL COERENTE: GLSL + SOL ALINHADO + TERRA/LUA + SATURNO + ESTRUTURAS DA NAVE */}
+      {/* EXTERIOR ESPACIAL COERENTE: GLSL + SOL ALINHADO + TERRA/LUA + SATURNO + ESTRELAS SUAVES */}
       <DeepSpaceExteriorVista
         planetTextures={planetTextures}
         toonGradient={atlas.toonGradient}
+        starSpriteMap={atlas.starSpriteMap}
         effectsReduced={effectsReduced}
         playerRef={playerRef}
         liteMode={liteMode}

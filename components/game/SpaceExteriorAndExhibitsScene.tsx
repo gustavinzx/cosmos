@@ -42,12 +42,14 @@ function createRadialRingGeometry(
 export function DeepSpaceExteriorVista({
   planetTextures,
   toonGradient,
+  starSpriteMap,
   effectsReduced,
   playerRef,
   liteMode = false,
 }: {
   planetTextures: Record<string, THREE.Texture>;
   toonGradient: THREE.DataTexture;
+  starSpriteMap?: THREE.Texture;
   effectsReduced: boolean;
   playerRef?: MutableRefObject<{ x: number; z: number }>;
   liteMode?: boolean;
@@ -140,14 +142,18 @@ export function DeepSpaceExteriorVista({
       </mesh>
 
       <group ref={parallaxGroupRef}>
-        {/* Estrelas coloridas em profundidade com paralaxe */}
+        {/* Estrelas astronômicas circulares suaves com halo aditivo (ZERO quadrados pixelados!) */}
         <points ref={coloredStarsRef} geometry={coloredStarsGeo}>
           <pointsMaterial
+            map={starSpriteMap}
+            alphaTest={0.04}
             vertexColors
-            size={1.45}
+            size={2.15}
             sizeAttenuation
             transparent
-            opacity={0.88}
+            opacity={0.92}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
           />
         </points>
 

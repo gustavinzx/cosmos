@@ -1365,16 +1365,26 @@ export function CosmosGameHub({
                 setSelectedDestinationId(dest.id);
                 setActiveSpaceSector(dest.sector);
               }}
-              className={`cosmos-toon-btn pointer-events-auto absolute left-0 top-0 px-2.5 py-1 font-display text-xs font-bold hover:bg-cosmos-gold hover:text-cosmos-ink ${
+              className={`pointer-events-auto absolute left-0 top-0 inline-flex items-center gap-1.5 rounded-full border border-cosmos-line/70 bg-cosmos-night/80 px-2.5 py-0.5 font-mono text-[11px] font-medium backdrop-blur-md transition-colors hover:border-cosmos-cold hover:bg-cosmos-elevated/90 ${
                 dest.sector === "galaxias"
-                  ? "bg-cosmos-surface/95 text-cosmos-cold"
+                  ? "text-cosmos-cold"
                   : dest.sector === "exoplanetas"
-                    ? "bg-cosmos-surface/95 text-cosmos-gold"
-                    : "bg-cosmos-surface/95 text-cosmos-text"
+                    ? "text-cosmos-gold"
+                    : "text-cosmos-text"
               }`}
               style={{ opacity: 0 }}
             >
-              {dest.namePt}
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  dest.sector === "galaxias"
+                    ? "bg-cosmos-cold"
+                    : dest.sector === "exoplanetas"
+                      ? "bg-cosmos-gold"
+                      : "bg-cosmos-ignition"
+                }`}
+              />
+              <span>{dest.namePt}</span>
             </button>
           ))}
         </div>
@@ -1472,6 +1482,7 @@ export function CosmosGameHub({
           onJumpToSector={handleJumpToSector}
           onToggleExpeditionOverlay={handleToggleExpeditionOverlay}
           onOpenDeepSpaceMap={handleOpenDeepSpaceMap}
+          onEnterSolarSpace={handleRequestWarp}
           onOpenPlanetChallenge={() => {
             cosmosSound.playUiClick();
             setPlanetChallengePicked(null);
@@ -1560,6 +1571,7 @@ export function CosmosGameHub({
         onInteract={handleInteract}
         onLand={handleLandOnDestination}
         onSelectDestination={setSelectedDestinationId}
+        onQuickTeleportStation={handleTeleportToStation}
         onOpenSurfaceDetails={() => {
           cosmosSound.playScannerBeep();
           setSurfaceDetailsOpen(true);

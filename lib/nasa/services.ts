@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import nasaTapFallbackJson from "@/lib/exoplanets/nasa-tap-fallback.json";
 import {
   loadLastGoodApod,
   saveLastGoodApod,
@@ -993,21 +994,22 @@ export async function getExoplanetsCatalog(): Promise<Exoplanet[]> {
     format: "json",
   });
 
-  const raw = await fetchNasaJson<NasaExoplanetRaw[]>(
-    `https://exoplanetarchive.ipac.caltech.edu/TAP/sync?${params.toString()}`,
-    {
-      serviceLabel: "NASA Exoplanet Archive (TAP)",
-      timeoutMs: 30_000,
-    }
-  );
-
-  if (!Array.isArray(raw)) {
-    throw new NasaApiError({
-      code: "INVALID_RESPONSE",
-      status: 502,
-      userMessage:
-        "O catálogo de exoplanetas da NASA retornou um formato inesperado.",
-    });
+  let raw: NasaExoplanetRaw[];
+  try {
+    const fetched = await fetchNasaJson<NasaExoplanetRaw[]>(
+      `https://exoplanetarchive.ipac.caltech.edu/TAP/sync?${params.toString()}`,
+      {
+        serviceLabel: "NASA Exoplanet Archive (TAP)",
+        timeoutMs: 15_000,
+        retries: 1,
+      }
+    );
+    raw = Array.isArray(fetched) && fetched.length > 0
+      ? fetched
+      : (nasaTapFallbackJson as NasaExoplanetRaw[]);
+  } catch {
+    // Snapshot verificado do NASA Exoplanet Archive (pscomppars) quando o servidor TAP da Caltech retorna 5xx/timeout
+    raw = nasaTapFallbackJson as NasaExoplanetRaw[];
   }
 
   const seenNames = new Set<string>();

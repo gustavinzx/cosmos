@@ -1,6 +1,5 @@
 "use client";
 
-import { Outlines } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -15,8 +14,8 @@ interface StylizedAstronautSceneProps {
 }
 
 /**
- * Mascote Astronauta Cosmos em estilo desenho (cel-shading + contorno nanquim).
- * Pose natural em gravidade zero acenando (sem T-pose), com reação alegre ao acertar no Quiz.
+ * Instrutor EVA MK-III em PBR (coerente com o Explorador EVA jogável):
+ * - Pose natural flutuando e acenando (+Z = frente), sem contornos cartoon nem orelhas laranja
  */
 export function StylizedAstronautScene({
   position = [0, 0, 0],
@@ -26,6 +25,7 @@ export function StylizedAstronautScene({
   celebrateNonce = 0,
   effectsReduced = false,
 }: StylizedAstronautSceneProps) {
+  void toonGradient;
   const rootRef = useRef<THREE.Group>(null);
   const waveArmRef = useRef<THREE.Group>(null);
   const flameLeftRef = useRef<THREE.Mesh>(null);
@@ -44,12 +44,12 @@ export function StylizedAstronautScene({
     const celebrating = performance.now() < celebrateUntilRef.current;
 
     if (rootRef.current && !effectsReduced) {
-      const floatY = Math.sin(t * 2.1) * 0.06;
-      const jumpY = celebrating ? Math.abs(Math.sin(t * 9.5)) * 0.22 : 0;
+      const floatY = Math.sin(t * 2.1) * 0.055;
+      const jumpY = celebrating ? Math.abs(Math.sin(t * 9.5)) * 0.2 : 0;
       rootRef.current.position.y = position[1] + floatY + jumpY;
-      rootRef.current.rotation.z = Math.sin(t * 1.4) * 0.04;
+      rootRef.current.rotation.z = Math.sin(t * 1.4) * 0.035;
       if (celebrating) {
-        rootRef.current.rotation.y = rotation[1] + Math.sin(t * 8) * 0.35;
+        rootRef.current.rotation.y = rotation[1] + Math.sin(t * 8) * 0.32;
       } else {
         rootRef.current.rotation.y = rotation[1];
       }
@@ -57,201 +57,208 @@ export function StylizedAstronautScene({
 
     if (waveArmRef.current && !effectsReduced) {
       const waveSpeed = celebrating ? 10 : 3.2;
-      waveArmRef.current.rotation.z = 2.35 + Math.sin(t * waveSpeed) * 0.28;
+      waveArmRef.current.rotation.z = 2.35 + Math.sin(t * waveSpeed) * 0.26;
     }
 
-    const pulse = effectsReduced ? 1 : 0.85 + Math.sin(t * 14) * 0.22;
+    const pulse = effectsReduced ? 1 : 0.85 + Math.sin(t * 14) * 0.2;
     if (flameLeftRef.current) flameLeftRef.current.scale.set(1, pulse, 1);
     if (flameRightRef.current) flameRightRef.current.scale.set(1, pulse, 1);
 
-    // Piscada simpática estilo desenho animado a cada ~4 segundos
     if (eyesRef.current && !effectsReduced) {
       const cycle = t % 4.2;
-      const blinkScale = cycle > 4.02 ? 0.14 : 1;
-      eyesRef.current.scale.set(1, blinkScale, 1);
+      eyesRef.current.scale.set(1, cycle > 4.02 ? 0.14 : 1, 1);
     }
   });
 
-  const outlineColor = "#14102B";
-
   return (
     <group ref={rootRef} position={position} rotation={rotation} scale={scale}>
-      {/* Capacete grande estilo desenho + visor brilhante + antena */}
+      {/* Capacete PBR (+Z = frente) */}
       <group position={[0, 1.32, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.36, 28, 28]} />
-          <meshToonMaterial color="#F7F2E7" gradientMap={toonGradient} />
-          <Outlines thickness={0.025} color={outlineColor} />
-        </mesh>
-        {/* Visor dourado-ciano reflexivo */}
-        <mesh position={[0, 0.02, 0.21]} scale={[0.92, 0.72, 0.62]}>
-          <sphereGeometry args={[0.28, 24, 24]} />
-          <meshToonMaterial
-            color="#22A6D9"
-            emissive="#10598A"
-            emissiveIntensity={0.45}
-            gradientMap={toonGradient}
+        <mesh scale={[0.96, 1.0, 1.04]}>
+          <sphereGeometry args={[0.33, 32, 32]} />
+          <meshStandardMaterial
+            color="#EEF3FA"
+            roughness={0.2}
+            metalness={0.14}
           />
-          <Outlines thickness={0.02} color={outlineColor} />
         </mesh>
-        {/* Brilho branco estilo desenho animado no visor */}
-        <mesh position={[-0.12, 0.11, 0.365]} rotation={[0, -0.35, 0.45]}>
-          <capsuleGeometry args={[0.02, 0.08, 6, 12]} />
-          <meshBasicMaterial color="#FFFFFF" />
+        <mesh
+          position={[0, 0.11, 0.02]}
+          rotation={[0.28, 0, 0]}
+          scale={[0.98, 0.72, 1.05]}
+        >
+          <sphereGeometry
+            args={[0.334, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.44]}
+          />
+          <meshStandardMaterial
+            color="#1E2F4D"
+            roughness={0.28}
+            metalness={0.58}
+          />
         </mesh>
-        {/* Olhinhos expressivos cartoon dentro do visor (com piscada) */}
-        <group ref={eyesRef} position={[0, 0.01, 0.382]}>
-          <mesh position={[-0.072, 0, 0]}>
-            <capsuleGeometry args={[0.022, 0.036, 6, 10]} />
-            <meshBasicMaterial color="#FFFDF5" />
+        <mesh position={[0, -0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.21, 0.035, 12, 32]} />
+          <meshStandardMaterial
+            color="#5B759E"
+            roughness={0.24}
+            metalness={0.82}
+          />
+        </mesh>
+        <mesh position={[0, -0.01, 0.17]} scale={[0.94, 0.74, 0.68]}>
+          <sphereGeometry args={[0.275, 28, 28]} />
+          <meshStandardMaterial
+            color="#102542"
+            emissive="#0B2545"
+            emissiveIntensity={0.35}
+            roughness={0.06}
+            metalness={0.9}
+          />
+        </mesh>
+        <group ref={eyesRef} position={[0, -0.01, 0.356]}>
+          <mesh position={[-0.068, 0, 0]}>
+            <capsuleGeometry args={[0.015, 0.026, 6, 10]} />
+            <meshBasicMaterial color="#42D9E8" />
           </mesh>
-          <mesh position={[0.072, 0, 0]}>
-            <capsuleGeometry args={[0.022, 0.036, 6, 10]} />
-            <meshBasicMaterial color="#FFFDF5" />
-          </mesh>
-          {/* Bochechinhas coradas discretas */}
-          <mesh position={[-0.125, -0.045, -0.01]}>
-            <sphereGeometry args={[0.018, 8, 8]} />
-            <meshBasicMaterial color="#FF926B" />
-          </mesh>
-          <mesh position={[0.125, -0.045, -0.01]}>
-            <sphereGeometry args={[0.018, 8, 8]} />
-            <meshBasicMaterial color="#FF926B" />
+          <mesh position={[0.068, 0, 0]}>
+            <capsuleGeometry args={[0.015, 0.026, 6, 10]} />
+            <meshBasicMaterial color="#42D9E8" />
           </mesh>
         </group>
-        {/* Orelhas / protetores laterais coral */}
-        {([-0.34, 0.34] as const).map((x) => (
-          <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.09, 0.09, 0.07, 16]} />
-            <meshToonMaterial color="#FF6B3D" gradientMap={toonGradient} />
-            <Outlines thickness={0.018} color={outlineColor} />
+        {([-0.315, 0.315] as const).map((x) => (
+          <mesh key={x} position={[x, -0.01, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.068, 0.076, 0.055, 18]} />
+            <meshStandardMaterial
+              color="#1E2F4D"
+              roughness={0.28}
+              metalness={0.68}
+            />
           </mesh>
         ))}
-        {/* Antena fofa no topo */}
-        <mesh position={[0.14, 0.38, -0.04]} rotation={[0, 0, -0.25]}>
-          <cylinderGeometry args={[0.015, 0.015, 0.18, 10]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+      </group>
+
+      {/* Tronco PBR */}
+      <group position={[0, 0.74, 0]}>
+        <mesh scale={[1.04, 1.0, 0.9]}>
+          <capsuleGeometry args={[0.23, 0.34, 12, 24]} />
+          <meshStandardMaterial
+            color="#E6EEF8"
+            roughness={0.34}
+            metalness={0.08}
+          />
         </mesh>
-        <mesh position={[0.17, 0.48, -0.04]}>
-          <sphereGeometry args={[0.048, 14, 14]} />
-          <meshBasicMaterial color="#FFB830" />
-          <Outlines thickness={0.014} color={outlineColor} />
+        <mesh position={[0, 0.07, 0.21]}>
+          <boxGeometry args={[0.21, 0.15, 0.055]} />
+          <meshStandardMaterial
+            color="#132038"
+            roughness={0.28}
+            metalness={0.66}
+          />
+        </mesh>
+        <mesh position={[0, 0.085, 0.24]}>
+          <planeGeometry args={[0.15, 0.032]} />
+          <meshBasicMaterial color="#F5B84B" />
+        </mesh>
+        <mesh position={[0, -0.17, 0]}>
+          <cylinderGeometry args={[0.242, 0.242, 0.075, 24]} />
+          <meshStandardMaterial
+            color="#263B5E"
+            roughness={0.3}
+            metalness={0.68}
+          />
         </mesh>
       </group>
 
-      {/* Tronco + painel peitoral azul-cobalto + cinto coral */}
-      <group position={[0, 0.72, 0]}>
+      {/* Mochila PLSS */}
+      <group position={[0, 0.8, -0.22]}>
         <mesh>
-          <capsuleGeometry args={[0.24, 0.34, 10, 20]} />
-          <meshToonMaterial color="#F4EEE2" gradientMap={toonGradient} />
-          <Outlines thickness={0.024} color={outlineColor} />
-        </mesh>
-        {/* Painel peitoral */}
-        <mesh position={[0, 0.06, 0.22]}>
-          <boxGeometry args={[0.24, 0.18, 0.06]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.016} color={outlineColor} />
-        </mesh>
-        <mesh position={[-0.06, 0.07, 0.255]}>
-          <sphereGeometry args={[0.025, 10, 10]} />
-          <meshBasicMaterial color="#FF6B3D" />
-        </mesh>
-        <mesh position={[0.01, 0.07, 0.255]}>
-          <sphereGeometry args={[0.025, 10, 10]} />
-          <meshBasicMaterial color="#FFB830" />
-        </mesh>
-        <mesh position={[0.07, 0.07, 0.255]}>
-          <sphereGeometry args={[0.025, 10, 10]} />
-          <meshBasicMaterial color="#4ADE80" />
-        </mesh>
-        {/* Cinto coral */}
-        <mesh position={[0, -0.18, 0]}>
-          <cylinderGeometry args={[0.255, 0.255, 0.09, 20]} />
-          <meshToonMaterial color="#FF6B3D" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={outlineColor} />
-        </mesh>
-      </group>
-
-      {/* Mochila propulsora com chamas ciano animadas */}
-      <group position={[0, 0.78, -0.25]}>
-        <mesh>
-          <boxGeometry args={[0.38, 0.44, 0.2]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.02} color={outlineColor} />
+          <boxGeometry args={[0.36, 0.42, 0.16]} />
+          <meshStandardMaterial
+            color="#1A2944"
+            roughness={0.3}
+            metalness={0.62}
+          />
         </mesh>
         <mesh
           ref={flameLeftRef}
-          position={[-0.1, -0.32, 0]}
+          position={[-0.12, -0.32, 0]}
           rotation={[Math.PI, 0, 0]}
         >
-          <coneGeometry args={[0.06, 0.22, 12]} />
-          <meshBasicMaterial color="#38BDF8" />
+          <coneGeometry args={[0.05, 0.2, 12]} />
+          <meshBasicMaterial color="#42D9E8" />
         </mesh>
         <mesh
           ref={flameRightRef}
-          position={[0.1, -0.32, 0]}
+          position={[0.12, -0.32, 0]}
           rotation={[Math.PI, 0, 0]}
         >
-          <coneGeometry args={[0.06, 0.22, 12]} />
-          <meshBasicMaterial color="#38BDF8" />
+          <coneGeometry args={[0.05, 0.2, 12]} />
+          <meshBasicMaterial color="#56B4FF" />
         </mesh>
       </group>
 
-      {/* Braço esquerdo relaxado (gravidade zero) */}
-      <group position={[-0.29, 0.86, 0.02]} rotation={[0.25, 0, 0.42]}>
+      {/* Braço esquerdo */}
+      <group position={[-0.28, 0.88, 0.02]} rotation={[0.25, 0, 0.36]}>
         <mesh position={[0, -0.16, 0]}>
-          <capsuleGeometry args={[0.075, 0.22, 8, 14]} />
-          <meshToonMaterial color="#F4EEE2" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={outlineColor} />
+          <capsuleGeometry args={[0.068, 0.21, 8, 14]} />
+          <meshStandardMaterial color="#E6EEF8" roughness={0.34} />
         </mesh>
         <mesh position={[0, -0.33, 0]}>
-          <sphereGeometry args={[0.082, 14, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.016} color={outlineColor} />
+          <sphereGeometry args={[0.076, 14, 14]} />
+          <meshStandardMaterial
+            color="#1E2F4D"
+            roughness={0.32}
+            metalness={0.52}
+          />
         </mesh>
       </group>
 
-      {/* Braço direito levantado acenando! */}
+      {/* Braço direito acenando */}
       <group
         ref={waveArmRef}
-        position={[0.28, 0.88, 0.04]}
+        position={[0.28, 0.9, 0.04]}
         rotation={[0.2, 0, 2.35]}
       >
         <mesh position={[0, -0.16, 0]}>
-          <capsuleGeometry args={[0.075, 0.24, 8, 14]} />
-          <meshToonMaterial color="#F4EEE2" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={outlineColor} />
+          <capsuleGeometry args={[0.068, 0.22, 8, 14]} />
+          <meshStandardMaterial color="#E6EEF8" roughness={0.34} />
         </mesh>
         <mesh position={[0, -0.34, 0]}>
-          <sphereGeometry args={[0.085, 14, 14]} />
-          <meshToonMaterial color="#FF6B3D" gradientMap={toonGradient} />
-          <Outlines thickness={0.016} color={outlineColor} />
+          <sphereGeometry args={[0.078, 14, 14]} />
+          <meshStandardMaterial
+            color="#263B5E"
+            roughness={0.32}
+            metalness={0.58}
+          />
         </mesh>
       </group>
 
-      {/* Pernas dobradas em flutuação gravidade-zero + botas coral/cobalto */}
-      <group position={[-0.12, 0.36, 0.04]} rotation={[-0.25, 0, 0.08]}>
+      {/* Pernas em flutuação */}
+      <group position={[-0.115, 0.38, 0.04]} rotation={[-0.22, 0, 0.06]}>
         <mesh position={[0, -0.14, 0]}>
-          <capsuleGeometry args={[0.088, 0.2, 8, 14]} />
-          <meshToonMaterial color="#F4EEE2" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={outlineColor} />
+          <capsuleGeometry args={[0.078, 0.19, 8, 14]} />
+          <meshStandardMaterial color="#E6EEF8" roughness={0.34} />
         </mesh>
         <mesh position={[0, -0.31, 0.04]}>
-          <boxGeometry args={[0.15, 0.12, 0.22]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.016} color={outlineColor} />
+          <boxGeometry args={[0.14, 0.11, 0.21]} />
+          <meshStandardMaterial
+            color="#1A2944"
+            roughness={0.32}
+            metalness={0.58}
+          />
         </mesh>
       </group>
-      <group position={[0.12, 0.36, -0.02]} rotation={[0.18, 0, -0.08]}>
+      <group position={[0.115, 0.38, -0.02]} rotation={[0.16, 0, -0.06]}>
         <mesh position={[0, -0.14, 0]}>
-          <capsuleGeometry args={[0.088, 0.2, 8, 14]} />
-          <meshToonMaterial color="#F4EEE2" gradientMap={toonGradient} />
-          <Outlines thickness={0.018} color={outlineColor} />
+          <capsuleGeometry args={[0.078, 0.19, 8, 14]} />
+          <meshStandardMaterial color="#E6EEF8" roughness={0.34} />
         </mesh>
         <mesh position={[0, -0.31, 0.04]}>
-          <boxGeometry args={[0.15, 0.12, 0.22]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-          <Outlines thickness={0.016} color={outlineColor} />
+          <boxGeometry args={[0.14, 0.11, 0.21]} />
+          <meshStandardMaterial
+            color="#1A2944"
+            roughness={0.32}
+            metalness={0.58}
+          />
         </mesh>
       </group>
     </group>
