@@ -159,8 +159,8 @@ async function fetchNasaImageLibraryHighlight(
     "https://images-api.nasa.gov/search?q=nebula&center=JPL&media_type=image&year_start=2022&page_size=12",
     {
       serviceLabel: "NASA Image and Video Library",
-      timeoutMs: 10_000,
-      retries: 1,
+      timeoutMs: 3_000,
+      retries: 0,
     }
   );
 
@@ -199,7 +199,7 @@ async function fetchNasaImageLibraryHighlight(
       `https://images-api.nasa.gov/asset/${encodeURIComponent(picked.nasaId)}`,
       {
         serviceLabel: "NASA Image and Video Library (Asset)",
-        timeoutMs: 6_000,
+        timeoutMs: 2_500,
         retries: 0,
       }
     );
@@ -265,8 +265,8 @@ async function fetchFreshApod(
     `https://api.nasa.gov/planetary/apod?${params.toString()}`,
     {
       serviceLabel: "APOD (Imagem do Dia)",
-      timeoutMs: 7_500,
-      retries: 1,
+      timeoutMs: 2_500,
+      retries: 0,
     }
   );
 
@@ -281,9 +281,38 @@ async function fetchFreshApod(
   return normalizeApod(raw);
 }
 
+// Circuit-breaker em memória: como "use cache" não armazena erros lançados,
+// evita que cada acesso a /hoje espere o timeout da NASA quando o APOD cai.
+let apodUpstreamFailedAtMs = 0;
+const APOD_FAILURE_COOLDOWN_MS = 10 * 60_000;
+
+async function resolveApodFallback(
+  cacheDayKey: string
+): Promise<ApodData | null> {
+  const stale = await loadLastGoodApod();
+  if (stale) {
+    return {
+      ...stale,
+      sourceKind: "apod-stale",
+      staleNotice: `Exibindo a última imagem do APOD em cache (${stale.date}) — o serviço APOD da NASA está instável no momento.`,
+    };
+  }
+
+  try {
+    const highlight = await fetchNasaImageLibraryHighlight(cacheDayKey);
+    if (highlight) {
+      return highlight;
+    }
+  } catch {
+    // Se o fallback também falhar, propaga o erro original do APOD
+  }
+
+  return null;
+}
+
 /**
  * Busca a Imagem Astronômica do Dia com fallback em camadas:
- * 1. APOD oficial da NASA (fonte primária);
+ * 1. APOD oficial da NASA (fonte primária, com cooldown de 10 min em falhas);
  * 2. Último APOD válido em cache local (stale-if-error);
  * 3. NASA Image and Video Library (rotulado explicitamente), quando APOD está fora do ar.
  */
@@ -291,30 +320,30 @@ export async function getApod(
   cacheDayKey: string,
   requestedDate?: string
 ): Promise<ApodData> {
+  if (
+    !requestedDate &&
+    apodUpstreamFailedAtMs > 0 &&
+    Date.now() - apodUpstreamFailedAtMs < APOD_FAILURE_COOLDOWN_MS
+  ) {
+    const fallback = await resolveApodFallback(cacheDayKey);
+    if (fallback) {
+      return fallback;
+    }
+  }
+
   try {
     const fresh = await fetchFreshApod(cacheDayKey, requestedDate);
     if (!requestedDate) {
+      apodUpstreamFailedAtMs = 0;
       await saveLastGoodApod(fresh);
     }
     return { ...fresh, sourceKind: "apod", staleNotice: null };
   } catch (error) {
     if (!requestedDate) {
-      const stale = await loadLastGoodApod();
-      if (stale) {
-        return {
-          ...stale,
-          sourceKind: "apod-stale",
-          staleNotice: `Exibindo a última imagem do APOD em cache (${stale.date}) — o serviço APOD da NASA está instável no momento.`,
-        };
-      }
-
-      try {
-        const highlight = await fetchNasaImageLibraryHighlight(cacheDayKey);
-        if (highlight) {
-          return highlight;
-        }
-      } catch {
-        // Se o fallback também falhar, propaga o erro original do APOD
+      apodUpstreamFailedAtMs = Date.now();
+      const fallback = await resolveApodFallback(cacheDayKey);
+      if (fallback) {
+        return fallback;
       }
     }
     throw error;

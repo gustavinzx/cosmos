@@ -6,7 +6,7 @@ import { MissionsExplorer } from "@/components/missions/MissionsExplorer";
 import { getUniverseObjectsByType } from "@/lib/universe";
 
 export const metadata: Metadata = {
-  title: "Missões espaciais em 3D | Cosmos",
+  title: "Missões espaciais em 3D",
   description:
     "Inspecione modelos 3D oficiais (GLB) de missões históricas e ativas da NASA, com carregamento sob demanda, fatos verificados e atribuição completa.",
 };

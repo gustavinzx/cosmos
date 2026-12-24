@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Nunito, Space_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
+import { AccessibilityProvider } from "@/components/accessibility/AccessibilityProvider";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { NaveAwareChrome } from "@/components/layout/NaveAwareChrome";
 import { Starfield } from "@/components/layout/Starfield";
@@ -8,23 +10,23 @@ import { TravelProvider } from "@/components/travel/TravelProvider";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
 import "./globals.css";
 
-const fredokaDisplay = Fredoka({
+const plusJakartaDisplay = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-display",
   display: "swap",
 });
 
-const nunitoSans = Nunito({
+const interSans = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const spaceMono = Space_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "700"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
   ),
   title: {
-    default: "Cosmos — Explore o Universo em 3D",
+    default: "Cosmos · Observatório Orbital 3D",
     template: "%s | Cosmos",
   },
   description:
@@ -51,7 +53,7 @@ export const metadata: Metadata = {
     "educação",
   ],
   openGraph: {
-    title: "Cosmos — Explore o Universo em 3D",
+    title: "Cosmos · Observatório Orbital 3D",
     description:
       "Sistema Solar em 3D, camadas da Terra, constelações, exoplanetas e Quiz Espacial 3D com dados da NASA.",
     locale: "pt_BR",
@@ -77,7 +79,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`dark ${fredokaDisplay.variable} ${nunitoSans.variable} ${spaceMono.variable} h-full antialiased`}
+      className={`dark ${plusJakartaDisplay.variable} ${interSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cosmos-bg font-sans text-cosmos-text">
         <a
@@ -87,15 +89,19 @@ export default function RootLayout({
           Pular para o conteúdo principal
         </a>
 
-        <Starfield />
+        <Suspense fallback={null}>
+          <Starfield />
+        </Suspense>
 
-        <MotionProvider>
-          <ObservatoryProvider>
-            <TravelProvider>
-              <NaveAwareChrome>{children}</NaveAwareChrome>
-            </TravelProvider>
-          </ObservatoryProvider>
-        </MotionProvider>
+        <AccessibilityProvider>
+          <MotionProvider>
+            <ObservatoryProvider>
+              <TravelProvider>
+                <NaveAwareChrome>{children}</NaveAwareChrome>
+              </TravelProvider>
+            </ObservatoryProvider>
+          </MotionProvider>
+        </AccessibilityProvider>
       </body>
     </html>
   );

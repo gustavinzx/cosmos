@@ -1,5 +1,5 @@
 import { connection, NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export interface LeaderboardEntry {
   posicao: number;
@@ -12,15 +12,18 @@ export interface LeaderboardEntry {
 export async function GET() {
   await connection();
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
+  // `get_quiz_leaderboard` é restrita a `service_role` e retorna apenas perfis
+  // com `ranking_opt_in = true`, sem IDs nem e-mails.
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
     return NextResponse.json({
       ok: true,
+      optInOnly: true,
       entries: [] satisfies LeaderboardEntry[],
     });
   }
 
-  const { data, error } = await supabase.rpc("get_quiz_leaderboard", {
+  const { data, error } = await admin.rpc("get_quiz_leaderboard", {
     limit_count: 20,
   });
 
@@ -33,6 +36,7 @@ export async function GET() {
 
   return NextResponse.json({
     ok: true,
+    optInOnly: true,
     entries: (data ?? []) as LeaderboardEntry[],
   });
 }

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { QuickObjectQuiz } from "@/components/quiz/QuickObjectQuiz";
 import { AstronautGuide } from "@/components/travel/AstronautGuide";
 import { Container } from "@/components/ui";
+import { WorldProfilePanel } from "@/components/universe/WorldProfilePanel";
 import { getQuickQuizForObject } from "@/lib/quiz/generator";
 import { EARTH_ATMOSPHERE_LAYERS } from "@/lib/solar/atmosphere-layers";
 import {
@@ -16,6 +17,7 @@ import {
   UNIVERSE_TYPE_SINGULAR,
   type FactDifficulty,
 } from "@/lib/universe";
+import { getWorldProfileById } from "@/lib/worlds";
 
 const DIFFICULTY_LABEL: Record<FactDifficulty, string> = {
   1: "Nível 1 · Iniciante",
@@ -76,6 +78,7 @@ export default async function UniverseObjectPage({
   const children = getChildUniverseObjects(obj.id);
   const related = getRelatedUniverseObjects(obj);
   const primaryMedia = obj.media[0] ?? null;
+  const worldProfile = getWorldProfileById(obj.slug);
 
   return (
     <div className="flex flex-1 flex-col pb-20">
@@ -215,6 +218,9 @@ export default async function UniverseObjectPage({
                 ))}
               </ol>
             </section>
+
+            {/* Perfil único do mundo, perigo, missões, colecionável, easter egg e linha do tempo real (Estágio S4) */}
+            {worldProfile && <WorldProfilePanel worldId={worldProfile.id} />}
 
             {/* Conteúdo verificado migrado da antiga seção "Camadas da atmosfera terrestre" */}
             {obj.slug === "terra" && (

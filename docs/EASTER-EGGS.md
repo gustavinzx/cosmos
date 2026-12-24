@@ -1,0 +1,34 @@
+# Guia de Easter Eggs do Cosmos (Spoilers — Estágio M7)
+
+> **Atenção:** este arquivo contém a lista completa dos 20 segredos escondidos no Cosmos.  
+> No aplicativo, o **Diário de Easter Eggs** em **Academia → Códice & Emblemas** mostra apenas pistas até a descoberta.
+
+| #   | ID                       | Título                        | Onde encontrar                                          | Como acionar                                                           | Nota científica / cultural                                                         |
+| --- | ------------------------ | ----------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 01  | `konami-code`            | Código Konami em Órbita       | Qualquer lugar na nave                                  | Pressionar `↑ ↑ ↓ ↓ ← → ← → B A` fora de campos de texto               | Piscadela autoral à cultura de jogos                                               |
+| 02  | `logo-10-clicks`         | Protocolo dos 10 Cliques      | Topo do HUD (marca Cosmos)                              | Clicar 10 vezes na marca Cosmos no canto superior esquerdo             | Registro interno do computador de bordo                                            |
+| 03  | `console-rocket-ascii`   | Foguete no Console            | DevTools do navegador                                   | Abrir o console, ver o foguete ASCII e rodar `window.__cosmosSecret()` | Engenharia de software Cosmos                                                      |
+| 04  | `coord-42`               | Coordenada 42                 | Mapa → Console de Coordenadas                           | Digitar `42` e clicar em **Sintonizar**                                | Piscadela literária sem citação protegida                                          |
+| 05  | `apollo-1202-alarm`      | Alarme 1202 da Apollo 11      | Praça Central (sinalizador âmbar) ou Mapa (`1202`)      | Clicar no sinalizador âmbar pulsante ou digitar `1202` no Mapa         | Sobrecarga real do AGC em 1969; priorização liderada por Margaret Hamilton         |
+| 06  | `page-404-apollo-13`     | Sinal Perdido (Apollo 13)     | Página 404                                              | Acessar qualquer rota inexistente (ex.: `/rota-sinal-perdido-404`)     | Citação histórica real: _"Houston, we've had a problem."_ (Swigert & Lovell, 1970) |
+| 07  | `voyager-golden-record`  | Disco de Ouro da Voyager      | Ala Oeste                                               | Acionar o experimento do Disco de Ouro                                 | Mensagem interestelar de 1977 em 55 idiomas (NASA JPL)                             |
+| 08  | `signal-6equj5`          | Sinal 6EQUJ5 (Wow!)           | Ala Norte                                               | Acionar o terminal do Sinal "Wow!"                                     | Pico de 72 s em 1420 MHz em 15/08/1977 (Big Ear / SETI)                            |
+| 09  | `iss-espresso-cup`       | Café Zero-G da ISS            | Ala Sul                                                 | Acionar a Xícara Capilar da ISS                                        | Tensão superficial em microgravidade (NASA)                                        |
+| 10  | `sputnik-laika-memorial` | Memorial Sputnik & Laika      | Ala Oeste                                               | Acionar o memorial de 1957                                             | Sputnik 1 (20,005 MHz) e Laika (NASA NSSDCA)                                       |
+| 11  | `pale-blue-dot`          | Pálido Ponto Azul             | Praça Central (quadro orbital) ou Mapa (`SAGAN`/`PALE`) | Clicar no quadro escuro com ponto azul ou digitar `SAGAN` no Mapa      | Foto da Voyager 1 (1990); citação curta atribuída a Carl Sagan                     |
+| 12  | `zero-g-rubber-duck`     | Patinho de Borracha em Zero-G | Praça Central ou Mapa (`PATO`)                          | Clicar no patinho amarelo flutuante ou digitar `PATO` no Mapa          | Tradição dos indicadores visuais de gravidade zero                                 |
+| 13  | `rare-comet-1pct`        | Cometa Raro (1% por visita)   | Banner efêmero na nave                                  | Sorteio de 1% a cada abertura da nave; clicar no botão para registrar  | Cometas de longo período (NASA JPL SBDB)                                           |
+| 14  | `zorg-visitor`           | Visitante Zorg do Setor Zeta  | Praça Central (disco voador)                            | Acertar um enigma científico do Visitante Zorg                         | Lembrete lúdico sobre rigor da astrobiologia                                       |
+| 15  | `suit-secret-tint`       | Sintonizador de Traje         | Academia → Códice & Emblemas                            | Selecionar um traje desbloqueado por aprendizado                       | Faixas de identificação usadas em trajes extraveiculares                           |
+| 16  | `zero-g-flip`            | Microgravidade Ligada         | Nave (Zero-G / Configurações)                           | Ativar o modo de microgravidade                                        | Explicação da queda livre contínua na ISS (~89% da gravidade)                      |
+| 17  | `meteor-shower-wish`     | Chuva de Meteoros Holográfica | Laboratório na nave                                     | Acionar o experimento de meteoros                                      | Entrada atmosférica entre 17 e 70 km/s (NASA Science)                              |
+| 18  | `black-hole-echo`        | Eco do Horizonte de Eventos   | Simulador de Buraco Negro                               | Disparar pulso gravitacional                                           | Sagitário A* (4,3 milhões de massas solares, EHT 2022)                             |
+| 19  | `space-jukebox-vinyl`    | Sintetizador de Plasma        | Jukebox Cósmica                                         | Ouvir a sonificação espacial                                           | Conversão de dados eletromagnéticos em som (NASA Chandra)                          |
+| 20  | `moon-rock-apollo`       | Amostra Basalto Apollo        | Bancada de Rocha Lunar                                  | Acionar o scanner espectroscópico                                      | 382 kg de amostras lunares trazidas pelas missões Apollo                           |
+
+## Recompensas & Regras
+
+- Cada segredo inédito concede **+25 XP** (uma única vez) e é salvo apenas no `localStorage` do navegador (`cosmos:easter-eggs-v1`).
+- A categoria **Easter eggs descobertos** compõe o percentual total do **Códice** (`X/20`).
+- Descobrir ao menos **5** easter eggs desbloqueia o emblema **Caçador de Segredos**.
+- Nenhum asset, áudio ou texto longo protegido de terceiros é utilizado.

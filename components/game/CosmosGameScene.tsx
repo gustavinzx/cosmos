@@ -26,6 +26,19 @@ import type {
   SquadPeerSummary,
 } from "@/lib/multiplayer/cosmos-room";
 import {
+  clampThrottleTier,
+  ROCKET_THROTTLE_TIERS,
+} from "@/lib/game/rocket-telemetry";
+import {
+  computeProbeWorldPosition,
+  NASA_SPACE_PROBES,
+  type NasaSpaceProbeSpec,
+} from "@/lib/game/space-probes";
+import {
+  computeOrreryAnglesByBody,
+  type UnifiedSolarMode,
+} from "@/lib/game/solar-modes";
+import {
   computePerformanceProfile,
   type PerformanceProfile,
 } from "@/lib/game/performance-profile";
@@ -36,12 +49,17 @@ import {
   type CosmicSectorId,
 } from "@/lib/game/universe-destinations";
 import {
-  clampObservatoryPosition,
+  getSceneInspectorMeta,
+  type SceneObjectMeta,
+} from "@/lib/game/scene-inspector";
+import {
+  clampAndResolveObservatory,
+  clampObservatoryCameraPosition,
   COSMIC_STARS,
   detectCurrentWing,
   findNearestInteractable,
+  getObservatoryCeilingHeight,
   OBSERVATORY_BOUNDS,
-  OBSERVATORY_OBSTACLES,
   resolveCircleObstacles,
   SURFACE_OBSTACLES,
   type GameCameraMode,
@@ -63,6 +81,10 @@ import {
   PLANET_ATMO_FRAGMENT_SHADER,
   PLANET_ATMO_VERTEX_SHADER,
 } from "@/lib/shaders/earthShader";
+import {
+  SPACE_BACKDROP_FRAGMENT_SHADER,
+  SPACE_BACKDROP_VERTEX_SHADER,
+} from "@/lib/shaders/spaceBackdropShader";
 import {
   SUN_CORONA_FRAGMENT_SHADER,
   SUN_CORONA_VERTEX_SHADER,
@@ -116,6 +138,7 @@ export interface CosmosGameSceneProps {
   guidedTourStep: number | null;
   autopilotTargetId: string | null;
   rocketFlightMode: boolean;
+  rocketCockpitView?: boolean;
   cameraMode: GameCameraMode;
   selectedDestinationId: string | null;
   surfaceDestination: CosmicDestinationSpec | null;
@@ -153,15 +176,113 @@ export interface CosmosGameSceneProps {
   onFpsSample: (fps: number) => void;
   onJumpTriggered: () => void;
   realScaleMode: boolean;
+  solarMode?: UnifiedSolarMode;
+  orreryDateIso?: string;
+  throttleTier?: number;
+  activeSpaceSector?: CosmicSectorId;
+  onSelectProbe?: (probe: NasaSpaceProbeSpec) => void;
+  snapshotTriggerRef?: MutableRefObject<(() => string | null) | null>;
   remotePeers: readonly SquadPeerSummary[];
   remotePosesRef: MutableRefObject<Record<string, RemotePlayerPose>>;
   alienActive: boolean;
   onInteractAlien: () => void;
+  onDiscoverEasterEgg?: (id: string) => void;
   onAlienNearbyChange?: (near: boolean) => void;
   collectedSurfaceSamples: ReadonlySet<number>;
   onCollectSurfaceSample: (index: number) => void;
   onSoftwareWebglDetected?: (rendererName: string) => void;
   onWebglError: () => void;
+  inspectorEnabled?: boolean;
+  onInspectorHover?: (
+    meta: SceneObjectMeta | null,
+    x: number,
+    y: number
+  ) => void;
+  emoteCommand?: {
+    kind: "wave" | "celebrate" | "interact";
+    nonce: number;
+  } | null;
+}
+
+/**
+ * Raycaster leve para o Inspetor de Cena 3D (S0): roda somente quando ativado
+ * (F8 / Shift+I ou ?inspector=1), com throttling ~10 Hz para não derrubar o FPS.
+ */
+function SceneInspectorRaycaster({
+  enabled,
+  onHover,
+}: {
+  enabled: boolean;
+  onHover?: (meta: SceneObjectMeta | null, x: number, y: number) => void;
+}) {
+  const ptrRef = useRef({ nx: 0, ny: 0, cx: 0, cy: 0, active: false });
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const vecRef = useRef(new THREE.Vector2());
+  const accumRef = useRef(0);
+  const lastIdRef = useRef<string | null>(null);
+  const gl = useThree((s) => s.gl);
+
+  useEffect(() => {
+    if (!enabled) {
+      ptrRef.current.active = false;
+      if (lastIdRef.current !== null) {
+        lastIdRef.current = null;
+        onHover?.(null, 0, 0);
+      }
+      return;
+    }
+    const el = gl.domElement;
+    const onMove = (e: PointerEvent) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      ptrRef.current.nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ptrRef.current.ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ptrRef.current.cx = e.clientX;
+      ptrRef.current.cy = e.clientY;
+      ptrRef.current.active = true;
+    };
+    const onLeave = () => {
+      ptrRef.current.active = false;
+      lastIdRef.current = null;
+      onHover?.(null, 0, 0);
+    };
+    el.addEventListener("pointermove", onMove, { passive: true });
+    el.addEventListener("pointerleave", onLeave);
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+    };
+  }, [enabled, gl, onHover]);
+
+  useFrame((state, delta) => {
+    if (!enabled || !onHover || !ptrRef.current.active) return;
+    accumRef.current += delta;
+    if (accumRef.current < 0.1) return;
+    accumRef.current = 0;
+
+    vecRef.current.set(ptrRef.current.nx, ptrRef.current.ny);
+    raycasterRef.current.setFromCamera(vecRef.current, state.camera);
+    const hits = raycasterRef.current.intersectObjects(
+      state.scene.children,
+      true
+    );
+    let found: SceneObjectMeta | null = null;
+    for (const h of hits) {
+      if (!h.object.visible) continue;
+      const meta = getSceneInspectorMeta(h.object);
+      if (meta && !meta.id.startsWith("unnamed:")) {
+        found = meta;
+        break;
+      }
+    }
+    const nextId = found?.id ?? null;
+    if (nextId !== lastIdRef.current) {
+      lastIdRef.current = nextId;
+      onHover(found, ptrRef.current.cx, ptrRef.current.cy);
+    }
+  });
+
+  return null;
 }
 
 /**
@@ -242,7 +363,7 @@ function PilotableRocketMesh({
         targetSize={3.6}
         preRotation={[0, Math.PI, 0]}
         alignBottom={false}
-        envIntensity={1.65}
+        envIntensity={2.6}
         fallback={
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <capsuleGeometry args={[0.42, 1.4, 8, 16]} />
@@ -251,37 +372,137 @@ function PilotableRocketMesh({
         }
       />
 
-      {/* Plumas de propulsão dos 3 motores principais RS-25 na popa (+Z) */}
+      {/* Luz de contorno local de curto alcance para manter silhueta e detalhes sempre legíveis */}
+      <pointLight
+        position={[0, 2.2, 1.5]}
+        intensity={3.0}
+        distance={11}
+        decay={1.4}
+        color="#E0F2FE"
+      />
+
+      {/* Plumas de propulsão em duas camadas (núcleo branco-quente + envelope aditivo) */}
       <group position={[0, -0.08, 1.88]}>
         <mesh ref={flameRef} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.34, 1.55, 16]} />
+          <coneGeometry args={[0.38, 1.85, 16]} />
           <meshBasicMaterial
             color="#38BDF8"
             transparent
-            opacity={0.9}
+            opacity={0.78}
             depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+        <mesh position={[0, 0, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.16, 1.05, 12]} />
+          <meshBasicMaterial
+            color="#FFFDF5"
+            transparent
+            opacity={0.95}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
           />
         </mesh>
         <mesh position={[-0.3, -0.14, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.18, 0.95, 12]} />
+          <coneGeometry args={[0.18, 0.98, 12]} />
           <meshBasicMaterial
             color="#FFB830"
             transparent
-            opacity={0.85}
+            opacity={0.82}
             depthWrite={false}
+            blending={THREE.AdditiveBlending}
           />
         </mesh>
         <mesh position={[0.3, -0.14, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.18, 0.95, 12]} />
+          <coneGeometry args={[0.18, 0.98, 12]} />
           <meshBasicMaterial
             color="#FFB830"
             transparent
-            opacity={0.85}
+            opacity={0.82}
             depthWrite={false}
+            blending={THREE.AdditiveBlending}
           />
         </mesh>
+        <pointLight
+          position={[0, 0, 1.0]}
+          color="#7DD3FC"
+          intensity={3.6}
+          distance={9}
+          decay={2}
+        />
       </group>
     </group>
+  );
+}
+
+/**
+ * Poeira cósmica / linhas de velocidade ao redor do foguete (InstancedMesh leve).
+ * Estica dinamicamente ao longo da direção de voo conforme a velocidade aumenta.
+ */
+function SpaceSpeedDust({
+  rocketPosRef,
+  rocketYawRef,
+  rocketSpeedRef,
+  count,
+  effectsReduced,
+}: {
+  rocketPosRef: MutableRefObject<THREE.Vector3>;
+  rocketYawRef: MutableRefObject<number>;
+  rocketSpeedRef: MutableRefObject<number>;
+  count: number;
+  effectsReduced: boolean;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const seeds = useMemo(() => {
+    const arr: Array<{ x: number; y: number; z: number; s: number }> = [];
+    for (let i = 0; i < count; i++) {
+      const hx = ((i * 73.137) % 1000) / 1000;
+      const hy = ((i * 191.71) % 1000) / 1000;
+      const hz = ((i * 317.43) % 1000) / 1000;
+      arr.push({
+        x: (hx - 0.5) * 64,
+        y: (hy - 0.5) * 32,
+        z: (hz - 0.5) * 64,
+        s: 0.04 + (i % 5) * 0.015,
+      });
+    }
+    return arr;
+  }, [count]);
+
+  useFrame(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const rp = rocketPosRef.current;
+    const spd = Math.abs(rocketSpeedRef.current);
+    const stretch = effectsReduced ? 1 : 1 + Math.min(18, spd * 0.22);
+    const yaw = rocketYawRef.current;
+
+    for (let i = 0; i < seeds.length; i++) {
+      const p = seeds[i];
+      const ox = ((((p.x - rp.x) % 64) + 96) % 64) - 32;
+      const oy = ((((p.y - rp.y) % 32) + 48) % 32) - 16;
+      const oz = ((((p.z - rp.z) % 64) + 96) % 64) - 32;
+      dummy.position.set(rp.x + ox, rp.y + oy, rp.z + oz);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(p.s * 0.48, p.s * 0.48, p.s * stretch);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial
+        color="#BAE6FD"
+        transparent
+        opacity={0.7}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </instancedMesh>
   );
 }
 
@@ -334,7 +555,7 @@ function SpaceCollectibleStars({
 }
 
 function CosmosGameStage(props: CosmosGameSceneProps) {
-  const { camera, size } = useThree();
+  const { camera, size, gl, scene } = useThree();
   const cameraRef = useRef(camera);
   useEffect(() => {
     cameraRef.current = camera;
@@ -375,11 +596,11 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     };
   }, [planetTextures]);
 
-  // Estado cinemático do Astronauta Jogável (spawn bem no coração da Praça Central, câmera 100% livre!)
+  // Estado cinemático do Astronauta Jogável (spawn limpo na Ponte Central MK-II)
   const playerRef = useRef<PlayerKinematicState>({
     x: 0,
     y: 0,
-    z: 2.6,
+    z: 3.8,
     vy: 0,
     yaw: 0,
     speed: 0,
@@ -449,6 +670,16 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       CUPOLA_BODIES.map((b) => [b.id, b.initialAngleRad])
     ) as Record<CupolaBodyId, number>
   );
+  const orreryAngles = useMemo(
+    () =>
+      props.solarMode === "orrery"
+        ? computeOrreryAnglesByBody(props.orreryDateIso ?? "2026-01-01")
+        : null,
+    [props.solarMode, props.orreryDateIso]
+  );
+  const overviewYawRef = useRef(0);
+  const overviewPitchRef = useRef(0.36);
+  const overviewDistRef = useRef(80);
   const planetDragYawRef = useRef(0.6);
   const planetDragPitchRef = useRef(0.28);
   const planetZoomMultRef = useRef(1.0);
@@ -459,9 +690,11 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
   const earthMatRef = useRef<THREE.ShaderMaterial>(null);
   const atmoMatsRef = useRef<Record<string, THREE.ShaderMaterial | null>>({});
   const beltRef = useRef<THREE.InstancedMesh>(null);
+  const kuiperRef = useRef<THREE.InstancedMesh>(null);
   const cometRef = useRef<THREE.Group>(null);
   const asteroidCount =
     props.performanceProfile?.asteroidCount ?? (props.liteMode ? 36 : 88);
+  const kuiperCount = props.liteMode ? 48 : 96;
 
   // FPS counter + alien proximity ref
   const fpsFramesRef = useRef(0);
@@ -505,7 +738,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       const a = (i / asteroidCount) * Math.PI * 2 + (i % 7) * 0.04;
       const r = 20.4 + ((i * 37) % 100) / 42;
       const y = (((i * 29) % 100) / 100 - 0.5) * 1.1;
-      const s = 0.14 + ((i * 19) % 10) * 0.024;
+      const s = 0.08 + ((i * 19) % 10) * 0.011;
       dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
       dummy.rotation.set(i * 0.7, i * 1.1, i * 0.5);
       dummy.scale.setScalar(s);
@@ -514,6 +747,40 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     }
     mesh.instanceMatrix.needsUpdate = true;
   }, [asteroidCount]);
+
+  useEffect(() => {
+    const mesh = kuiperRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < kuiperCount; i++) {
+      const a = (i / kuiperCount) * Math.PI * 2 + (i % 11) * 0.09;
+      const r = 41.5 + ((i * 43) % 100) * 0.14;
+      const y = (((i * 17) % 100) / 100 - 0.5) * 3.6;
+      const s = 0.09 + ((i * 13) % 8) * 0.012;
+      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      dummy.rotation.set(i * 0.5, i * 0.9, i * 0.3);
+      dummy.scale.setScalar(s);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [kuiperCount]);
+
+  useEffect(() => {
+    const ref = props.snapshotTriggerRef;
+    if (!ref) return;
+    ref.current = () => {
+      try {
+        gl.render(scene, camera);
+        return gl.domElement.toDataURL("image/jpeg", 0.72);
+      } catch {
+        return null;
+      }
+    };
+    return () => {
+      ref.current = null;
+    };
+  }, [props.snapshotTriggerRef, gl, scene, camera]);
 
   const sunUniforms = useMemo(
     () => ({
@@ -657,6 +924,27 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     }
     prevStarCountRef.current = props.collectedStars.size;
   }, [props.collectedStars.size]);
+
+  const smoothedCamTargetRef = useRef(new THREE.Vector3(0, 1.25, 3.8));
+  const lastEmoteNonceRef = useRef(0);
+  useEffect(() => {
+    if (
+      !props.emoteCommand ||
+      props.emoteCommand.nonce === lastEmoteNonceRef.current
+    ) {
+      return;
+    }
+    lastEmoteNonceRef.current = props.emoteCommand.nonce;
+    const nowMs = performance.now();
+    if (props.emoteCommand.kind === "interact") {
+      playerRef.current.interactUntil = nowMs + 650;
+    } else if (props.emoteCommand.kind === "wave") {
+      playerRef.current.emote = "wave";
+      playerRef.current.emoteUntil = nowMs + 1800;
+    } else {
+      playerRef.current.celebrateUntil = nowMs + 1900;
+    }
+  }, [props.emoteCommand]);
 
   const tmpVec = useMemo(() => new THREE.Vector3(), []);
   const tmpCamTarget = useMemo(() => new THREE.Vector3(), []);
@@ -866,13 +1154,18 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     // 2. UNIVERSO 3D (SISTEMA SOLAR + EXOPLANETAS + OUTRAS GALÁXIAS!)
     // ============================================================
     if (props.viewMode === "solar") {
-      // Atualiza órbitas dos planetas (pausa quando focado num destino)
+      // Atualiza órbitas dos planetas (efeméride real JPL no modo Orrery; pausa quando focado)
+      const isOrrery = props.solarMode === "orrery" && orreryAngles !== null;
       const pauseOrbits =
-        props.effectsReduced || Boolean(props.selectedDestinationId);
+        isOrrery ||
+        props.effectsReduced ||
+        Boolean(props.selectedDestinationId);
       for (const body of CUPOLA_BODIES) {
         const effOrbit = getEffectiveOrbitRadius(body, props.realScaleMode);
         if (effOrbit > 0) {
-          if (!pauseOrbits) {
+          if (isOrrery && typeof orreryAngles[body.id] === "number") {
+            orbitAnglesRef.current[body.id] = orreryAngles[body.id] as number;
+          } else if (!pauseOrbits) {
             orbitAnglesRef.current[body.id] += body.orbitalSpeed * dt * 0.28;
           }
           const a = orbitAnglesRef.current[body.id];
@@ -1050,15 +1343,18 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           dt * 6.0
         );
 
+        const tier =
+          ROCKET_THROTTLE_TIERS[clampThrottleTier(props.throttleTier ?? 1)];
         const nearBodyAssist =
           lastSpaceDestRef.current !== null && !input.sprint && !autoDest;
-        const maxSpd = autoDest
-          ? 52
+        const baseMaxSpd = autoDest
+          ? 52 * Math.max(1.25, tier.speedMult)
           : input.sprint
-            ? 56
+            ? 56 * tier.speedMult
             : nearBodyAssist
-              ? 17
-              : 30;
+              ? 17 * Math.min(1.3, tier.speedMult)
+              : 30 * tier.speedMult;
+        const maxSpd = Math.min(baseMaxSpd, 210);
         const targetSpd = thrustInput * maxSpd;
         // Inércia espacial suave: acelera rápido e desliza suavemente sem travar seco!
         rocketSpeedRef.current = THREE.MathUtils.lerp(
@@ -1082,14 +1378,14 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           52
         );
 
-        // Fronteira ampla de voo cobrindo Sistema Solar + Exoplanetas + Galáxias!
+        // Fronteira ampla de voo cobrindo Sistema Solar + Exoplanetas + todas as 12 Galáxias!
         const distOrigin = Math.hypot(
           rocketPosRef.current.x,
           rocketPosRef.current.z
         );
-        if (distOrigin > 245) {
-          rocketPosRef.current.x *= 245 / distOrigin;
-          rocketPosRef.current.z *= 245 / distOrigin;
+        if (distOrigin > 320) {
+          rocketPosRef.current.x *= 320 / distOrigin;
+          rocketPosRef.current.z *= 320 / distOrigin;
         }
         if (distOrigin < 6.4 && Math.abs(rocketPosRef.current.y) < 6.4) {
           rocketPosRef.current.x *= 6.4 / (distOrigin || 1);
@@ -1117,19 +1413,44 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           );
         }
 
-        applyFov(activeCam, input.sprint && thrustInput > 0 ? 66 : 56);
-        tmpDesiredCam.set(
-          rocketPosRef.current.x - fwdX * 11.2,
-          rocketPosRef.current.y + 4.4,
-          rocketPosRef.current.z - fwdZ * 11.2
-        );
-        activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 6.5));
-        tmpCamTarget.set(
-          rocketPosRef.current.x + fwdX * 7,
-          rocketPosRef.current.y + 0.6,
-          rocketPosRef.current.z + fwdZ * 7
-        );
-        activeCam.lookAt(tmpCamTarget);
+        const spdAbs = Math.abs(rocketSpeedRef.current);
+        const targetFov = props.rocketCockpitView
+          ? spdAbs > 90
+            ? 74
+            : 62
+          : spdAbs > 90
+            ? 72
+            : input.sprint && thrustInput > 0
+              ? 66
+              : 56;
+        applyFov(activeCam, targetFov);
+        if (props.rocketCockpitView) {
+          tmpDesiredCam.set(
+            rocketPosRef.current.x + fwdX * 1.45,
+            rocketPosRef.current.y + 0.55,
+            rocketPosRef.current.z + fwdZ * 1.45
+          );
+          tmpCamTarget.set(
+            rocketPosRef.current.x + fwdX * 26,
+            rocketPosRef.current.y + 0.25 + rocketPitchRef.current * 14,
+            rocketPosRef.current.z + fwdZ * 26
+          );
+          activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 10));
+          activeCam.lookAt(tmpCamTarget);
+        } else {
+          tmpDesiredCam.set(
+            rocketPosRef.current.x - fwdX * 11.2,
+            rocketPosRef.current.y + 4.4,
+            rocketPosRef.current.z - fwdZ * 11.2
+          );
+          activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 6.5));
+          tmpCamTarget.set(
+            rocketPosRef.current.x + fwdX * 7,
+            rocketPosRef.current.y + 0.6,
+            rocketPosRef.current.z + fwdZ * 7
+          );
+          activeCam.lookAt(tmpCamTarget);
+        }
 
         // Radar de proximidade em TODOS os 19 destinos (Sistema Solar, Exoplanetas e Galáxias!)
         let closestDestId: string | null = null;
@@ -1194,13 +1515,34 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           });
         }
       } else {
-        // Visão panorâmica da Cúpula
+        // Visão panorâmica orbital / Orrery com câmera 360° arrastável + zoom!
         applyFov(activeCam, 50);
-        const drift = props.effectsReduced
-          ? 0
-          : Math.sin(state.clock.elapsedTime * 0.12) * 3.0;
-        tmpDesiredCam.set(drift, 26, 76);
-        activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 3.2));
+        overviewYawRef.current -= dragYaw * 0.9;
+        overviewPitchRef.current = THREE.MathUtils.clamp(
+          overviewPitchRef.current + dragPitch * 0.75,
+          0.08,
+          1.32
+        );
+        if (Math.abs(wheelDelta) > 0.001) {
+          overviewDistRef.current = THREE.MathUtils.clamp(
+            overviewDistRef.current + wheelDelta * 0.04,
+            26,
+            190
+          );
+        }
+        const driftYaw =
+          props.effectsReduced || props.solarMode === "orrery"
+            ? 0
+            : Math.sin(state.clock.elapsedTime * 0.08) * 0.08;
+        const yaw = overviewYawRef.current + driftYaw;
+        const pitch = overviewPitchRef.current;
+        const dist = overviewDistRef.current;
+        tmpDesiredCam.set(
+          Math.sin(yaw) * Math.cos(pitch) * dist,
+          Math.sin(pitch) * dist,
+          Math.cos(yaw) * Math.cos(pitch) * dist
+        );
+        activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 6.5));
         activeCam.lookAt(0, 0, 0);
         if (lastSpaceDestRef.current !== null) {
           lastSpaceDestRef.current = null;
@@ -1208,8 +1550,9 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         }
       }
 
-      // Projeta etiquetas HTML clicáveis dos destinos visíveis (limite de distância limpa a tela!)
-      for (const dest of ALL_COSMIC_DESTINATIONS) {
+      // Projeta etiquetas HTML clicáveis APENAS para alvo/selecionado, mais próximo e até 5 do setor atual (Estágio M3!)
+      const activeSector = props.activeSpaceSector ?? "sistema-solar";
+      const candidates = ALL_COSMIC_DESTINATIONS.map((dest) => {
         const solarPos =
           dest.sector === "sistema-solar"
             ? bodyWorldPosRef.current[dest.id as CupolaBodyId]
@@ -1218,15 +1561,31 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         const wy =
           (solarPos ? solarPos.y : dest.spacePos[1]) + dest.visualRadius + 1.1;
         const wz = solarPos ? solarPos.z : dest.spacePos[2];
-
         const camDist = activeCam.position.distanceTo(tmpVec.set(wx, wy, wz));
-        const maxLabelDist = dest.sector === "galaxias" ? 260 : 125;
-        if (camDist > maxLabelDist) {
+        return { dest, wx, wy, wz, camDist };
+      });
+      const allowedIds = new Set<string>();
+      if (props.selectedDestinationId)
+        allowedIds.add(props.selectedDestinationId);
+      if (props.autopilotTargetId) allowedIds.add(props.autopilotTargetId);
+      if (lastSpaceDestRef.current) allowedIds.add(lastSpaceDestRef.current);
+
+      const sectorTop = candidates
+        .filter((c) => c.dest.sector === activeSector)
+        .sort((a, b) => a.camDist - b.camDist)
+        .slice(0, 5);
+      for (const item of sectorTop) {
+        allowedIds.add(item.dest.id);
+      }
+
+      for (const { dest, wx, wy, wz, camDist } of candidates) {
+        const maxLabelDist = dest.sector === "galaxias" ? 320 : 125;
+        if (!allowedIds.has(dest.id) || camDist > maxLabelDist) {
           props.onProjectMarker(dest.id, 0, 0, false);
           continue;
         }
 
-        tmpVec.project(activeCam);
+        tmpVec.set(wx, wy, wz).project(activeCam);
         if (
           tmpVec.z > 1 ||
           tmpVec.x < -1.05 ||
@@ -1333,19 +1692,17 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       const nx = dirX / len;
       const nz = dirZ / len;
 
-      const clamped = clampObservatoryPosition(
+      const prevX = p.x;
+      const prevZ = p.z;
+      const safePos = clampAndResolveObservatory(
         p.x + nx * moveSpeed * inputMag * dt,
-        p.z + nz * moveSpeed * inputMag * dt
-      );
-      const noObstacle = resolveCircleObstacles(
-        clamped.x,
-        clamped.z,
-        OBSERVATORY_OBSTACLES,
+        p.z + nz * moveSpeed * inputMag * dt,
         0.48
       );
-      p.x = noObstacle.x;
-      p.z = noObstacle.z;
-      p.speed = moveSpeed * inputMag;
+      p.x = safePos.x;
+      p.z = safePos.z;
+      // Velocidade real deslocada: elimina deslizamento de pés contra paredes/obstáculos
+      p.speed = Math.hypot(p.x - prevX, p.z - prevZ) / Math.max(dt, 0.001);
 
       // Personagem gira suavemente para a direção da caminhada!
       const desiredYaw = Math.atan2(-nx, -nz);
@@ -1354,8 +1711,10 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       p.speed = 0;
     }
     p.isSprinting = sprinting;
+    p.viewMode = "hall";
 
-    // Física de Pulo + Jetpack + Gravidade Zero!
+    // Física de Pulo + Jetpack + Gravidade Zero (respeita teto real da ala!)
+    const localMaxY = getObservatoryCeilingHeight(p.x, p.z);
     const justPressedJump = input.jump && !prevJumpPressedRef.current;
     prevJumpPressedRef.current = input.jump;
 
@@ -1371,12 +1730,10 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       props.onJumpTriggered();
     }
 
-    if (
-      input.jump &&
-      !p.isGrounded &&
-      p.vy < 4.5 &&
-      p.y < OBSERVATORY_BOUNDS.maxJumpHeight
-    ) {
+    if (props.exhibitState.zeroG && input.descend && !p.isGrounded) {
+      p.vy = Math.max(-5.2, p.vy - OBSERVATORY_BOUNDS.jetpackThrust * dt);
+      p.isJetpacking = false;
+    } else if (input.jump && !p.isGrounded && p.vy < 4.5 && p.y < localMaxY) {
       p.vy += OBSERVATORY_BOUNDS.jetpackThrust * dt;
       p.isJetpacking = true;
     } else {
@@ -1391,8 +1748,8 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       p.vy = 0;
       p.isGrounded = true;
       p.isJetpacking = false;
-    } else if (p.y > OBSERVATORY_BOUNDS.maxJumpHeight) {
-      p.y = OBSERVATORY_BOUNDS.maxJumpHeight;
+    } else if (p.y > localMaxY) {
+      p.y = localMaxY;
       if (p.vy > 0) p.vy = 0;
     }
 
@@ -1415,22 +1772,31 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       activeCam.lookAt(lookX, lookY, lookZ);
     } else if (props.cameraMode === "top-down") {
       applyFov(activeCam, 52);
-      tmpDesiredCam.set(p.x, 22, p.z + 10);
+      tmpDesiredCam.set(p.x, 16.5, p.z + 8.5);
       activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 7));
       activeCam.lookAt(p.x, 0.8, p.z);
     } else {
-      // 3ª PESSOA ESTILO JOGO (spring-follow suave + anti-colisão com comportas)
+      // 3ª PESSOA ESTILO JOGO (spring-follow suave + anti-clipping de parede e teto)
       applyFov(activeCam, sprinting ? 65 : 60);
       const dist = camZoomDistRef.current;
       const hDist = Math.cos(camOrbitPitchRef.current) * dist;
       const vDist = Math.sin(camOrbitPitchRef.current) * dist + 1.65;
       const rawCamX = p.x + Math.sin(camOrbitYawRef.current) * hDist;
       const rawCamZ = p.z + Math.cos(camOrbitYawRef.current) * hDist;
-      const safeCamXZ = clampObservatoryPosition(rawCamX, rawCamZ);
-      tmpDesiredCam.set(safeCamXZ.x, Math.min(p.y + vDist, 4.15), safeCamXZ.z);
-      activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 10));
+      const safeCam = clampObservatoryCameraPosition(
+        rawCamX,
+        p.y + vDist,
+        rawCamZ,
+        p.x,
+        p.z
+      );
+      tmpDesiredCam.set(safeCam.x, safeCam.y, safeCam.z);
+      const camAlpha = 1 - Math.exp(-10.5 * dt);
+      const tgtAlpha = 1 - Math.exp(-12.0 * dt);
+      activeCam.position.lerp(tmpDesiredCam, camAlpha);
       tmpCamTarget.set(p.x, p.y + 1.25, p.z);
-      activeCam.lookAt(tmpCamTarget);
+      smoothedCamTargetRef.current.lerp(tmpCamTarget, tgtAlpha);
+      activeCam.lookAt(smoothedCamTargetRef.current);
     }
 
     // Verifica coleta das 8 Estrelas Douradas dentro da Nave!
@@ -1458,8 +1824,20 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       return;
     }
 
-    // Atualiza interativo mais próximo (estação, brinquedo ou portal)
+    // Atualiza interativo mais próximo e alvo do olhar da cabeça
     const nearest = findNearestInteractable(p.x, p.z);
+    if (nearest?.kind === "station") {
+      p.lookTargetPos = nearest.station.pos;
+    } else if (nearest?.kind === "toy") {
+      p.lookTargetPos = nearest.toy.pos;
+    } else if (
+      props.alienActive &&
+      Math.hypot(p.x - ALIEN_VISITOR_POS[0], p.z - ALIEN_VISITOR_POS[1]) < 5.0
+    ) {
+      p.lookTargetPos = ALIEN_VISITOR_POS;
+    } else {
+      p.lookTargetPos = null;
+    }
     const key = nearest
       ? nearest.kind === "station"
         ? `s:${nearest.station.id}`
@@ -1520,6 +1898,11 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         ]}
       />
 
+      <SceneInspectorRaycaster
+        enabled={Boolean(props.inspectorEnabled)}
+        onHover={props.onInspectorHover}
+      />
+
       {/* MUNDO 1: OBSERVATÓRIO EM CRUZ (montado SOMENTE quando na nave — enorme ganho de GPU/RAM!) */}
       {(props.viewMode === "hall" || props.viewMode === "warp") && (
         <SpaceObservatoryWorldScene
@@ -1530,6 +1913,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
               : props.activeWing
           }
           liteMode={effectiveLite}
+          cameraMode={props.cameraMode}
           playerRef={playerRef}
           nearby={props.nearby}
           collectedStars={props.collectedStars}
@@ -1540,6 +1924,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
           flareCount={props.flareCount}
           alienActive={props.alienActive}
           onInteractAlien={props.onInteractAlien}
+          onDiscoverEasterEgg={props.onDiscoverEasterEgg}
           atlas={atlas}
           planetTextures={planetTextures}
           effectsReduced={props.effectsReduced}
@@ -1621,64 +2006,123 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             speed={0}
           />
 
-          {/* Nebulosas pastéis estilo Kurzgesagt */}
-          {!props.liteMode && (
-            <group>
-              <mesh position={[-78, 22, -95]}>
-                <sphereGeometry args={[38, 16, 16]} />
-                <meshBasicMaterial
-                  color="#6D4AFF"
-                  transparent
-                  opacity={0.12}
-                  depthWrite={false}
-                />
-              </mesh>
-              <mesh position={[85, -18, -110]}>
-                <sphereGeometry args={[44, 16, 16]} />
-                <meshBasicMaterial
-                  color="#38BDF8"
-                  transparent
-                  opacity={0.1}
-                  depthWrite={false}
-                />
-              </mesh>
-              <mesh position={[12, 48, -125]}>
-                <sphereGeometry args={[36, 16, 16]} />
-                <meshBasicMaterial
-                  color="#FF6B3D"
-                  transparent
-                  opacity={0.09}
-                  depthWrite={false}
-                />
-              </mesh>
-            </group>
+          {/* Skybox GLSL de espaço profundo (Via Láctea, poeira escura, núcleo quente e estrelas) */}
+          <mesh scale={[-1, 1, 1]}>
+            <sphereGeometry args={[480, 32, 24]} />
+            <shaderMaterial
+              vertexShader={SPACE_BACKDROP_VERTEX_SHADER}
+              fragmentShader={SPACE_BACKDROP_FRAGMENT_SHADER}
+              side={THREE.BackSide}
+              depthWrite={false}
+            />
+          </mesh>
+
+          {/* Poeira cósmica / linhas de velocidade ao redor do foguete */}
+          {props.rocketFlightMode && !props.selectedDestinationId && (
+            <SpaceSpeedDust
+              rocketPosRef={rocketPosRef}
+              rocketYawRef={rocketYawRef}
+              rocketSpeedRef={rocketSpeedRef}
+              count={effectiveLite ? 60 : 140}
+              effectsReduced={props.effectsReduced}
+            />
           )}
 
-          {/* Cinturão de asteroides cartoon + cometa */}
+          {/* Cinturão de asteroides e Kuiper iluminados */}
           <instancedMesh
             ref={beltRef}
             args={[undefined, undefined, asteroidCount]}
           >
             <dodecahedronGeometry args={[1, 0]} />
-            <meshToonMaterial
-              color="#C8B6A6"
-              gradientMap={atlas.toonGradient}
+            <meshStandardMaterial
+              color="#9C95B8"
+              roughness={0.85}
+              metalness={0.12}
+            />
+          </instancedMesh>
+          <instancedMesh
+            ref={kuiperRef}
+            args={[undefined, undefined, kuiperCount]}
+          >
+            <octahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial
+              color="#7DD3FC"
+              roughness={0.78}
+              metalness={0.15}
             />
           </instancedMesh>
 
+          {/* 5 sondas reais da NASA (posições aproximadas de referência) */}
+          {NASA_SPACE_PROBES.map((probe) => {
+            const pPos = computeProbeWorldPosition(probe, props.realScaleMode);
+            return (
+              <group
+                key={probe.id}
+                position={pPos}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  props.onSelectProbe?.(probe);
+                }}
+              >
+                <mesh>
+                  <coneGeometry args={[0.38, 0.22, 12]} />
+                  <meshStandardMaterial color="#F7F0DF" roughness={0.4} />
+                </mesh>
+                <mesh position={[0, -0.22, 0]}>
+                  <boxGeometry args={[0.26, 0.22, 0.26]} />
+                  <meshStandardMaterial color="#FFB830" roughness={0.4} />
+                </mesh>
+                <mesh rotation={[Math.PI / 2, 0, 0]}>
+                  <ringGeometry args={[0.58, 0.68, 16]} />
+                  <meshBasicMaterial
+                    color="#7DD3FC"
+                    transparent
+                    opacity={0.7}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+              </group>
+            );
+          })}
+
           <group ref={cometRef} position={[42, 16, -24]}>
             <mesh>
-              <sphereGeometry args={[0.58, 16, 16]} />
+              <sphereGeometry args={[0.48, 16, 16]} />
               <meshBasicMaterial color="#FFFDF5" />
             </mesh>
-            <mesh position={[0, 0, -4.4]} rotation={[-Math.PI / 2, 0, 0]}>
-              <coneGeometry args={[0.82, 8.8, 12, 1, true]} />
+            <mesh>
+              <sphereGeometry args={[0.98, 14, 12]} />
               <meshBasicMaterial
                 color="#7DD3FC"
                 transparent
-                opacity={0.48}
+                opacity={0.28}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </mesh>
+            <mesh position={[0, 0, -4.6]} rotation={[-Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.72, 9.2, 12, 1, true]} />
+              <meshBasicMaterial
+                color="#38BDF8"
+                transparent
+                opacity={0.34}
                 side={THREE.DoubleSide}
                 depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </mesh>
+            <mesh
+              position={[0.45, 0.1, -3.6]}
+              rotation={[-Math.PI / 2, 0.12, 0]}
+            >
+              <coneGeometry args={[0.56, 7.2, 10, 1, true]} />
+              <meshBasicMaterial
+                color="#FDE68A"
+                transparent
+                opacity={0.18}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
               />
             </mesh>
           </group>
@@ -1700,7 +2144,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
                   color={isFocused ? "#FF7A4D" : "#7B86C9"}
                   transparent
                   opacity={
-                    isFocused ? 0.96 : props.selectedDestinationId ? 0.16 : 0.48
+                    isFocused ? 0.96 : props.selectedDestinationId ? 0.12 : 0.3
                   }
                 />
               </lineLoop>
@@ -1882,23 +2326,16 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             );
           })}
 
-          {/* Faixa sutil da Via Láctea ao fundo (anéis de boost removidos!) */}
-          <mesh position={[0, 14, -30]} rotation={[0.45, 0.2, -0.3]}>
-            <torusGeometry args={[140, 18, 10, 48]} />
-            <meshBasicMaterial
-              color="#818CF8"
-              transparent
-              opacity={0.08}
-              depthWrite={false}
-            />
-          </mesh>
-
           {/* Foguete Pilotável 3D no Universo Completo! */}
           <PilotableRocketMesh
             rocketRef={rocketGroupRef}
             flameRef={rocketFlameRef}
             toonGradient={atlas.toonGradient}
-            visible={props.rocketFlightMode && !props.selectedDestinationId}
+            visible={
+              props.rocketFlightMode &&
+              !props.selectedDestinationId &&
+              !props.rocketCockpitView
+            }
           />
 
           {/* SETORES 2 (EXOPLANETAS) E 3 (OUTRAS GALÁXIAS) + RASTRO DO FOGUETE! */}
@@ -1941,7 +2378,7 @@ export const CosmosGameScene = memo(function CosmosGameScene(
     <Canvas
       dpr={perf.dpr}
       frameloop={props.paused ? "never" : "always"}
-      camera={{ position: [0, 3.6, 8.0], fov: 60, near: 0.1, far: 760 }}
+      camera={{ position: [0, 3.6, 8.0], fov: 60, near: 0.1, far: 960 }}
       gl={{
         antialias: perf.antialias,
         powerPreference: perf.powerPreference,

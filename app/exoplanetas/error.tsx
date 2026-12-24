@@ -3,6 +3,7 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { Button, ButtonLink, Container } from "@/components/ui";
+import { reportAnonymousError } from "@/lib/telemetry/privacy";
 
 export default function ExoplanetsErrorPage({
   error,
@@ -13,6 +14,14 @@ export default function ExoplanetsErrorPage({
 }) {
   useEffect(() => {
     console.error("Cosmos /exoplanetas error:", error);
+    reportAnonymousError({
+      route:
+        typeof window !== "undefined"
+          ? window.location.pathname
+          : "/exoplanetas",
+      message: error.message || "exoplanetas_error",
+      digest: error.digest,
+    });
   }, [error]);
 
   return (

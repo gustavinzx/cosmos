@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
 import { formatNumberPtBr } from "@/lib/dashboard/format";
+import { LOCAL_STORAGE_ITEMS } from "@/lib/privacy/retention";
 import { getQuizLevelInfo, type QuizLevel } from "@/lib/quiz/scoring";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export interface QuizUserSnapshot {
   isAuthenticated: boolean;
   nickname: string;
+  rankingOptIn?: boolean;
   nivel: QuizLevel;
   pontosTotais: number;
   melhorSequencia: number;
@@ -39,10 +42,15 @@ export function QuizAuthPanel({
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [nicknameInput, setNicknameInput] = useState(user?.nickname ?? "");
+  const [rankingOptIn, setRankingOptIn] = useState(Boolean(user?.rankingOptIn));
   const [savingNick, setSavingNick] = useState(false);
   const [nickMessage, setNickMessage] = useState<string | null>(null);
   const [nickError, setNickError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingData, setDeletingData] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
 
   async function handleMagicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,19 +128,30 @@ export function QuizAuthPanel({
       const response = await fetch("/api/quiz/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname: nicknameInput }),
+        body: JSON.stringify({
+          nickname: nicknameInput,
+          rankingOptIn,
+        }),
       });
       const payload = (await response.json()) as {
         ok: boolean;
         nickname?: string;
+        rankingOptIn?: boolean;
         error?: string;
       };
       if (!payload.ok || !payload.nickname) {
-        setNickError(payload.error ?? "Não foi possível atualizar o apelido.");
+        setNickError(payload.error ?? "Não foi possível atualizar o perfil.");
         return;
       }
       setNicknameInput(payload.nickname);
-      setNickMessage("Apelido atualizado no ranking.");
+      if (typeof payload.rankingOptIn === "boolean") {
+        setRankingOptIn(payload.rankingOptIn);
+      }
+      setNickMessage(
+        payload.rankingOptIn
+          ? "Apelido salvo e visível no ranking público (opt-in ativo)."
+          : "Apelido salvo. Perfil oculto do ranking público."
+      );
       onProfileUpdated(payload.nickname);
     } catch {
       setNickError("Erro de conexão ao atualizar apelido.");
@@ -149,6 +168,43 @@ export function QuizAuthPanel({
       router.refresh();
     } finally {
       setSigningOut(false);
+    }
+  }
+
+  async function handleDeleteMyData() {
+    setDeleteError(null);
+    setDeleteMessage(null);
+    setDeletingData(true);
+    try {
+      const response = await fetch("/api/account/data", { method: "DELETE" });
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok || !payload.ok) {
+        setDeleteError(
+          payload.error ?? "Não foi possível apagar seus dados agora."
+        );
+        return;
+      }
+      try {
+        for (const item of LOCAL_STORAGE_ITEMS) {
+          window.localStorage.removeItem(item.key);
+        }
+      } catch {
+        // localStorage indisponível
+      }
+      setConfirmDelete(false);
+      setDeleteMessage(
+        payload.message ?? "Seus dados foram apagados com sucesso."
+      );
+      onSignedOut();
+      router.refresh();
+    } catch {
+      setDeleteError("Falha de rede ao solicitar exclusão dos dados.");
+    } finally {
+      setDeletingData(false);
     }
   }
 
@@ -251,9 +307,25 @@ export function QuizAuthPanel({
             size="sm"
             disabled={savingNick}
           >
-            {savingNick ? "Salvando..." : "Salvar apelido"}
+            {savingNick ? "Salvando..." : "Salvar preferências"}
           </Button>
         </form>
+
+        <label className="flex items-start gap-2.5 rounded-control border border-cosmos-border bg-cosmos-bg/40 p-3 text-xs text-cosmos-text-muted">
+          <input
+            type="checkbox"
+            checked={rankingOptIn}
+            onChange={(event) => setRankingOptIn(event.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-cosmos-gold"
+          />
+          <span>
+            <strong className="text-cosmos-text">
+              Aparecer no ranking público (opt-in)
+            </strong>{" "}
+            — desligado por padrão. Exibe apenas apelido, nível e pontuação.
+            Você pode desmarcar a qualquer momento.
+          </span>
+        </label>
 
         {nickMessage && (
           <p role="status" className="font-mono text-xs text-cosmos-success">
@@ -265,6 +337,70 @@ export function QuizAuthPanel({
             {nickError}
           </p>
         )}
+
+        <div className="border-t border-cosmos-border pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-cosmos-text-subtle">
+              <Link href="/privacidade" className="underline text-cosmos-cold">
+                Privacidade
+              </Link>
+              <Link href="/termos" className="underline text-cosmos-cold">
+                Termos
+              </Link>
+              <Link href="/responsaveis" className="underline text-cosmos-cold">
+                Responsáveis
+              </Link>
+            </div>
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="font-mono text-[11px] font-bold text-cosmos-danger underline underline-offset-4 hover:opacity-80"
+              >
+                Apagar meus dados
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[11px] text-cosmos-danger">
+                  Confirmar exclusão permanente?
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deletingData}
+                >
+                  Cancelar
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteMyData()}
+                  disabled={deletingData}
+                  className="rounded-control border border-cosmos-danger bg-cosmos-danger/15 px-3 py-1.5 font-mono text-xs font-bold text-cosmos-danger hover:bg-cosmos-danger/25 disabled:opacity-60"
+                >
+                  {deletingData ? "Apagando..." : "Sim, apagar tudo"}
+                </button>
+              </div>
+            )}
+          </div>
+          {deleteMessage && (
+            <p
+              role="status"
+              className="mt-2 font-mono text-xs text-cosmos-success"
+            >
+              {deleteMessage}
+            </p>
+          )}
+          {deleteError && (
+            <p
+              role="alert"
+              className="mt-2 font-mono text-xs text-cosmos-danger"
+            >
+              {deleteError}
+            </p>
+          )}
+        </div>
       </div>
     );
   }
@@ -348,6 +484,21 @@ export function QuizAuthPanel({
           {authError}
         </p>
       )}
+      <p className="font-mono text-[11px] leading-relaxed text-cosmos-text-subtle">
+        Ao entrar, você concorda com os rascunhos de{" "}
+        <Link href="/privacidade" className="underline text-cosmos-cold">
+          Privacidade
+        </Link>{" "}
+        e{" "}
+        <Link href="/termos" className="underline text-cosmos-cold">
+          Termos
+        </Link>
+        . Pais e responsáveis:{" "}
+        <Link href="/responsaveis" className="underline text-cosmos-cold">
+          leia o guia
+        </Link>
+        .
+      </p>
     </div>
   );
 }

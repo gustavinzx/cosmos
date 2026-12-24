@@ -1,8 +1,12 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
+import {
+  SPACE_BACKDROP_FRAGMENT_SHADER,
+  SPACE_BACKDROP_VERTEX_SHADER,
+} from "@/lib/shaders/spaceBackdropShader";
 import {
   OBSERVATORY_TOYS,
   PLANET_WEIGHT_SAMPLES,
@@ -39,23 +43,30 @@ export function DeepSpaceExteriorVista({
   planetTextures,
   toonGradient,
   effectsReduced,
+  playerRef,
+  liteMode = false,
 }: {
   planetTextures: Record<string, THREE.Texture>;
   toonGradient: THREE.DataTexture;
   effectsReduced: boolean;
+  playerRef?: MutableRefObject<{ x: number; z: number }>;
+  liteMode?: boolean;
 }) {
+  void toonGradient;
   const earthCloudsRef = useRef<THREE.Mesh>(null);
   const earthMoonPivotRef = useRef<THREE.Group>(null);
-  const quasarDiskRef = useRef<THREE.Mesh>(null);
   const coloredStarsRef = useRef<THREE.Points>(null);
+  const dsnDishRef = useRef<THREE.Group>(null);
+  const orbSatRef = useRef<THREE.Group>(null);
+  const parallaxGroupRef = useRef<THREE.Group>(null);
 
   const saturnRingGeo = useMemo(
-    () => createRadialRingGeometry(9.2, 16.5, 64),
+    () => createRadialRingGeometry(11.4, 20.5, 64),
     []
   );
   useEffect(() => () => saturnRingGeo.dispose(), [saturnRingGeo]);
 
-  // Estrelas coloridas desenhadas (ouro, ciano, lavanda, coral) em 360°
+  // Estrelas coloridas em duas camadas para paralaxe suave ao caminhar na nave
   const coloredStarsGeo = useMemo(() => {
     const count = 420;
     const pos = new Float32Array(count * 3);
@@ -64,13 +75,12 @@ export function DeepSpaceExteriorVista({
       new THREE.Color("#FFFDF5"),
       new THREE.Color("#7DD3FC"),
       new THREE.Color("#FFB830"),
-      new THREE.Color("#FF7A4D"),
       new THREE.Color("#C4B5FD"),
     ];
     for (let i = 0; i < count; i++) {
       const theta = ((i * 137.5) % 360) * (Math.PI / 180);
       const phi = Math.acos(1 - (2 * ((i * 73) % count)) / count);
-      const r = 82 + (i % 5) * 14;
+      const r = 96 + (i % 5) * 16;
       pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       pos[i * 3 + 1] = r * Math.cos(phi) + 8;
       pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -86,197 +96,344 @@ export function DeepSpaceExteriorVista({
   }, []);
   useEffect(() => () => coloredStarsGeo.dispose(), [coloredStarsGeo]);
 
-  useFrame((_state, delta) => {
-    if (effectsReduced) return;
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
+    const t = state.clock.elapsedTime;
+    if (parallaxGroupRef.current && playerRef) {
+      parallaxGroupRef.current.position.set(
+        playerRef.current.x * 0.14,
+        0,
+        playerRef.current.z * 0.14
+      );
+    }
+    if (effectsReduced) return;
 
-    if (earthCloudsRef.current) earthCloudsRef.current.rotation.y += dt * 0.07;
+    if (earthCloudsRef.current) earthCloudsRef.current.rotation.y += dt * 0.05;
     if (earthMoonPivotRef.current)
-      earthMoonPivotRef.current.rotation.y += dt * 0.35;
-    if (quasarDiskRef.current) quasarDiskRef.current.rotation.z += dt * 0.85;
+      earthMoonPivotRef.current.rotation.y += dt * 0.18;
     if (coloredStarsRef.current)
-      coloredStarsRef.current.rotation.y += dt * 0.004;
+      coloredStarsRef.current.rotation.y += dt * 0.0025;
+    if (dsnDishRef.current)
+      dsnDishRef.current.rotation.y = Math.sin(t * 0.25) * 0.42;
+    if (orbSatRef.current) {
+      const a = t * 0.18;
+      orbSatRef.current.position.set(
+        26 + Math.cos(a) * 10,
+        14 + Math.sin(a * 1.4) * 1.6,
+        -22 + Math.sin(a) * 8
+      );
+      orbSatRef.current.rotation.y = -a;
+    }
   });
 
   return (
     <group>
-      {/* Estrelas coloridas brilhantes em 360° */}
-      <points ref={coloredStarsRef} geometry={coloredStarsGeo}>
-        <pointsMaterial
-          vertexColors
-          size={1.65}
-          sizeAttenuation
-          transparent
-          opacity={0.92}
-        />
-      </points>
-
-      {/* Arco de Nebulosas & Via Láctea Ilustrada em 360° */}
-      {(
-        [
-          { pos: [-75, 36, -90], r: 42, color: "#6D4AFF", op: 0.16 },
-          { pos: [70, 42, -85], r: 46, color: "#38BDF8", op: 0.14 },
-          { pos: [15, 58, -110], r: 52, color: "#C084FC", op: 0.13 },
-          { pos: [-88, 22, 65], r: 48, color: "#FF7A4D", op: 0.12 },
-          { pos: [88, 28, 72], r: 44, color: "#FFB830", op: 0.11 },
-          { pos: [0, 72, 20], r: 54, color: "#4F46E5", op: 0.14 },
-        ] as const
-      ).map((n, idx) => (
-        <mesh key={idx} position={n.pos}>
-          <sphereGeometry args={[n.r, 16, 16]} />
-          <meshBasicMaterial
-            color={n.color}
-            transparent
-            opacity={n.op}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-
-      {/* Faixa inclinada da Via Láctea atravessando a cúpula de vidro */}
-      <mesh position={[0, 46, -20]} rotation={[0.52, 0.3, -0.35]}>
-        <torusGeometry args={[112, 16, 10, 48]} />
-        <meshBasicMaterial
-          color="#818CF8"
-          transparent
-          opacity={0.075}
+      {/* Skybox GLSL único (nebulosa e faixa da Via Láctea sem esferas soltas) */}
+      <mesh scale={[-1, 1, 1]}>
+        <sphereGeometry args={[280, 32, 24]} />
+        <shaderMaterial
+          vertexShader={SPACE_BACKDROP_VERTEX_SHADER}
+          fragmentShader={SPACE_BACKDROP_FRAGMENT_SHADER}
+          side={THREE.BackSide}
           depthWrite={false}
         />
       </mesh>
 
-      {/* 1. TERRA COM NUVENS + LUA ORBITANDO (visível da Ala Leste e Praça Central) */}
-      <group position={[48, 7, -14]}>
-        <mesh rotation={[0.2, 0.8, 0.1]}>
-          <sphereGeometry args={[8.5, 32, 32]} />
-          <meshToonMaterial
-            map={planetTextures["/textures/earth.jpg"]}
-            gradientMap={toonGradient}
-          />
-        </mesh>
-        <mesh ref={earthCloudsRef} scale={1.02}>
-          <sphereGeometry args={[8.5, 24, 24]} />
-          <meshBasicMaterial
-            map={planetTextures["/textures/earth_clouds.jpg"]}
+      <group ref={parallaxGroupRef}>
+        {/* Estrelas coloridas em profundidade com paralaxe */}
+        <points ref={coloredStarsRef} geometry={coloredStarsGeo}>
+          <pointsMaterial
+            vertexColors
+            size={1.45}
+            sizeAttenuation
             transparent
-            opacity={0.42}
-            depthWrite={false}
+            opacity={0.88}
           />
-        </mesh>
-        {/* Halo atmosférico azul */}
-        <mesh scale={1.12}>
-          <sphereGeometry args={[8.5, 22, 22]} />
-          <meshBasicMaterial
-            color="#38BDF8"
-            transparent
-            opacity={0.18}
-            side={THREE.BackSide}
-            depthWrite={false}
-          />
-        </mesh>
-        {/* Lua orbitando a Terra */}
-        <group ref={earthMoonPivotRef}>
-          <mesh position={[14.2, 1.5, 0]}>
-            <sphereGeometry args={[1.9, 18, 18]} />
-            <meshToonMaterial
-              map={planetTextures["/textures/mercury.jpg"]}
-              gradientMap={toonGradient}
+        </points>
+
+        {/* Sol distante alinhado com a luz direcional principal da nave */}
+        <group
+          position={[88, 34, -76]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:sun",
+              name: "Sol (Referência de Iluminação)",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Fonte de luz alinhada com a iluminação interna e externa da nave",
+              animated: false,
+            },
+          }}
+        >
+          <mesh>
+            <sphereGeometry args={[7.5, 24, 24]} />
+            <meshBasicMaterial color="#FFF3B0" />
+          </mesh>
+          <mesh scale={1.85}>
+            <sphereGeometry args={[7.5, 18, 18]} />
+            <meshBasicMaterial
+              color="#FFB830"
+              transparent
+              opacity={0.2}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        </group>
+
+        {/* Terra iluminada pelo Sol + nuvens + atmosfera azul + Lua orbitando */}
+        <group
+          position={[56, 4, -22]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:earth-hero",
+              name: "Planeta Terra & Lua (Exterior)",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Referência orbital visível pela cúpula e pelas janelas da Ala Leste",
+              animated: true,
+            },
+          }}
+        >
+          <mesh rotation={[0.2, 0.8, 0.1]}>
+            <sphereGeometry args={[17, 36, 36]} />
+            <meshStandardMaterial
+              map={planetTextures["/textures/earth.jpg"]}
+              roughness={0.72}
+              metalness={0.05}
+            />
+          </mesh>
+          <mesh ref={earthCloudsRef} scale={1.018}>
+            <sphereGeometry args={[17, 28, 28]} />
+            <meshBasicMaterial
+              map={planetTextures["/textures/earth_clouds.jpg"]}
+              transparent
+              opacity={0.4}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh scale={1.08}>
+            <sphereGeometry args={[17, 24, 24]} />
+            <meshBasicMaterial
+              color="#38BDF8"
+              transparent
+              opacity={0.16}
+              side={THREE.BackSide}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+          <group ref={earthMoonPivotRef}>
+            <mesh position={[28, 3, 0]}>
+              <sphereGeometry args={[3.8, 22, 22]} />
+              <meshStandardMaterial
+                map={planetTextures["/textures/mercury.jpg"]}
+                roughness={0.9}
+              />
+            </mesh>
+          </group>
+        </group>
+
+        {/* Saturno distante ao fundo (escala ilustrativa de profundidade) */}
+        <group
+          position={[-86, 26, -84]}
+          rotation={[0.22, 0.35, -0.32]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:saturn-far",
+              name: "Saturno ao Fundo (Ilustração)",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Composição distante de profundidade astronômica no horizonte noroeste",
+              animated: false,
+            },
+          }}
+        >
+          <mesh>
+            <sphereGeometry args={[9.2, 26, 26]} />
+            <meshStandardMaterial
+              map={planetTextures["/textures/saturn.jpg"]}
+              roughness={0.75}
+            />
+          </mesh>
+          <mesh geometry={saturnRingGeo} rotation={[-Math.PI / 2, 0, 0]}>
+            <meshBasicMaterial
+              map={planetTextures["/textures/saturn_ring_alpha.png"]}
+              transparent
+              alphaTest={0.05}
+              side={THREE.DoubleSide}
             />
           </mesh>
         </group>
       </group>
 
-      {/* 2. SATURNO GIGANTE COM ANÉIS REAIS (visível do Norte-Leste e Cúpula!) */}
-      <group position={[30, 12, -46]} rotation={[0.18, 0.3, -0.32]}>
-        <mesh>
-          <sphereGeometry args={[7.4, 28, 28]} />
-          <meshToonMaterial
-            map={planetTextures["/textures/saturn.jpg"]}
-            gradientMap={toonGradient}
-          />
-        </mesh>
-        <mesh geometry={saturnRingGeo} rotation={[-Math.PI / 2, 0, 0]}>
-          <meshBasicMaterial
-            map={planetTextures["/textures/saturn_ring_alpha.png"]}
-            transparent
-            alphaTest={0.05}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      </group>
+      {/* Painéis solares articulados da Nave Cosmos (Leste e Oeste) */}
+      {([-1, 1] as const).map((side) => (
+        <group
+          key={`solar-array-${side}`}
+          position={[side * 34.5, 2.2, 12.5]}
+          userData={{
+            cosmosInspector: {
+              id: `ext:solar-array-${side > 0 ? "e" : "w"}`,
+              name: "Painéis Solares da Nave Cosmos",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Captação fotovoltaica de energia para os sistemas de suporte à vida",
+              animated: false,
+            },
+          }}
+        >
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.28, 0.28, 12, 10]} />
+            <meshStandardMaterial
+              color="#94A3B8"
+              metalness={0.65}
+              roughness={0.35}
+            />
+          </mesh>
+          {([-2.8, 2.8] as const).map((pz) => (
+            <mesh
+              key={pz}
+              position={[side * 2.5, 0, pz]}
+              rotation={[0.45, 0, 0]}
+            >
+              <boxGeometry args={[9.6, 0.14, 4.2]} />
+              <meshStandardMaterial
+                color="#1D4ED8"
+                roughness={0.28}
+                metalness={0.55}
+              />
+            </mesh>
+          ))}
+        </group>
+      ))}
 
-      {/* 3. JÚPITER GIGANTE (visível do Norte-Oeste e Praça Central) */}
-      <mesh position={[-30, 11, -46]}>
-        <sphereGeometry args={[9.4, 28, 28]} />
-        <meshToonMaterial
-          map={planetTextures["/textures/jupiter.jpg"]}
-          gradientMap={toonGradient}
-        />
-      </mesh>
+      {/* Antena de Alto Ganho DSN (Nordeste-Noroeste) */}
+      {!liteMode && (
+        <group
+          position={[-20, 6.2, -26]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:dsn-antenna",
+              name: "Antena de Alto Ganho DSN",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Comunicação de telemetria com a Terra (Deep Space Network)",
+              animated: true,
+            },
+          }}
+        >
+          <mesh position={[0, -2.5, 0]}>
+            <cylinderGeometry args={[0.32, 0.48, 5, 10]} />
+            <meshStandardMaterial
+              color="#64748B"
+              metalness={0.5}
+              roughness={0.4}
+            />
+          </mesh>
+          <group ref={dsnDishRef}>
+            <mesh rotation={[Math.PI * 0.35, 0, 0]}>
+              <coneGeometry args={[2.8, 1.1, 20, 1, true]} />
+              <meshStandardMaterial
+                color="#E2E8F0"
+                roughness={0.42}
+                metalness={0.28}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            <mesh position={[0, 1.2, 1.1]}>
+              <sphereGeometry args={[0.24, 12, 12]} />
+              <meshBasicMaterial color="#38BDF8" />
+            </mesh>
+          </group>
+        </group>
+      )}
 
-      {/* 4. MARTE GIGANTE (visível do Hangar NASA 3D na Ala Oeste) */}
-      <mesh position={[-50, 6, 0]}>
-        <sphereGeometry args={[8.8, 28, 28]} />
-        <meshToonMaterial
-          map={planetTextures["/textures/mars.jpg"]}
-          gradientMap={toonGradient}
-        />
-      </mesh>
+      {/* Braço de acoplamento orbital e nave de reabastecimento (visível do Hangar Oeste) */}
+      {!liteMode && (
+        <group
+          position={[-35, 1.8, -11.5]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:docking-arm",
+              name: "Braço de Acoplamento e Nave de Carga",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Atraca módulos de reabastecimento junto ao Hangar NASA 3D",
+              animated: false,
+            },
+          }}
+        >
+          <mesh position={[2.2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <boxGeometry args={[0.6, 5.2, 0.6]} />
+            <meshStandardMaterial
+              color="#CBD5E1"
+              metalness={0.4}
+              roughness={0.4}
+            />
+          </mesh>
+          {/* Cápsula de reabastecimento acoplada */}
+          <mesh position={[-2.2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <capsuleGeometry args={[1.25, 2.8, 8, 16]} />
+            <meshStandardMaterial
+              color="#CBD5E1"
+              roughness={0.34}
+              metalness={0.45}
+            />
+          </mesh>
+          <mesh position={[-0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.92, 1.12, 0.9, 14]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.3}
+              metalness={0.68}
+            />
+          </mesh>
+        </group>
+      )}
 
-      {/* 5. NETUNO AZUL-PROFUNDO (visível da Ala Sul) */}
-      <mesh position={[16, 8, 52]}>
-        <sphereGeometry args={[7.8, 28, 28]} />
-        <meshToonMaterial
-          map={planetTextures["/textures/neptune.jpg"]}
-          gradientMap={toonGradient}
-        />
-      </mesh>
-
-      {/* 6. BURACO NEGRO / QUASAR DISTANTE COM DISCO DE ACREÇÃO (visível da Ala Sul-Oeste!) */}
-      <group position={[-32, 16, 48]} rotation={[0.35, -0.5, 0.25]}>
-        <mesh>
-          <sphereGeometry args={[4.4, 24, 24]} />
-          <meshBasicMaterial color="#050311" />
-        </mesh>
-        <mesh ref={quasarDiskRef} rotation={[Math.PI / 2.3, 0, 0]}>
-          <ringGeometry args={[5.2, 12.8, 48]} />
-          <meshBasicMaterial
-            color="#FF7A4D"
-            transparent
-            opacity={0.78}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        <mesh rotation={[Math.PI / 2.3, 0, 0]}>
-          <ringGeometry args={[4.8, 8.2, 48]} />
-          <meshBasicMaterial
-            color="#FFF3B0"
-            transparent
-            opacity={0.88}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        {/* Jatos relativísticos polares */}
-        <mesh position={[0, 12, 0]}>
-          <coneGeometry args={[1.6, 20, 14, 1, true]} />
-          <meshBasicMaterial
-            color="#7DD3FC"
-            transparent
-            opacity={0.32}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-        <mesh position={[0, -12, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[1.6, 20, 14, 1, true]} />
-          <meshBasicMaterial
-            color="#7DD3FC"
-            transparent
-            opacity={0.32}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
+      {/* Satélite de Observação Orbital em órbita limpa fora da cúpula */}
+      {!liteMode && (
+        <group
+          ref={orbSatRef}
+          position={[26, 14, -22]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:obs-satellite",
+              name: "Satélite de Observação Orbital",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Monitora o casco externo e o clima espacial em torno do observatório",
+              animated: true,
+            },
+          }}
+        >
+          <mesh>
+            <boxGeometry args={[0.95, 0.85, 0.95]} />
+            <meshStandardMaterial
+              color="#F5B84B"
+              roughness={0.28}
+              metalness={0.72}
+            />
+          </mesh>
+          <mesh position={[-1.9, 0, 0]}>
+            <boxGeometry args={[2.2, 0.08, 0.72]} />
+            <meshStandardMaterial
+              color="#38BDF8"
+              metalness={0.5}
+              roughness={0.3}
+            />
+          </mesh>
+          <mesh position={[1.9, 0, 0]}>
+            <boxGeometry args={[2.2, 0.08, 0.72]} />
+            <meshStandardMaterial
+              color="#38BDF8"
+              metalness={0.5}
+              roughness={0.3}
+            />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }
@@ -291,56 +448,49 @@ export function InteriorSpaceFurniture({
 }: {
   toonGradient: THREE.DataTexture;
 }) {
+  void toonGradient;
   return (
     <group>
-      {/* Anéis luminosos decorativos no alto da cúpula de vidro */}
-      <mesh position={[0, 7.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[6.4, 0.14, 10, 48]} />
-        <meshBasicMaterial color="#7DD3FC" />
-      </mesh>
-      <mesh position={[0, 10.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.8, 0.12, 10, 36]} />
-        <meshBasicMaterial color="#FFB830" />
+      {/* Anel estrutural discreto em titânio na base da cúpula octogonal MK-II */}
+      <mesh position={[0, 4.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[9.45, 0.055, 12, 64]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.34} />
       </mesh>
 
-      {/* Cadeira do Capitão atrás da mesa central Voyager */}
-      <group position={[0, 0, -4.6]}>
-        <mesh position={[0, 0.24, 0]}>
-          <cylinderGeometry args={[0.1, 0.28, 0.48, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[0, 0.52, 0]}>
-          <boxGeometry args={[0.72, 0.14, 0.66]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[0, 0.96, -0.26]} rotation={[-0.14, 0, 0]}>
-          <boxGeometry args={[0.68, 0.86, 0.14]} />
-          <meshToonMaterial color="#F7F0DF" gradientMap={toonGradient} />
-        </mesh>
-      </group>
-
-      {/* 4 Bancos espaciais acolhedores nas diagonais da Praça Central */}
+      {/* 4 Bancos de observação minimalistas em titânio escuro nas diagonais (r=7.6) */}
       {(
         [
-          { pos: [8.4, 0, -7.8], rotY: -Math.PI / 4, color: "#FF7A4D" },
-          { pos: [-8.4, 0, -7.8], rotY: Math.PI / 4, color: "#38BDF8" },
-          { pos: [8.4, 0, 7.8], rotY: -(3 * Math.PI) / 4, color: "#4ADE80" },
-          { pos: [-8.4, 0, 7.8], rotY: (3 * Math.PI) / 4, color: "#FFB830" },
+          { pos: [5.37, 0, -5.37], rotY: -Math.PI / 4 },
+          { pos: [-5.37, 0, -5.37], rotY: Math.PI / 4 },
+          { pos: [5.37, 0, 5.37], rotY: -(3 * Math.PI) / 4 },
+          { pos: [-5.37, 0, 5.37], rotY: (3 * Math.PI) / 4 },
         ] as const
       ).map((b, idx) => (
         <group key={idx} position={b.pos} rotation={[0, b.rotY, 0]}>
-          <mesh position={[0, 0.28, 0]}>
-            <boxGeometry args={[2.1, 0.18, 0.72]} />
-            <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <mesh position={[0, 0.34, 0]}>
+            <boxGeometry args={[2.0, 0.1, 0.62]} />
+            <meshStandardMaterial
+              color="#0D1628"
+              roughness={0.38}
+              metalness={0.62}
+            />
           </mesh>
-          <mesh position={[0, 0.4, 0]}>
-            <boxGeometry args={[1.9, 0.12, 0.58]} />
-            <meshToonMaterial color={b.color} gradientMap={toonGradient} />
+          <mesh position={[0, 0.42, 0]}>
+            <boxGeometry args={[1.88, 0.07, 0.54]} />
+            <meshStandardMaterial
+              color="#1E2F4F"
+              roughness={0.78}
+              metalness={0.12}
+            />
           </mesh>
-          {([-0.75, 0.75] as const).map((lx) => (
-            <mesh key={lx} position={[lx, 0.12, 0]}>
-              <boxGeometry args={[0.16, 0.24, 0.54]} />
-              <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          {([-0.72, 0.72] as const).map((lx) => (
+            <mesh key={lx} position={[lx, 0.15, 0]}>
+              <boxGeometry args={[0.1, 0.3, 0.48]} />
+              <meshStandardMaterial
+                color="#09101E"
+                roughness={0.4}
+                metalness={0.68}
+              />
             </mesh>
           ))}
         </group>
@@ -375,6 +525,7 @@ export interface TwelveSpaceExhibitsProps {
  */
 export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
   const { toonGradient, effectsReduced } = props;
+  void toonGradient;
 
   const leverRef = useRef<THREE.Group>(null);
   const rocketRef = useRef<THREE.Group>(null);
@@ -426,23 +577,26 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         dt * 10
       );
     }
-    if (floatPropsRef.current && !effectsReduced) {
+    if (floatPropsRef.current) {
       floatPropsRef.current.children.forEach((child, i) => {
-        const baseY = i === 2 ? 1.35 : 0.34;
-        const targetY = props.zeroG
-          ? baseY + 1.55 + Math.sin(t * 1.9 + i * 2.0) * 0.38
-          : baseY;
-        child.position.y = THREE.MathUtils.lerp(
-          child.position.y,
-          targetY,
-          dt * 4
-        );
-        if (props.zeroG) {
+        const restY = i === 0 ? 0.94 : i === 1 ? 0.91 : 0.92;
+        if (!props.zeroG) {
+          child.position.y = THREE.MathUtils.lerp(
+            child.position.y,
+            restY,
+            effectsReduced ? 1 : dt * 6
+          );
+          child.rotation.x = THREE.MathUtils.lerp(child.rotation.x, 0, dt * 8);
+          child.rotation.z = THREE.MathUtils.lerp(child.rotation.z, 0, dt * 8);
+        } else if (!effectsReduced) {
+          const targetY = restY + 0.85 + Math.sin(t * 1.9 + i * 2.0) * 0.28;
+          child.position.y = THREE.MathUtils.lerp(
+            child.position.y,
+            targetY,
+            dt * 4
+          );
           child.rotation.x += dt * (0.4 + i * 0.14);
           child.rotation.z += dt * (0.35 - i * 0.1);
-        } else {
-          child.rotation.x = THREE.MathUtils.lerp(child.rotation.x, 0, dt * 6);
-          child.rotation.z = THREE.MathUtils.lerp(child.rotation.z, 0, dt * 6);
         }
       });
     }
@@ -668,102 +822,204 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             position={[toy.pos[0], 0.032, toy.pos[1]]}
             rotation={[-Math.PI / 2, 0, 0]}
           >
-            <ringGeometry args={[0.78, 0.96, 24]} />
+            <ringGeometry args={[0.72, 0.78, 32]} />
             <meshBasicMaterial
-              color={near ? "#FFFDF5" : toy.accentHex}
+              color={near ? "#F1F5FC" : "#42D9E8"}
               transparent
-              opacity={near ? 0.96 : 0.52}
+              opacity={near ? 0.78 : 0.22}
             />
           </mesh>
         );
       })}
 
-      {/* 1. ALAVANCA GRAVIDADE ZERO (6.4, -4.4) */}
-      <group position={[6.4, 0, -4.4]}>
+      {/* 1. ALAVANCA GRAVIDADE ZERO (5.6, -5.2) */}
+      <group
+        position={[5.6, 0, -5.2]}
+        userData={{
+          cosmosInspector: {
+            id: "toy:toy-zerog",
+            name: "Alavanca Gravidade Zero",
+            sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+            purpose:
+              "Alterna gravidade zero na nave e faz as amostras da bandeja flutuarem",
+            animated: true,
+            linkedStationOrToy: "toy-zerog",
+          },
+        }}
+      >
         <mesh position={[0, 0.55, 0]}>
-          <cylinderGeometry args={[0.42, 0.54, 1.1, 16]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <cylinderGeometry args={[0.38, 0.48, 1.1, 20]} />
+          <meshStandardMaterial
+            color="#0D1628"
+            roughness={0.38}
+            metalness={0.62}
+          />
         </mesh>
         <mesh position={[0, 1.12, 0]}>
-          <cylinderGeometry args={[0.46, 0.46, 0.08, 16]} />
-          <meshToonMaterial
-            color={props.zeroG ? "#38BDF8" : "#2C4D8C"}
-            gradientMap={toonGradient}
+          <cylinderGeometry args={[0.42, 0.42, 0.06, 20]} />
+          <meshStandardMaterial
+            color={props.zeroG ? "#42D9E8" : "#1E3256"}
+            roughness={0.3}
+            metalness={0.7}
           />
         </mesh>
         <group ref={leverRef} position={[0, 1.18, 0]}>
           <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.04, 0.04, 0.48, 10]} />
-            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
+            <cylinderGeometry args={[0.032, 0.032, 0.46, 12]} />
+            <meshStandardMaterial
+              color="#94A3B8"
+              roughness={0.25}
+              metalness={0.85}
+            />
           </mesh>
           <mesh position={[0, 0.48, 0]}>
-            <sphereGeometry args={[0.13, 14, 14]} />
-            <meshToonMaterial
-              color={props.zeroG ? "#38BDF8" : "#FFB830"}
-              emissive={props.zeroG ? "#38BDF8" : "#000000"}
-              emissiveIntensity={props.zeroG ? 0.6 : 0}
-              gradientMap={toonGradient}
+            <sphereGeometry args={[0.1, 16, 16]} />
+            <meshStandardMaterial
+              color={props.zeroG ? "#42D9E8" : "#F5B84B"}
+              emissive={props.zeroG ? "#42D9E8" : "#F5B84B"}
+              emissiveIntensity={props.zeroG ? 0.8 : 0.28}
+              roughness={0.25}
+              metalness={0.4}
             />
           </mesh>
         </group>
       </group>
 
-      {/* Instrumentos de laboratório que flutuam de verdade quando Gravidade Zero está LIGADA! */}
-      <group ref={floatPropsRef}>
-        {/* Giroscópio orbital ao lado da alavanca Zero-G */}
-        <group position={[7.4, 0.6, -3.5]}>
-          <mesh>
-            <sphereGeometry args={[0.16, 14, 14]} />
-            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
-          </mesh>
-          <mesh rotation={[Math.PI / 3, 0.4, 0]}>
-            <torusGeometry args={[0.28, 0.03, 8, 22]} />
-            <meshBasicMaterial color="#7DD3FC" />
-          </mesh>
-        </group>
-        {/* Cápsula de amostra espacial */}
-        <mesh position={[5.6, 0.45, -5.2]}>
-          <capsuleGeometry args={[0.12, 0.24, 6, 12]} />
-          <meshToonMaterial color="#7DD3FC" gradientMap={toonGradient} />
+      {/* Bandeja física apoiada no piso para os instrumentos de microgravidade */}
+      <group
+        position={[6.7, 0, -4.2]}
+        userData={{
+          cosmosInspector: {
+            id: "prop:zerog-tray",
+            name: "Bandeja de Amostras Zero-G",
+            sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+            purpose:
+              "Apoia o giroscópio, cápsula e octaedro quando a gravidade está ligada",
+            animated: false,
+            linkedStationOrToy: "toy-zerog",
+          },
+        }}
+      >
+        <mesh position={[0, 0.34, 0]}>
+          <cylinderGeometry args={[0.28, 0.38, 0.68, 16]} />
+          <meshStandardMaterial
+            color="#0B1322"
+            roughness={0.4}
+            metalness={0.62}
+          />
         </mesh>
-        {/* Esfera magnética de telemetria */}
-        <mesh position={[7.1, 1.25, -5.1]}>
-          <octahedronGeometry args={[0.16, 0]} />
-          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+        <mesh position={[0, 0.72, 0]}>
+          <boxGeometry args={[1.65, 0.06, 1.35]} />
+          <meshStandardMaterial
+            color="#152238"
+            roughness={0.32}
+            metalness={0.68}
+          />
+        </mesh>
+        <mesh position={[0, 0.76, 0]}>
+          <boxGeometry args={[1.68, 0.02, 1.38]} />
+          <meshBasicMaterial color="#42D9E8" transparent opacity={0.4} />
         </mesh>
       </group>
 
-      {/* 2. MINI-FOGUETE LANÇÁVEL (-6.4, -4.4) */}
-      <group position={[-6.4, 0, -4.4]}>
+      {/* Instrumentos de laboratório: repousam na bandeja com gravidade e flutuam em Zero-G */}
+      <group
+        ref={floatPropsRef}
+        userData={{
+          cosmosInspector: {
+            id: "prop:zerog-instruments",
+            name: "Instrumentos de Teste Zero-G",
+            sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+            purpose:
+              "Demonstram visualmente a ausência de peso quando Gravidade Zero é ativada",
+            animated: true,
+            linkedStationOrToy: "toy-zerog",
+          },
+        }}
+      >
+        <group position={[6.28, 0.94, -3.95]}>
+          <mesh>
+            <sphereGeometry args={[0.14, 16, 16]} />
+            <meshStandardMaterial
+              color="#94A3B8"
+              roughness={0.28}
+              metalness={0.78}
+            />
+          </mesh>
+          <mesh rotation={[Math.PI / 3, 0.4, 0]}>
+            <torusGeometry args={[0.22, 0.02, 10, 28]} />
+            <meshBasicMaterial color="#42D9E8" />
+          </mesh>
+        </group>
+        <mesh position={[6.82, 0.91, -4.52]}>
+          <capsuleGeometry args={[0.1, 0.2, 8, 14]} />
+          <meshStandardMaterial
+            color="#56B4FF"
+            roughness={0.3}
+            metalness={0.58}
+          />
+        </mesh>
+        <mesh position={[7.15, 0.92, -3.88]}>
+          <octahedronGeometry args={[0.12, 0]} />
+          <meshStandardMaterial
+            color="#F5B84B"
+            roughness={0.3}
+            metalness={0.62}
+          />
+        </mesh>
+      </group>
+
+      {/* 2. MINI-FOGUETE LANÇÁVEL (-5.6, -5.2) */}
+      <group position={[-5.6, 0, -5.2]}>
         <mesh position={[0, 0.48, 0]}>
-          <cylinderGeometry args={[0.58, 0.68, 0.96, 18]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <cylinderGeometry args={[0.52, 0.62, 0.96, 24]} />
+          <meshStandardMaterial
+            color="#0D1628"
+            roughness={0.38}
+            metalness={0.62}
+          />
         </mesh>
         <mesh position={[0, 0.98, 0]}>
-          <cylinderGeometry args={[0.6, 0.6, 0.08, 18]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          <cylinderGeometry args={[0.55, 0.55, 0.05, 24]} />
+          <meshStandardMaterial
+            color="#1E3256"
+            roughness={0.28}
+            metalness={0.75}
+          />
         </mesh>
         <group ref={rocketRef} position={[0, 1.05, 0]}>
           <mesh position={[0, 0.42, 0]}>
-            <capsuleGeometry args={[0.16, 0.46, 8, 14]} />
-            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
+            <capsuleGeometry args={[0.14, 0.46, 10, 18]} />
+            <meshStandardMaterial
+              color="#CBD5E1"
+              roughness={0.3}
+              metalness={0.5}
+            />
           </mesh>
           <mesh position={[0, 0.8, 0]}>
-            <coneGeometry args={[0.16, 0.26, 14]} />
-            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+            <coneGeometry args={[0.14, 0.24, 16]} />
+            <meshStandardMaterial
+              color="#56B4FF"
+              roughness={0.32}
+              metalness={0.55}
+            />
           </mesh>
-          <mesh position={[0, 0.48, 0.14]}>
-            <sphereGeometry args={[0.07, 12, 12]} />
-            <meshBasicMaterial color="#38BDF8" />
+          <mesh position={[0, 0.48, 0.12]}>
+            <sphereGeometry args={[0.055, 14, 14]} />
+            <meshBasicMaterial color="#42D9E8" />
           </mesh>
           {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a) => (
             <mesh
               key={a}
-              position={[Math.cos(a) * 0.18, 0.18, Math.sin(a) * 0.18]}
+              position={[Math.cos(a) * 0.16, 0.18, Math.sin(a) * 0.16]}
               rotation={[0, -a, 0]}
             >
-              <boxGeometry args={[0.16, 0.24, 0.04]} />
-              <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+              <boxGeometry args={[0.14, 0.22, 0.03]} />
+              <meshStandardMaterial
+                color="#1E3256"
+                roughness={0.35}
+                metalness={0.68}
+              />
             </mesh>
           ))}
           <mesh
@@ -772,21 +1028,29 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             rotation={[Math.PI, 0, 0]}
             visible={false}
           >
-            <coneGeometry args={[0.14, 0.55, 12]} />
-            <meshBasicMaterial color="#FFB830" />
+            <coneGeometry args={[0.13, 0.52, 14]} />
+            <meshBasicMaterial color="#56B4FF" />
           </mesh>
         </group>
       </group>
 
-      {/* 3. BALANÇA DE GRAVIDADE PLANETÁRIA (-6.4, 4.4) */}
-      <group position={[-6.4, 0, 4.4]}>
+      {/* 3. BALANÇA DE GRAVIDADE PLANETÁRIA (-5.6, 5.2) */}
+      <group position={[-5.6, 0, 5.2]}>
         <mesh position={[0, 0.14, 0]}>
           <cylinderGeometry args={[0.72, 0.8, 0.28, 20]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.38}
+            metalness={0.64}
+          />
         </mesh>
         <mesh position={[0, 0.3, 0]}>
           <cylinderGeometry args={[0.56, 0.56, 0.06, 20]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#F5B84B"
+            roughness={0.3}
+            metalness={0.68}
+          />
         </mesh>
         <group ref={weightPlanetRef} position={[0, 1.72, 0]}>
           <mesh>
@@ -797,9 +1061,10 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
                 20,
               ]}
             />
-            <meshToonMaterial
+            <meshStandardMaterial
               color={weightSample.color}
-              gradientMap={toonGradient}
+              roughness={0.52}
+              metalness={0.14}
             />
           </mesh>
           {weightSample.name === "Saturno" && (
@@ -816,62 +1081,74 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </group>
       </group>
 
-      {/* 4. ESTUFA HIDROPÔNICA ESPACIAL VEGGIE (6.4, 4.4) */}
-      <group position={[6.4, 0, 4.4]}>
+      {/* 4. ESTUFA HIDROPÔNICA ESPACIAL VEGGIE (5.6, 5.2) */}
+      <group position={[5.6, 0, 5.2]}>
         <mesh position={[0, 0.45, 0]}>
           <cylinderGeometry args={[0.68, 0.76, 0.9, 20]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#1B2A46"
+            roughness={0.36}
+            metalness={0.58}
+          />
         </mesh>
         <group ref={plantsRef} position={[0, 0.92, 0]}>
           {([-0.24, 0, 0.24] as const).map((px, i) => (
             <group key={px} position={[px, 0, (i - 1) * 0.14]}>
               <mesh position={[0, 0.22, 0]}>
                 <dodecahedronGeometry args={[0.22, 0]} />
-                <meshToonMaterial
-                  color={props.hydroponicsLit ? "#4ADE80" : "#22C55E"}
-                  emissive={props.hydroponicsLit ? "#4ADE80" : "#000000"}
+                <meshStandardMaterial
+                  color={props.hydroponicsLit ? "#34D399" : "#22C55E"}
+                  emissive={props.hydroponicsLit ? "#34D399" : "#000000"}
                   emissiveIntensity={props.hydroponicsLit ? 0.35 : 0}
-                  gradientMap={toonGradient}
+                  roughness={0.62}
+                  metalness={0.08}
                 />
               </mesh>
             </group>
           ))}
         </group>
-        {/* Redoma de vidro + luz LED Veggie rosa/violeta da ISS */}
         <mesh position={[0, 1.32, 0]}>
           <sphereGeometry
             args={[0.68, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2]}
           />
           <meshBasicMaterial
-            color={props.hydroponicsLit ? "#F472B6" : "#BAE6FD"}
+            color={props.hydroponicsLit ? "#73BFFF" : "#42D9E8"}
             transparent
-            opacity={props.hydroponicsLit ? 0.34 : 0.18}
+            opacity={props.hydroponicsLit ? 0.28 : 0.14}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
         </mesh>
       </group>
 
-      {/* 5. TELESCÓPIO INFRAVERMELHO DE CÚPULA COM ESCOTILHA NO TETO (Ala Norte: 4.2, -16.8) */}
-      <group position={[4.2, 0, -16.8]}>
+      {/* 5. TELESCÓPIO INFRAVERMELHO COM ESCOTILHA NO TETO (Ala Norte: 3.6, -15.4) */}
+      <group position={[3.6, 0, -15.4]}>
         <mesh position={[0, 0.55, 0]}>
           <cylinderGeometry args={[0.24, 0.52, 1.1, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.36}
+            metalness={0.65}
+          />
         </mesh>
         <group ref={telescopeTubeRef} position={[0, 1.25, 0]}>
           <group ref={telescopeTiltRef} rotation={[-0.62, 0, 0]}>
             <mesh>
               <cylinderGeometry args={[0.18, 0.24, 1.45, 16]} />
-              <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
+              <meshStandardMaterial
+                color="#CBD5E1"
+                roughness={0.32}
+                metalness={0.55}
+              />
             </mesh>
             <mesh position={[0, 0.74, 0]}>
               <cylinderGeometry args={[0.2, 0.2, 0.1, 16]} />
-              <meshBasicMaterial color="#38BDF8" />
+              <meshBasicMaterial color="#42D9E8" />
             </mesh>
             <mesh ref={telescopeBeamRef} position={[0, 3.6, 0]} visible={false}>
               <cylinderGeometry args={[0.06, 0.24, 5.8, 12, 1, true]} />
               <meshBasicMaterial
-                color="#4ADE80"
+                color="#34D399"
                 transparent
                 opacity={0.45}
                 depthWrite={false}
@@ -880,128 +1157,160 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
           </group>
         </group>
 
-        {/* Moldura + Escotilha Motorizada no Teto que abre para o espaço profundo! */}
-        <group position={[0, 5.35, 0]}>
-          {/* Moldura luminosa da cúpula de observação */}
+        {/* Moldura + Escotilha Motorizada exatamente no teto da Ala Norte (y=4.56) */}
+        <group position={[0, 4.56, 0]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[1.65, 0.14, 10, 28]} />
-            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+            <torusGeometry args={[1.55, 0.12, 10, 28]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.3}
+              metalness={0.72}
+            />
           </mesh>
-          {/* Portal estrelado que revela o céu profundo quando a escotilha abre */}
           <mesh
             ref={telescopeSkyPortalRef}
-            position={[0, 0.12, 0]}
+            position={[0, 0.1, 0]}
             rotation={[Math.PI / 2, 0, 0]}
             visible={false}
           >
-            <circleGeometry args={[1.58, 24]} />
-            <meshBasicMaterial color="#05081A" side={THREE.DoubleSide} />
+            <circleGeometry args={[1.48, 24]} />
+            <meshBasicMaterial color="#050912" side={THREE.DoubleSide} />
           </mesh>
-          {/* Folha esquerda da escotilha */}
-          <mesh ref={telescopeHatchLRef} position={[-0.78, -0.02, 0]}>
-            <boxGeometry args={[1.55, 0.14, 2.8]} />
-            <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+          <mesh ref={telescopeHatchLRef} position={[-0.74, -0.02, 0]}>
+            <boxGeometry args={[1.48, 0.12, 2.6]} />
+            <meshStandardMaterial
+              color="#1E3050"
+              roughness={0.38}
+              metalness={0.62}
+            />
           </mesh>
-          {/* Folha direita da escotilha */}
-          <mesh ref={telescopeHatchRRef} position={[0.78, -0.02, 0]}>
-            <boxGeometry args={[1.55, 0.14, 2.8]} />
-            <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+          <mesh ref={telescopeHatchRRef} position={[0.74, -0.02, 0]}>
+            <boxGeometry args={[1.48, 0.12, 2.6]} />
+            <meshStandardMaterial
+              color="#1E3050"
+              roughness={0.38}
+              metalness={0.62}
+            />
           </mesh>
         </group>
       </group>
 
-      {/* 6. BOTÃO DE ALERTA SOLAR (Ala Leste: 14.0, -4.6) */}
-      <group position={[14.0, 0, -4.6]}>
+      {/* 6. BOTÃO DE ALERTA SOLAR (Ala Leste: 12.4, -4.4) */}
+      <group position={[12.4, 0, -4.4]}>
         <mesh position={[0, 0.5, 0]}>
           <cylinderGeometry args={[0.35, 0.44, 1.0, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.38}
+            metalness={0.64}
+          />
         </mesh>
         <mesh ref={beaconOrbRef} position={[0, 1.12, 0]}>
           <sphereGeometry args={[0.24, 16, 16]} />
-          <meshToonMaterial
+          <meshStandardMaterial
             color="#F87171"
-            emissive="#FF7A4D"
-            emissiveIntensity={0.6}
-            gradientMap={toonGradient}
+            emissive="#F87171"
+            emissiveIntensity={0.65}
+            roughness={0.28}
+            metalness={0.3}
           />
         </mesh>
       </group>
 
-      {/* 7. GLOBO CORTADO DA TERRA 3D EXPLODÍVEL (Ala Leste: 22.8, -4.4) */}
-      <group position={[22.8, 0, -4.4]}>
+      {/* 7. GLOBO CORTADO DA TERRA 3D EXPLODÍVEL (Ala Leste: 21.2, -4.4) */}
+      <group position={[21.2, 0, -4.4]}>
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.48, 0.58, 0.96, 18]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#1B2A46"
+            roughness={0.36}
+            metalness={0.62}
+          />
         </mesh>
         <group position={[0, 1.56, 0]}>
-          {/* Núcleo interno sólido dourado */}
           <mesh>
             <sphereGeometry args={[0.18, 16, 16]} />
             <meshBasicMaterial color="#FFF3B0" />
           </mesh>
-          {/* Núcleo externo laranja */}
           <mesh ref={earthOuterRef}>
             <sphereGeometry args={[0.3, 18, 18, 0, Math.PI * 1.4]} />
-            <meshToonMaterial
-              color="#FFB830"
+            <meshStandardMaterial
+              color="#F5B84B"
               side={THREE.DoubleSide}
-              gradientMap={toonGradient}
+              roughness={0.45}
+              metalness={0.3}
             />
           </mesh>
-          {/* Manto vermelho-coral */}
           <mesh ref={earthMantleRef}>
             <sphereGeometry args={[0.42, 20, 20, 0, Math.PI * 1.35]} />
-            <meshToonMaterial
-              color="#FF6B3D"
+            <meshStandardMaterial
+              color="#F97316"
               side={THREE.DoubleSide}
-              gradientMap={toonGradient}
+              roughness={0.55}
+              metalness={0.18}
             />
           </mesh>
-          {/* Crosta azul oceânica */}
           <mesh ref={earthCrustRef}>
             <sphereGeometry args={[0.52, 22, 22, 0, Math.PI * 1.3]} />
-            <meshToonMaterial
-              color="#26B7EC"
+            <meshStandardMaterial
+              color="#56B4FF"
               side={THREE.DoubleSide}
-              gradientMap={toonGradient}
+              roughness={0.48}
+              metalness={0.16}
             />
           </mesh>
         </group>
       </group>
 
-      {/* 8. SIMULADOR DE IMPACTO DE ASTEROIDES (Ala Leste: 22.8, 4.4) */}
-      <group position={[22.8, 0, 4.4]}>
+      {/* 8. SIMULADOR DE IMPACTO DE ASTEROIDES (Ala Leste: 21.2, 4.4) */}
+      <group position={[21.2, 0, 4.4]}>
         <mesh position={[0, 0.48, 0]}>
           <boxGeometry args={[1.3, 0.96, 1.3]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.38}
+            metalness={0.64}
+          />
         </mesh>
         <mesh position={[0, 0.98, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.25, 0.52, 24]} />
-          <meshBasicMaterial color="#FF7A4D" />
+          <meshBasicMaterial color="#F5B84B" />
         </mesh>
         <mesh position={[0, 1.28, 0]}>
           <dodecahedronGeometry args={[0.24, 0]} />
-          <meshToonMaterial color="#A8A29E" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#94A3B8"
+            roughness={0.78}
+            metalness={0.12}
+          />
         </mesh>
         <group ref={meteorsGroupRef} visible={false}>
           {[0, 1, 2, 3, 4].map((i) => (
             <mesh key={i}>
               <coneGeometry args={[0.08, 0.36, 8]} />
-              <meshBasicMaterial color="#FFB830" />
+              <meshBasicMaterial color="#F5B84B" />
             </mesh>
           ))}
         </group>
       </group>
 
-      {/* 9. SCANNER DE ROCHA LUNAR APOLLO (Ala Oeste: -14.2, -4.4) */}
-      <group position={[-14.2, 0, -4.4]}>
+      {/* 9. SCANNER DE ROCHA LUNAR APOLLO (Ala Oeste: -12.4, -4.6) */}
+      <group position={[-12.4, 0, -4.6]}>
         <mesh position={[0, 0.5, 0]}>
           <cylinderGeometry args={[0.48, 0.58, 1.0, 18]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#1B2A46"
+            roughness={0.36}
+            metalness={0.62}
+          />
         </mesh>
         <mesh ref={moonRockRef} position={[0, 1.65, 0]}>
           <dodecahedronGeometry args={[0.32, 1]} />
-          <meshToonMaterial color="#CBD5E1" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#CBD5E1"
+            roughness={0.82}
+            metalness={0.08}
+          />
         </mesh>
         <mesh
           ref={moonLaserRingRef}
@@ -1010,25 +1319,29 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
           visible={false}
         >
           <torusGeometry args={[0.5, 0.035, 8, 28]} />
-          <meshBasicMaterial color="#38BDF8" />
+          <meshBasicMaterial color="#42D9E8" />
         </mesh>
         <mesh position={[0, 1.65, 0]}>
           <cylinderGeometry args={[0.54, 0.54, 1.25, 20, 1, true]} />
           <meshBasicMaterial
-            color="#7DD3FC"
+            color="#73BFFF"
             transparent
-            opacity={0.14}
+            opacity={0.12}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
         </mesh>
       </group>
 
-      {/* 10. DISCO DE OURO DA VOYAGER 1977 (Ala Oeste: -14.2, 4.4) */}
-      <group position={[-14.2, 0, 4.4]}>
+      {/* 10. DISCO DE OURO DA VOYAGER 1977 (Ala Oeste: -12.4, 4.6) */}
+      <group position={[-12.4, 0, 4.6]}>
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.45, 0.55, 0.96, 18]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.38}
+            metalness={0.64}
+          />
         </mesh>
         <group
           ref={goldenRecordRef}
@@ -1037,11 +1350,12 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         >
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.52, 0.52, 0.06, 32]} />
-            <meshToonMaterial
-              color="#FFD43B"
-              emissive="#FFB830"
-              emissiveIntensity={0.35}
-              gradientMap={toonGradient}
+            <meshStandardMaterial
+              color="#F5B84B"
+              emissive="#F5B84B"
+              emissiveIntensity={0.28}
+              roughness={0.24}
+              metalness={0.85}
             />
           </mesh>
           <mesh position={[0, 0, 0.04]}>
@@ -1051,27 +1365,31 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </group>
         <mesh ref={goldenWaveRef} position={[0, 1.58, 0]} visible={false}>
           <torusGeometry args={[0.62, 0.03, 8, 28]} />
-          <meshBasicMaterial color="#FFB830" transparent opacity={0.78} />
+          <meshBasicMaterial color="#F5B84B" transparent opacity={0.78} />
         </mesh>
       </group>
 
-      {/* 11. SIMULADOR DE BURACO NEGRO 3D (Ala Sul: -4.4, 23.2) */}
-      <group position={[-4.4, 0, 23.2]}>
+      {/* 11. SIMULADOR DE BURACO NEGRO 3D (Ala Sul: -4.2, 21.4) */}
+      <group position={[-4.2, 0, 21.4]}>
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.52, 0.64, 0.96, 18]} />
-          <meshToonMaterial color="#1E1B4B" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.38}
+            metalness={0.64}
+          />
         </mesh>
         <group position={[0, 1.72, 0]}>
           <mesh>
             <sphereGeometry args={[0.3, 20, 20]} />
-            <meshBasicMaterial color="#050311" />
+            <meshBasicMaterial color="#02050A" />
           </mesh>
           <mesh ref={bhDiskRef} rotation={[Math.PI / 2.4, 0.25, 0]}>
             <ringGeometry args={[0.38, 0.96, 36]} />
             <meshBasicMaterial
-              color="#FF7A4D"
+              color="#F5B84B"
               transparent
-              opacity={0.86}
+              opacity={0.82}
               side={THREE.DoubleSide}
             />
           </mesh>
@@ -1079,9 +1397,9 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             <mesh position={[0, 0.85, 0]}>
               <coneGeometry args={[0.16, 1.4, 12, 1, true]} />
               <meshBasicMaterial
-                color="#A78BFA"
+                color="#73BFFF"
                 transparent
-                opacity={0.65}
+                opacity={0.62}
                 side={THREE.DoubleSide}
                 depthWrite={false}
               />
@@ -1089,9 +1407,9 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             <mesh position={[0, -0.85, 0]} rotation={[Math.PI, 0, 0]}>
               <coneGeometry args={[0.16, 1.4, 12, 1, true]} />
               <meshBasicMaterial
-                color="#A78BFA"
+                color="#73BFFF"
                 transparent
-                opacity={0.65}
+                opacity={0.62}
                 side={THREE.DoubleSide}
                 depthWrite={false}
               />
@@ -1100,18 +1418,23 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </group>
       </group>
 
-      {/* 12. SINTETIZADOR CÓSMICO / SONIFICAÇÃO (Ala Sul: 0, 14.4) */}
-      <group position={[0, 0, 14.4]}>
+      {/* 12. SINTETIZADOR CÓSMICO / SONIFICAÇÃO (Ala Sul: -4.2, 12.2) */}
+      <group position={[-4.2, 0, 12.2]}>
         <mesh position={[0, 0.55, 0]}>
           <boxGeometry args={[1.35, 1.1, 0.65]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.38}
+            metalness={0.64}
+          />
         </mesh>
         {([-0.42, -0.14, 0.14, 0.42] as const).map((kx, idx) => (
           <mesh key={kx} position={[kx, 1.14, 0.08]}>
             <boxGeometry args={[0.2, 0.08, 0.34]} />
-            <meshToonMaterial
-              color={["#FF7A4D", "#FFB830", "#4ADE80", "#38BDF8"][idx]}
-              gradientMap={toonGradient}
+            <meshStandardMaterial
+              color={["#56B4FF", "#F5B84B", "#34D399", "#42D9E8"][idx]}
+              roughness={0.32}
+              metalness={0.55}
             />
           </mesh>
         ))}
@@ -1125,7 +1448,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               >
                 <octahedronGeometry args={[0.12, 0]} />
                 <meshBasicMaterial
-                  color={["#4ADE80", "#FFB830", "#38BDF8"][i]}
+                  color={["#34D399", "#F5B84B", "#42D9E8"][i]}
                 />
               </mesh>
             );
@@ -1133,24 +1456,29 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </group>
       </group>
 
-      {/* 13. EASTER EGG: TERMINAL DO SINAL "WOW!" 1977 (Ala Norte: -4.4, -17.2) */}
-      <group position={[-4.4, 0, -17.2]}>
+      {/* 13. EASTER EGG: TERMINAL DO SINAL "WOW!" 1977 (Ala Norte: -3.6, -15.4) */}
+      <group position={[-3.6, 0, -15.4]}>
         <mesh position={[0, 0.5, 0]}>
           <cylinderGeometry args={[0.42, 0.54, 1.0, 16]} />
-          <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#1B2A46"
+            roughness={0.36}
+            metalness={0.62}
+          />
         </mesh>
         <group ref={wowDishRef} position={[0, 1.25, 0]}>
           <mesh rotation={[0.55, 0, 0]}>
             <cylinderGeometry args={[0.62, 0.14, 0.28, 20, 1, true]} />
-            <meshToonMaterial
-              color="#EAE3D4"
+            <meshStandardMaterial
+              color="#CBD5E1"
               side={THREE.DoubleSide}
-              gradientMap={toonGradient}
+              roughness={0.35}
+              metalness={0.6}
             />
           </mesh>
           <mesh position={[0, 0.34, 0.18]}>
             <sphereGeometry args={[0.09, 12, 12]} />
-            <meshBasicMaterial color="#4ADE80" />
+            <meshBasicMaterial color="#34D399" />
           </mesh>
         </group>
         <mesh
@@ -1160,20 +1488,28 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
           visible={false}
         >
           <torusGeometry args={[0.55, 0.035, 8, 28]} />
-          <meshBasicMaterial color="#4ADE80" transparent opacity={0.8} />
+          <meshBasicMaterial color="#34D399" transparent opacity={0.8} />
         </mesh>
       </group>
 
-      {/* 14. EASTER EGG: MEMORIAL SPUTNIK & LAIKA 1957 (Ala Oeste: -23.2, -4.6) */}
-      <group position={[-23.2, 0, -4.6]}>
+      {/* 14. EASTER EGG: MEMORIAL SPUTNIK & LAIKA 1957 (Ala Oeste: -21.2, -4.6) */}
+      <group position={[-21.2, 0, -4.6]}>
         <mesh position={[0, 0.45, 0]}>
           <cylinderGeometry args={[0.44, 0.54, 0.9, 16]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#121C30"
+            roughness={0.38}
+            metalness={0.64}
+          />
         </mesh>
         <group ref={sputnikRef} position={[0, 1.68, 0]}>
           <mesh>
             <sphereGeometry args={[0.32, 20, 20]} />
-            <meshToonMaterial color="#E2E8F0" gradientMap={toonGradient} />
+            <meshStandardMaterial
+              color="#CBD5E1"
+              roughness={0.22}
+              metalness={0.86}
+            />
           </mesh>
           {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((a) => (
             <mesh
@@ -1182,26 +1518,38 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
               rotation={[Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45]}
             >
               <cylinderGeometry args={[0.015, 0.015, 0.95, 6]} />
-              <meshToonMaterial color="#CBD5E1" gradientMap={toonGradient} />
+              <meshStandardMaterial
+                color="#9AAAC0"
+                roughness={0.25}
+                metalness={0.82}
+              />
             </mesh>
           ))}
           <mesh ref={sputnikLightRef} position={[0, 0.36, 0]} visible={false}>
             <sphereGeometry args={[0.08, 10, 10]} />
-            <meshBasicMaterial color="#7DD3FC" />
+            <meshBasicMaterial color="#42D9E8" />
           </mesh>
         </group>
       </group>
 
-      {/* 15. EASTER EGG: XÍCARA DE CAFÉ ZERO-G DA ISS (Ala Sul: 4.4, 23.2) */}
-      <group position={[4.4, 0, 23.2]}>
+      {/* 15. EASTER EGG: XÍCARA DE CAFÉ ZERO-G DA ISS (Ala Sul: 4.2, 21.4) */}
+      <group position={[4.2, 0, 21.4]}>
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.42, 0.52, 0.96, 16]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#1B2A46"
+            roughness={0.36}
+            metalness={0.62}
+          />
         </mesh>
         <group ref={coffeeCupRef} position={[0, 1.32, 0]}>
           <mesh>
             <cylinderGeometry args={[0.16, 0.13, 0.26, 16]} />
-            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
+            <meshStandardMaterial
+              color="#E2ECF8"
+              roughness={0.38}
+              metalness={0.2}
+            />
           </mesh>
           <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[0.14, 14]} />
@@ -1209,9 +1557,12 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
           </mesh>
           <mesh position={[0.18, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
             <torusGeometry args={[0.08, 0.025, 8, 16]} />
-            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+            <meshStandardMaterial
+              color="#F5B84B"
+              roughness={0.3}
+              metalness={0.65}
+            />
           </mesh>
-          {/* Gotinhas flutuantes de café em microgravidade */}
           <mesh position={[0.05, 0.28, 0.04]}>
             <sphereGeometry args={[0.04, 10, 10]} />
             <meshBasicMaterial color="#92400E" />

@@ -48,3 +48,24 @@ Todo o ecossistema Cosmos — a **Nave 3D**, a **Cúpula do Sistema Solar**, o *
 - Contraste WCAG 2.1 AA/AAA testado automaticamente em `lib/design/tokens.test.ts`.
 - `prefers-reduced-motion` pausa estrelas cadentes, deriva do céu ilustrado, animações da nave, balanço da câmera e efeito de dobra.
 - Modo leve (`liteMode`) reduz DPR, nebulosas e complexidade geométrica mantendo a experiência fluida.
+
+---
+
+## 5. Voz da Nave & Auditoria Automática (Estágio M8)
+
+- **Tom de voz:** computador de bordo seco, técnico, preciso e com humor discreto (ex.: _"Gravidade opcional"_, _"Zero chutes; cada número traz origem"_).
+- **Proibições:** sem clichês de marketing genéricos (`experiência 3D imersiva`, `descubra os mistérios`, `jornada inesquecível`, `revolucionário`, `explore o universo em 3D`, etc.).
+- **Validação automática (`npm run audit:style`):** verifica em `app/` e `components/` zero cores hexadecimais hardcoded fora dos tokens, zero fontes legadas e zero clichês de marketing — integrado ao CI em `.github/workflows/ci.yml`.
+
+---
+
+## 6. Mapa de Capturas de Evolução (`docs/screens/`)
+
+- `docs/screens/m1/` — HUD de fileira única, menu Config e responsividade mobile
+- `docs/screens/m2/` — Direção de arte da nave, piso sem moiré e sinalização por ala
+- `docs/screens/m3/` — Sistema Solar único, foguete iluminado, sondas e 12 galáxias
+- `docs/screens/m4/` — Enciclopédia (433 verbetes) e 30 Arquivos Classificados
+- `docs/screens/m5/` — Códice, emblemas, 4 mini-jogos e Meu Céu
+- `docs/screens/m6/` — Sala ao Vivo (Supabase Realtime + pontuação no servidor) e Esquadrão sem chat livre
+- `docs/screens/m7/` — Página 404 "Sinal perdido" (Apollo 13) e Diário de Easter Eggs (20 segredos)
+- `docs/screens/m8/` — Capturas finais de entrega desktop (`1440×900`) e mobile (`390×844`)

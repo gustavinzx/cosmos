@@ -1,8 +1,9 @@
 import { connection, NextResponse } from "next/server";
 import { z } from "zod";
+import { sanitizeNickname } from "@/lib/multiplayer/moderation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const NicknameSchema = z.object({
+const ProfileUpdateSchema = z.object({
   nickname: z
     .string()
     .trim()
@@ -11,7 +12,9 @@ const NicknameSchema = z.object({
     .regex(
       /^[A-Za-zÀ-ÿ0-9_.\- ]+$/,
       "Use apenas letras, números, espaços, ponto, hífen ou sublinhado."
-    ),
+    )
+    .optional(),
+  rankingOptIn: z.boolean().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -47,24 +50,34 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const parsed = NicknameSchema.safeParse(body);
+  const parsed = ProfileUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       {
         ok: false,
-        error: parsed.error.issues[0]?.message ?? "Apelido inválido.",
+        error: parsed.error.issues[0]?.message ?? "Dados de perfil inválidos.",
       },
       { status: 400 }
     );
   }
 
+  const patch: {
+    id: string;
+    nickname?: string;
+    ranking_opt_in?: boolean;
+  } = { id: user.id };
+
+  if (parsed.data.nickname !== undefined) {
+    patch.nickname = sanitizeNickname(parsed.data.nickname);
+  }
+  if (parsed.data.rankingOptIn !== undefined) {
+    patch.ranking_opt_in = parsed.data.rankingOptIn;
+  }
+
   const { data, error } = await supabase
     .from("profiles")
-    .upsert(
-      { id: user.id, nickname: parsed.data.nickname },
-      { onConflict: "id" }
-    )
-    .select("nickname")
+    .upsert(patch, { onConflict: "id" })
+    .select("nickname, ranking_opt_in")
     .single();
 
   if (error) {
@@ -78,10 +91,14 @@ export async function PATCH(request: Request) {
       );
     }
     return NextResponse.json(
-      { ok: false, error: "Não foi possível atualizar seu apelido." },
+      { ok: false, error: "Não foi possível atualizar seu perfil." },
       { status: 500 }
     );
   }
 
-  return NextResponse.json({ ok: true, nickname: data.nickname });
+  return NextResponse.json({
+    ok: true,
+    nickname: data.nickname,
+    rankingOptIn: Boolean(data.ranking_opt_in),
+  });
 }

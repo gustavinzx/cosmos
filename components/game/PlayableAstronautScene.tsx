@@ -3,6 +3,14 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
+import {
+  computeHeadLookYaw,
+  createInitialAstronautFsm,
+  detectFloorMaterialAt,
+  stepAstronautFsm,
+  type AstronautEmoteKind,
+} from "@/lib/game/astronaut-fsm";
+import { cosmosSound } from "@/lib/game/sound-fx";
 
 export interface PlayerKinematicState {
   x: number;
@@ -15,6 +23,11 @@ export interface PlayerKinematicState {
   isJetpacking: boolean;
   isSprinting: boolean;
   celebrateUntil: number;
+  interactUntil?: number;
+  emote?: AstronautEmoteKind | null;
+  emoteUntil?: number;
+  lookTargetPos?: readonly [number, number] | null;
+  viewMode?: "hall" | "surface";
 }
 
 interface PlayableAstronautSceneProps {
@@ -49,13 +62,13 @@ export function PlayableAstronautScene({
   const flameRRef = useRef<THREE.Mesh>(null);
   const puffsRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
-  const walkPhaseRef = useRef(0);
+  const fsmRef = useRef(createInitialAstronautFsm());
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = playerRef.current;
     const t = state.clock.elapsedTime;
-    const celebrating = performance.now() < p.celebrateUntil;
+    const nowMs = performance.now();
 
     if (rootRef.current) {
       rootRef.current.position.set(p.x, p.y, p.z);
@@ -70,126 +83,209 @@ export function PlayableAstronautScene({
 
     if (effectsReduced) return;
 
-    const moving = p.speed > 0.35 && p.isGrounded;
-    if (moving) {
-      walkPhaseRef.current += dt * (p.isSprinting ? 14.2 : 9.4);
+    const fsmOut = stepAstronautFsm(
+      fsmRef.current,
+      {
+        speed: p.speed,
+        vy: p.vy,
+        isGrounded: p.isGrounded,
+        isJetpacking: p.isJetpacking,
+        isSprinting: p.isSprinting,
+        zeroG,
+        nowMs,
+        interactUntilMs: p.interactUntil ?? 0,
+        celebrateUntilMs: p.celebrateUntil,
+        emote: p.emote ?? null,
+        emoteUntilMs: p.emoteUntil ?? 0,
+      },
+      dt
+    );
+
+    if (fsmOut.stepTriggered) {
+      cosmosSound.playFootstep(
+        detectFloorMaterialAt(p.x, p.z, p.viewMode ?? "hall"),
+        p.isSprinting
+      );
     }
-    const phase = walkPhaseRef.current;
+
+    const animState = fsmOut.state;
+    const phase = fsmOut.stridePhase;
+    const moving = animState === "walk" || animState === "run";
+    const sprinting = animState === "run";
 
     if (bodyRef.current) {
-      const bob = moving
-        ? Math.abs(Math.sin(phase)) * (p.isSprinting ? 0.12 : 0.075)
-        : !p.isGrounded
-          ? Math.sin(t * 3.0) * 0.06
-          : zeroG
-            ? Math.sin(t * 2.3) * 0.08 + 0.06
-            : Math.sin(t * 2.2) * 0.025;
-      bodyRef.current.position.y = bob;
-
-      const targetLean = !p.isGrounded
-        ? p.isJetpacking
-          ? 0.25
-          : 0.12
-        : moving
-          ? p.isSprinting
-            ? 0.22
-            : 0.1
-          : 0;
-      bodyRef.current.rotation.x = THREE.MathUtils.lerp(
-        bodyRef.current.rotation.x,
-        targetLean,
-        dt * 10
+      const targetBob = moving
+        ? Math.abs(Math.sin(phase)) * (sprinting ? 0.11 : 0.065)
+        : animState === "zero-g-float"
+          ? Math.sin(t * 2.1) * 0.09 + 0.06
+          : animState === "jump" || animState === "fall"
+            ? Math.sin(t * 3.0) * 0.04
+            : animState === "celebrate"
+              ? Math.abs(Math.sin(t * 10)) * 0.14
+              : Math.sin(t * 2.1) * 0.022;
+      bodyRef.current.position.y = THREE.MathUtils.damp(
+        bodyRef.current.position.y,
+        targetBob,
+        14,
+        dt
       );
-      bodyRef.current.rotation.z = THREE.MathUtils.lerp(
+
+      // Respiração sutil em idle + squash & stretch na aterrissagem
+      const breathY = animState === "idle" ? 1 + Math.sin(t * 2.1) * 0.02 : 1;
+      const targetScaleY =
+        animState === "jump"
+          ? 1.07
+          : animState === "land"
+            ? fsmOut.squashY
+            : breathY;
+      const targetScaleXZ =
+        animState === "jump"
+          ? 0.95
+          : animState === "land"
+            ? fsmOut.squashXZ
+            : 1 / Math.sqrt(breathY);
+      bodyRef.current.scale.set(
+        THREE.MathUtils.damp(bodyRef.current.scale.x, targetScaleXZ, 18, dt),
+        THREE.MathUtils.damp(bodyRef.current.scale.y, targetScaleY, 18, dt),
+        THREE.MathUtils.damp(bodyRef.current.scale.z, targetScaleXZ, 18, dt)
+      );
+
+      const targetLeanX =
+        animState === "jetpack"
+          ? 0.28
+          : animState === "zero-g-float"
+            ? Math.sin(t * 1.3) * 0.14
+            : animState === "fall"
+              ? -0.1
+              : animState === "interact"
+                ? 0.12
+                : sprinting
+                  ? 0.22
+                  : moving
+                    ? 0.1
+                    : 0;
+      bodyRef.current.rotation.x = THREE.MathUtils.damp(
+        bodyRef.current.rotation.x,
+        targetLeanX,
+        10,
+        dt
+      );
+
+      const targetRollZ = moving
+        ? Math.sin(phase) * 0.06
+        : animState === "celebrate"
+          ? Math.sin(t * 13) * 0.14
+          : animState === "zero-g-float"
+            ? Math.cos(t * 1.1) * 0.12
+            : 0;
+      bodyRef.current.rotation.z = THREE.MathUtils.damp(
         bodyRef.current.rotation.z,
-        moving
-          ? Math.sin(phase) * 0.07
-          : celebrating
-            ? Math.sin(t * 14) * 0.15
-            : zeroG
-              ? Math.sin(t * 1.6) * 0.06
-              : 0,
-        dt * 10
+        targetRollZ,
+        10,
+        dt
       );
     }
 
     if (leftLegRef.current && rightLegRef.current) {
-      if (!p.isGrounded) {
-        leftLegRef.current.rotation.x = THREE.MathUtils.lerp(
-          leftLegRef.current.rotation.x,
-          -0.42,
-          dt * 10
-        );
-        rightLegRef.current.rotation.x = THREE.MathUtils.lerp(
-          rightLegRef.current.rotation.x,
-          0.32,
-          dt * 10
-        );
+      let lTarget = 0;
+      let rTarget = 0;
+      if (animState === "jump") {
+        lTarget = -0.5;
+        rTarget = 0.24;
+      } else if (animState === "fall" || animState === "jetpack") {
+        lTarget = -0.28 + Math.sin(t * 6) * 0.06;
+        rTarget = 0.28 - Math.sin(t * 6) * 0.06;
+      } else if (animState === "zero-g-float") {
+        lTarget = -0.24 + Math.sin(t * 1.6) * 0.18;
+        rTarget = 0.2 + Math.cos(t * 1.4) * 0.18;
+      } else if (animState === "land") {
+        lTarget = -0.2;
+        rTarget = 0.2;
       } else if (moving) {
-        const amp = p.isSprinting ? 0.85 : 0.54;
-        leftLegRef.current.rotation.x = Math.sin(phase) * amp;
-        rightLegRef.current.rotation.x = -Math.sin(phase) * amp;
-      } else {
-        leftLegRef.current.rotation.x = THREE.MathUtils.lerp(
-          leftLegRef.current.rotation.x,
-          0,
-          dt * 8
-        );
-        rightLegRef.current.rotation.x = THREE.MathUtils.lerp(
-          rightLegRef.current.rotation.x,
-          0,
-          dt * 8
-        );
+        const amp = sprinting ? 0.86 : 0.56;
+        lTarget = Math.sin(phase) * amp;
+        rTarget = -Math.sin(phase) * amp;
       }
+      leftLegRef.current.rotation.x = THREE.MathUtils.damp(
+        leftLegRef.current.rotation.x,
+        lTarget,
+        14,
+        dt
+      );
+      rightLegRef.current.rotation.x = THREE.MathUtils.damp(
+        rightLegRef.current.rotation.x,
+        rTarget,
+        14,
+        dt
+      );
     }
 
     if (leftArmRef.current && rightArmRef.current) {
-      if (celebrating) {
-        leftArmRef.current.rotation.z = 2.6 + Math.sin(t * 14) * 0.22;
-        rightArmRef.current.rotation.z = -2.6 - Math.sin(t * 14) * 0.22;
-        leftArmRef.current.rotation.x = 0;
-        rightArmRef.current.rotation.x = 0;
-      } else if (!p.isGrounded) {
-        leftArmRef.current.rotation.z = THREE.MathUtils.lerp(
-          leftArmRef.current.rotation.z,
-          0.92,
-          dt * 10
-        );
-        rightArmRef.current.rotation.z = THREE.MathUtils.lerp(
-          rightArmRef.current.rotation.z,
-          -0.92,
-          dt * 10
-        );
-        leftArmRef.current.rotation.x = -0.22;
-        rightArmRef.current.rotation.x = -0.22;
+      let lx = 0.08;
+      let rx = 0.08;
+      let lz = 0.24;
+      let rz = -0.24;
+      if (animState === "celebrate") {
+        lx = 0;
+        rx = 0;
+        lz = 2.6 + Math.sin(t * 14) * 0.22;
+        rz = -2.6 - Math.sin(t * 14) * 0.22;
+      } else if (animState === "wave") {
+        lx = 0.08;
+        lz = 0.28;
+        rx = -0.15;
+        rz = -2.35 + Math.sin(t * 11) * 0.36;
+      } else if (animState === "interact") {
+        lx = 0.12;
+        lz = 0.26;
+        rx = -1.25 + Math.sin(t * 10) * 0.1;
+        rz = -0.18;
+      } else if (animState === "jetpack" || animState === "fall") {
+        lx = -0.25;
+        rx = -0.25;
+        lz = 0.95;
+        rz = -0.95;
+      } else if (animState === "zero-g-float") {
+        lx = -0.15 + Math.sin(t * 1.5) * 0.16;
+        rx = -0.15 + Math.cos(t * 1.3) * 0.16;
+        lz = 0.78;
+        rz = -0.78;
+      } else if (animState === "jump") {
+        lx = -0.4;
+        rx = -0.4;
+        lz = 0.55;
+        rz = -0.55;
       } else if (moving) {
-        const amp = p.isSprinting ? 0.88 : 0.5;
-        leftArmRef.current.rotation.x = -Math.sin(phase) * amp;
-        rightArmRef.current.rotation.x = Math.sin(phase) * amp;
-        leftArmRef.current.rotation.z = 0.22;
-        rightArmRef.current.rotation.z = -0.22;
-      } else {
-        leftArmRef.current.rotation.x = THREE.MathUtils.lerp(
-          leftArmRef.current.rotation.x,
-          0.1,
-          dt * 8
-        );
-        rightArmRef.current.rotation.x = THREE.MathUtils.lerp(
-          rightArmRef.current.rotation.x,
-          0.1,
-          dt * 8
-        );
-        leftArmRef.current.rotation.z = THREE.MathUtils.lerp(
-          leftArmRef.current.rotation.z,
-          0.26,
-          dt * 8
-        );
-        rightArmRef.current.rotation.z = THREE.MathUtils.lerp(
-          rightArmRef.current.rotation.z,
-          -0.26,
-          dt * 8
-        );
+        const amp = sprinting ? 0.88 : 0.52;
+        lx = -Math.sin(phase) * amp;
+        rx = Math.sin(phase) * amp;
+        lz = 0.22;
+        rz = -0.22;
       }
+      leftArmRef.current.rotation.x = THREE.MathUtils.damp(
+        leftArmRef.current.rotation.x,
+        lx,
+        14,
+        dt
+      );
+      rightArmRef.current.rotation.x = THREE.MathUtils.damp(
+        rightArmRef.current.rotation.x,
+        rx,
+        14,
+        dt
+      );
+      leftArmRef.current.rotation.z = THREE.MathUtils.damp(
+        leftArmRef.current.rotation.z,
+        lz,
+        14,
+        dt
+      );
+      rightArmRef.current.rotation.z = THREE.MathUtils.damp(
+        rightArmRef.current.rotation.z,
+        rz,
+        14,
+        dt
+      );
     }
 
     if (eyesRef.current) {
@@ -198,14 +294,39 @@ export function PlayableAstronautScene({
     }
 
     if (headRef.current) {
-      headRef.current.rotation.y = celebrating
-        ? Math.sin(t * 10) * 0.25
-        : Math.sin(t * 0.9) * 0.05;
+      const lookYaw = computeHeadLookYaw(
+        p.x,
+        p.z,
+        p.yaw,
+        p.lookTargetPos ?? null
+      );
+      const targetHeadYaw =
+        animState === "celebrate"
+          ? Math.sin(t * 10) * 0.24
+          : animState === "wave"
+            ? Math.sin(t * 4) * 0.18
+            : lookYaw !== 0
+              ? lookYaw
+              : Math.sin(t * 0.9) * 0.06;
+      const targetHeadPitch =
+        animState === "interact" ? 0.18 : animState === "fall" ? -0.14 : 0;
+      headRef.current.rotation.y = THREE.MathUtils.damp(
+        headRef.current.rotation.y,
+        targetHeadYaw,
+        9,
+        dt
+      );
+      headRef.current.rotation.x = THREE.MathUtils.damp(
+        headRef.current.rotation.x,
+        targetHeadPitch,
+        9,
+        dt
+      );
     }
 
     const thrustScale = p.isJetpacking
       ? 1.55 + Math.sin(t * 32) * 0.34
-      : p.isSprinting && moving
+      : sprinting
         ? 0.72 + Math.sin(t * 24) * 0.18
         : !p.isGrounded
           ? 0.55
@@ -227,7 +348,7 @@ export function PlayableAstronautScene({
     }
 
     if (puffsRef.current) {
-      puffsRef.current.visible = p.isJetpacking || (p.isSprinting && moving);
+      puffsRef.current.visible = p.isJetpacking || sprinting;
       puffsRef.current.children.forEach((child, idx) => {
         const cycle = (t * 4.5 + idx * 0.33) % 1;
         child.position.y = -0.35 - cycle * 0.85;

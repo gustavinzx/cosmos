@@ -15,12 +15,16 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SpaceNewsArticle } from "@/app/api/space-news/route";
+import { ClassifiedFilesPanel } from "@/components/culture/ClassifiedFilesPanel";
+import { MinigameRunnerShell } from "@/components/study/MinigameRunnerShell";
+import { SwipeFactOrFakeGame } from "@/components/study/minigames/MemoryAndSwipeGames";
+import { CLASSIFIED_FILES } from "@/lib/culture/classified-files";
+import { getMinigameMetadata } from "@/lib/study/minigame-contract";
 import {
   ALIEN_ENIGMAS,
   COSMIC_BOOKS,
   COSMIC_FILMS,
   COSMIC_THEORIES,
-  SPACE_MYTHS_VS_FACTS,
 } from "@/lib/culture/cosmic-library";
 import { cosmosSound } from "@/lib/game/sound-fx";
 
@@ -41,9 +45,8 @@ export function CosmicCultureHub({
   onJumpToSpace,
 }: CosmicCultureHubProps = {}) {
   const [activeTab, setActiveTab] = useState<CultureTabId>("mitos");
-  const [mythGuesses, setMythGuesses] = useState<
-    Record<string, "fake" | "fato">
-  >({});
+  const [mitosMode, setMitosMode] = useState<"dossies" | "deslize">("dossies");
+  const [classifiedCount, setClassifiedCount] = useState(0);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => new Set());
   const [selectedAnswers, setSelectedAnswers] = useState<
     Record<string, number>
@@ -127,8 +130,8 @@ export function CosmicCultureHub({
   }> = [
     {
       id: "mitos",
-      label: "Fato ou Fake?",
-      badge: `${Object.keys(mythGuesses).length}/${SPACE_MYTHS_VS_FACTS.length}`,
+      label: "Arquivos Classificados",
+      badge: `${classifiedCount}/${CLASSIFIED_FILES.length}`,
       icon: HelpCircle,
     },
     {
@@ -535,96 +538,44 @@ export function CosmicCultureHub({
           ABA 5: NOTÍCIAS REAIS DO ESPAÇO (SPACEFLIGHT NEWS API V4)
          ============================================================ */}
       {activeTab === "mitos" && (
-        <section
-          aria-label="Fato ou Fake: mitos e verdades sobre o espaço"
-          className="mt-6 grid gap-4 md:grid-cols-2"
-        >
-          {SPACE_MYTHS_VS_FACTS.map((item) => {
-            const guess = mythGuesses[item.id];
-            const revealed = Boolean(guess);
-            const right = guess === item.verdict;
-            return (
-              <article
-                key={item.id}
-                className="cosmos-toon-panel flex flex-col justify-between p-5"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="cosmos-toon-chip bg-cosmos-elevated px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-gold">
-                      Verificador Científico
-                    </span>
-                    {revealed && (
-                      <span
-                        className={`cosmos-toon-chip px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-ink ${
-                          item.verdict === "fato"
-                            ? "bg-cosmos-success"
-                            : "bg-cosmos-ignition"
-                        }`}
-                      >
-                        {item.verdict === "fato" ? "É FATO" : "É FAKE"}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-3 font-display text-base font-bold leading-snug text-cosmos-text">
-                    &ldquo;{item.claim}&rdquo;
-                  </p>
-                </div>
-
-                {!revealed ? (
-                  <div className="mt-4 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMythGuesses((prev) => ({
-                          ...prev,
-                          [item.id]: "fato",
-                        }));
-                        if (item.verdict === "fato") {
-                          cosmosSound.playStarCollect();
-                        } else {
-                          cosmosSound.playSolarAlert();
-                        }
-                      }}
-                      className="cosmos-toon-btn flex-1 bg-cosmos-success py-2 font-mono text-xs font-extrabold text-cosmos-ink"
-                    >
-                      É FATO
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMythGuesses((prev) => ({
-                          ...prev,
-                          [item.id]: "fake",
-                        }));
-                        if (item.verdict === "fake") {
-                          cosmosSound.playStarCollect();
-                        } else {
-                          cosmosSound.playSolarAlert();
-                        }
-                      }}
-                      className="cosmos-toon-btn flex-1 bg-cosmos-ignition py-2 font-mono text-xs font-extrabold text-cosmos-ink"
-                    >
-                      É FAKE
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mt-4 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3.5">
-                    <p className="font-mono text-[11px] font-extrabold uppercase text-cosmos-gold">
-                      {right ? "Você acertou · " : "Mito desmascarado · "}
-                      {item.shortVerdict}
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-cosmos-text-muted">
-                      {item.explanation}
-                    </p>
-                    <p className="mt-2 font-mono text-[10px] font-bold text-cosmos-cold">
-                      Fonte: {item.sourceLabel}
-                    </p>
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </section>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={mitosMode === "dossies"}
+              onClick={() => setMitosMode("dossies")}
+              className={`cosmos-toon-btn px-3.5 py-2 text-xs font-bold ${
+                mitosMode === "dossies"
+                  ? "bg-cosmos-gold text-cosmos-ink"
+                  : "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
+              }`}
+            >
+              Lista de Dossiês ({CLASSIFIED_FILES.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={mitosMode === "deslize"}
+              onClick={() => setMitosMode("deslize")}
+              className={`cosmos-toon-btn px-3.5 py-2 text-xs font-bold ${
+                mitosMode === "deslize"
+                  ? "bg-cosmos-gold text-cosmos-ink"
+                  : "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
+              }`}
+            >
+              Jogo: Fato ou Fake em Deslize
+            </button>
+          </div>
+          {mitosMode === "dossies" ? (
+            <ClassifiedFilesPanel onProgressChange={setClassifiedCount} />
+          ) : (
+            <MinigameRunnerShell
+              meta={getMinigameMetadata("fato-ou-fake")}
+              onComplete={() => {}}
+            >
+              {(ctrl) => <SwipeFactOrFakeGame {...ctrl} />}
+            </MinigameRunnerShell>
+          )}
+        </div>
       )}
 
       {activeTab === "noticias" && (

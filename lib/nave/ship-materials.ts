@@ -10,10 +10,10 @@ export interface ShipToonAtlas {
 }
 
 /**
- * Mapa de gradiente em 4 degraus nítidos para MeshToonMaterial (cel-shading estilo desenho).
+ * Mapa de gradiente suave mantido para compatibilidade com subcomponentes 3D.
  */
 export function createToonGradientMap(): THREE.DataTexture {
-  const levels = [96, 162, 220, 255];
+  const levels = [110, 168, 218, 255];
   const data = new Uint8Array(levels.length * 4);
   for (let i = 0; i < levels.length; i++) {
     const v = levels[i];
@@ -39,7 +39,7 @@ function makeCanvas(size = 512): {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    throw new Error("Contexto 2D indisponível para atlas ilustrado da nave.");
+    throw new Error("Contexto 2D indisponível para texturas da nave.");
   }
   return { canvas, ctx };
 }
@@ -53,258 +53,198 @@ function configureRepeatedTexture(
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = 8;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 16;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function drawHalftoneDots(
+function drawChamferedRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  step: number,
-  radius: number,
-  fill: string
+  ch: number
 ) {
-  ctx.fillStyle = fill;
-  for (let gx = x + step / 2; gx < x + w; gx += step) {
-    for (let gy = y + step / 2; gy < y + h; gy += step) {
-      ctx.beginPath();
-      ctx.arc(gx, gy, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-
-function drawComicBolts(
-  ctx: CanvasRenderingContext2D,
-  points: readonly [number, number][],
-  fill: string,
-  ink = "#14102B"
-) {
-  for (const [x, y] of points) {
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(x, y, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
+  ctx.beginPath();
+  ctx.moveTo(x + ch, y);
+  ctx.lineTo(x + w - ch, y);
+  ctx.lineTo(x + w, y + ch);
+  ctx.lineTo(x + w, y + h - ch);
+  ctx.lineTo(x + w - ch, y + h);
+  ctx.lineTo(x + ch, y + h);
+  ctx.lineTo(x, y + h - ch);
+  ctx.lineTo(x, y + ch);
+  ctx.closePath();
 }
 
 /**
- * Gera atlas ilustrado em estilo desenho / graphic novel espacial (inspirado em
- * Kurzgesagt + Outer Wilds + Sable): paredes em cerâmica creme-marfim luminosa,
- * piso ardósia azul-petróleo com placas desenhadas, portas amarelo-solar/cobalto
- * com listras de aviso e traços de nanquim (#14102B).
+ * Gera texturas aeroespaciais escuras e minimalistas (Design v6):
+ * - Piso em placas de titânio acetinado escuro sem moiré
+ * - Paredes em aço-azulado modular escuro com friso fino ciano
+ * - Teto técnico grafite com difusores de luz fria
+ * - Comportas em titânio grafite sem listras infantis
  */
 export function createShipToonAtlas(): ShipToonAtlas {
   const S = 512;
-  const INK = "#14102B";
 
-  // 1. PISO ARDÓSIA ILUSTRADO
-  const f = makeCanvas(S);
-  f.ctx.fillStyle = "#2A3F68";
-  f.ctx.fillRect(0, 0, S, S);
+  // 1. PISO TITÂNIO ESCURO ACETINADO 1024×1024 (baixa frequência, zero moiré)
+  const FS = 1024;
+  const f = makeCanvas(FS);
+  f.ctx.fillStyle = "#080E1A";
+  f.ctx.fillRect(0, 0, FS, FS);
 
-  for (const gx of [0, 256]) {
-    for (const gy of [0, 256]) {
-      // Base da placa com leve variação tonal
-      f.ctx.fillStyle = (gx + gy) % 512 === 0 ? "#2E4570" : "#273B62";
-      f.ctx.fillRect(gx + 6, gy + 6, 244, 244);
+  for (const gx of [0, 512]) {
+    for (const gy of [0, 512]) {
+      const alt = (gx + gy) % 1024 === 0;
+      const base = alt ? "#0E1729" : "#0B1322";
 
-      // Centro antiderrapante ilustrado com grade suave
-      f.ctx.fillStyle = "#213356";
-      f.ctx.fillRect(gx + 34, gy + 34, 188, 188);
-      f.ctx.strokeStyle = INK;
-      f.ctx.lineWidth = 4;
-      f.ctx.strokeRect(gx + 34, gy + 34, 188, 188);
-
-      // Barras desenhadas na grade
-      f.ctx.fillStyle = "#3E5D94";
-      for (let t = 52; t < 210; t += 24) {
-        f.ctx.fillRect(gx + 52, gy + t, 152, 8);
-      }
-
-      // Contorno nanquim da placa + brilho superior
-      f.ctx.strokeStyle = "#4F71AE";
-      f.ctx.lineWidth = 3;
-      f.ctx.beginPath();
-      f.ctx.moveTo(gx + 10, gy + 246);
-      f.ctx.lineTo(gx + 10, gy + 10);
-      f.ctx.lineTo(gx + 246, gy + 10);
+      drawChamferedRectPath(f.ctx, gx + 10, gy + 10, 492, 492, 22);
+      f.ctx.fillStyle = base;
+      f.ctx.fill();
+      f.ctx.strokeStyle = "rgba(3, 6, 14, 0.85)";
+      f.ctx.lineWidth = 6;
       f.ctx.stroke();
 
-      f.ctx.strokeStyle = INK;
-      f.ctx.lineWidth = 7;
-      f.ctx.strokeRect(gx + 3, gy + 3, 250, 250);
+      // Brilho sutil de titânio acetinado
+      const grad = f.ctx.createLinearGradient(gx, gy, gx + 512, gy + 512);
+      grad.addColorStop(0, "rgba(115, 191, 255, 0.045)");
+      grad.addColorStop(0.5, "rgba(255, 255, 255, 0.015)");
+      grad.addColorStop(1, "rgba(2, 5, 12, 0.14)");
+      f.ctx.fillStyle = grad;
+      f.ctx.fill();
+
+      // Friso interno discreto
+      drawChamferedRectPath(f.ctx, gx + 34, gy + 34, 444, 444, 16);
+      f.ctx.strokeStyle = "rgba(66, 217, 232, 0.07)";
+      f.ctx.lineWidth = 2;
+      f.ctx.stroke();
+
+      // Risco técnico ultrafino
+      f.ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
+      f.ctx.fillRect(gx + 86, gy + 252, 340, 4);
     }
   }
-  drawComicBolts(
-    f.ctx,
-    [
-      [20, 20],
-      [236, 20],
-      [20, 236],
-      [236, 236],
-      [276, 20],
-      [492, 20],
-      [276, 236],
-      [492, 236],
-      [20, 276],
-      [236, 276],
-      [20, 492],
-      [236, 492],
-      [276, 276],
-      [492, 276],
-      [276, 492],
-      [492, 492],
-    ],
-    "#7DD3FC"
-  );
 
-  // 2. PAREDES EM CERÂMICA CREME/MARFIM ILUSTRADA (luminosa e legível!)
+  // 2. PAREDES MODULARES AEROESPACIAIS (aço-azulado escuro fosco)
   const w = makeCanvas(S);
-  w.ctx.fillStyle = "#EAE3D4";
+  const wGrad = w.ctx.createLinearGradient(0, 0, 0, S);
+  wGrad.addColorStop(0, "#101A2E");
+  wGrad.addColorStop(0.7, "#131F36");
+  wGrad.addColorStop(1, "#09101F");
+  w.ctx.fillStyle = wGrad;
   w.ctx.fillRect(0, 0, S, S);
-  drawHalftoneDots(w.ctx, 0, 0, S, 370, 24, 2, "rgba(38, 56, 102, 0.08)");
 
-  // Rodapé azul-cobalto desenhado
-  w.ctx.fillStyle = "#2A4A85";
+  // Rodapé anodizado escuro
+  w.ctx.fillStyle = "#080E1B";
   w.ctx.fillRect(0, 382, S, 130);
-  // Faixa coral Ignição no topo do rodapé
-  w.ctx.fillStyle = "#FF6B3D";
-  w.ctx.fillRect(0, 368, S, 14);
-  w.ctx.strokeStyle = INK;
-  w.ctx.lineWidth = 5;
-  w.ctx.beginPath();
-  w.ctx.moveTo(0, 368);
-  w.ctx.lineTo(S, 368);
-  w.ctx.moveTo(0, 382);
-  w.ctx.lineTo(S, 382);
-  w.ctx.stroke();
 
-  // Painéis modulares desenhados
+  // Filete horizontal fino em ciano
+  w.ctx.fillStyle = "rgba(66, 217, 232, 0.65)";
+  w.ctx.fillRect(0, 378, S, 3);
+
   for (const x of [0, 256]) {
-    w.ctx.strokeStyle = INK;
-    w.ctx.lineWidth = 6;
-    w.ctx.beginPath();
-    w.ctx.moveTo(x, 0);
-    w.ctx.lineTo(x, S);
-    w.ctx.stroke();
+    w.ctx.fillStyle = "#070C17";
+    w.ctx.fillRect(x, 0, 4, S);
+    w.ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
+    w.ctx.fillRect(x + 4, 0, 1.5, 378);
 
-    // Quadro chanfrado creme claro com sombra deslocada estilo HQ
-    w.ctx.fillStyle = "rgba(20, 16, 43, 0.14)";
-    w.ctx.fillRect(x + 30, 88, 206, 244);
-
-    w.ctx.fillStyle = "#F5EFE4";
-    w.ctx.fillRect(x + 22, 80, 206, 244);
-    w.ctx.strokeStyle = INK;
-    w.ctx.lineWidth = 4.5;
-    w.ctx.strokeRect(x + 22, 80, 206, 244);
-
-    // Etiqueta turquesa + código
-    w.ctx.fillStyle = "#38BDF8";
-    w.ctx.fillRect(x + 38, 100, 92, 22);
-    w.ctx.strokeStyle = INK;
-    w.ctx.lineWidth = 2.5;
-    w.ctx.strokeRect(x + 38, 100, 92, 22);
-
-    w.ctx.fillStyle = INK;
-    w.ctx.font = "700 13px monospace";
-    w.ctx.fillText("COSMOS-04", x + 46, 116);
-
-    // Grade de ventilação desenhada
-    for (let v = 0; v < 4; v++) {
-      w.ctx.fillStyle = "#2A4A85";
-      w.ctx.fillRect(x + 42, 258 + v * 12, 112, 5);
-    }
-
-    // Luzinha amarela redonda estilo cartoon
-    w.ctx.fillStyle = "#FFB830";
-    w.ctx.beginPath();
-    w.ctx.arc(x + 196, 111, 8, 0, Math.PI * 2);
+    // Painel rebaixado elegante
+    drawChamferedRectPath(w.ctx, x + 20, 48, 216, 294, 10);
+    w.ctx.fillStyle = "#0F182B";
     w.ctx.fill();
-    w.ctx.strokeStyle = INK;
-    w.ctx.lineWidth = 2.5;
+    w.ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    w.ctx.lineWidth = 2;
     w.ctx.stroke();
+
+    // Ventilação horizontal fina
+    for (let v = 0; v < 4; v++) {
+      w.ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
+      w.ctx.fillRect(x + 40, 280 + v * 11, 144, 3);
+    }
+
+    // Indicador mínimo de status
+    w.ctx.fillStyle = "#42D9E8";
+    w.ctx.beginPath();
+    w.ctx.arc(x + 210, 74, 3.5, 0, Math.PI * 2);
+    w.ctx.fill();
   }
 
-  // 3. TETO CLARO ILUSTRADO
+  // 3. TETO TÉCNICO ESCURO COM DIFUSORES SUAVES
   const c = makeCanvas(S);
-  c.ctx.fillStyle = "#D8D3E6";
+  c.ctx.fillStyle = "#070C17";
   c.ctx.fillRect(0, 0, S, S);
-  for (let gx = 16; gx < S; gx += 128) {
-    for (let gy = 16; gy < S; gy += 128) {
-      c.ctx.fillStyle = "#EAE6F5";
-      c.ctx.fillRect(gx, gy, 96, 96);
-      c.ctx.strokeStyle = INK;
-      c.ctx.lineWidth = 4;
-      c.ctx.strokeRect(gx, gy, 96, 96);
+  for (const gx of [0, 256]) {
+    for (const gy of [0, 256]) {
+      drawChamferedRectPath(c.ctx, gx + 12, gy + 12, 232, 232, 10);
+      c.ctx.fillStyle = "#0D1527";
+      c.ctx.fill();
+      c.ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      c.ctx.lineWidth = 2;
+      c.ctx.stroke();
+
+      drawChamferedRectPath(c.ctx, gx + 76, gy + 114, 104, 28, 6);
+      c.ctx.fillStyle = "rgba(226, 236, 248, 0.18)";
+      c.ctx.fill();
+      c.ctx.strokeStyle = "rgba(66, 217, 232, 0.35)";
+      c.ctx.lineWidth = 1.5;
+      c.ctx.stroke();
     }
   }
 
-  // 4. PORTAS BLINDADAS ESTILO DESENHO (amarelo-âmbar + azul-cobalto + listras HQ)
+  // 4. COMPORTAS EM TITÂNIO GRAFITE (clean, minimalista)
   const d = makeCanvas(S);
-  d.ctx.fillStyle = "#2C4D8C";
+  const dGrad = d.ctx.createLinearGradient(0, 0, S, S);
+  dGrad.addColorStop(0, "#0F182A");
+  dGrad.addColorStop(0.5, "#192742");
+  dGrad.addColorStop(1, "#0B1322");
+  d.ctx.fillStyle = dGrad;
   d.ctx.fillRect(0, 0, S, S);
-  drawHalftoneDots(d.ctx, 0, 0, S, S, 20, 2, "rgba(255,255,255,0.08)");
 
-  // Painéis superior e inferior em amarelo-solar ilustrado
-  for (const py of [28, 304]) {
-    d.ctx.fillStyle = "#FFB830";
-    d.ctx.fillRect(28, py, S - 56, 178);
-    d.ctx.strokeStyle = INK;
-    d.ctx.lineWidth = 6;
-    d.ctx.strokeRect(28, py, S - 56, 178);
-
-    // Brilho diagonal branco estilo desenho animado
-    d.ctx.fillStyle = "rgba(255,255,255,0.34)";
-    d.ctx.beginPath();
-    d.ctx.moveTo(46, py + 160);
-    d.ctx.lineTo(116, py + 16);
-    d.ctx.lineTo(148, py + 16);
-    d.ctx.lineTo(78, py + 160);
-    d.ctx.closePath();
+  for (const py of [28, 284]) {
+    drawChamferedRectPath(d.ctx, 28, py, S - 56, 200, 12);
+    d.ctx.fillStyle = "#121E36";
     d.ctx.fill();
+    d.ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+    d.ctx.lineWidth = 2.5;
+    d.ctx.stroke();
   }
 
-  // Barra central de travamento com listras diagonais pretas e coral
-  d.ctx.fillStyle = "#FF6B3D";
-  d.ctx.fillRect(0, 224, S, 64);
-  d.ctx.fillStyle = INK;
-  for (let sx = -40; sx < S + 60; sx += 52) {
-    d.ctx.beginPath();
-    d.ctx.moveTo(sx, 288);
-    d.ctx.lineTo(sx + 26, 224);
-    d.ctx.lineTo(sx + 48, 224);
-    d.ctx.lineTo(sx + 22, 288);
-    d.ctx.closePath();
-    d.ctx.fill();
-  }
-  d.ctx.strokeStyle = INK;
-  d.ctx.lineWidth = 7;
-  d.ctx.strokeRect(4, 4, S - 8, S - 8);
+  // Visor estreito translúcido azul-ciano
+  d.ctx.fillStyle = "#081224";
+  d.ctx.fillRect(S - 54, 52, 16, S - 104);
+  d.ctx.fillStyle = "rgba(66, 217, 232, 0.68)";
+  d.ctx.fillRect(S - 49, 78, 5, S - 156);
 
-  // 5. VIGAS E MOLDURAS EM AZUL-COBALTO ILUSTRADO
+  // Linha horizontal de travamento
+  d.ctx.fillStyle = "#09101E";
+  d.ctx.fillRect(0, 240, S, 32);
+  d.ctx.fillStyle = "rgba(86, 180, 255, 0.72)";
+  d.ctx.fillRect(36, 255, S - 112, 2.5);
+
+  d.ctx.strokeStyle = "#050912";
+  d.ctx.lineWidth = 5;
+  d.ctx.strokeRect(2, 2, S - 4, S - 4);
+
+  // 5. ESTRUTURA E MOLDURAS DE TITÂNIO
   const r = makeCanvas(256);
-  r.ctx.fillStyle = "#2E4E8E";
+  r.ctx.fillStyle = "#0B1221";
   r.ctx.fillRect(0, 0, 256, 256);
-  r.ctx.fillStyle = "#3D62AB";
-  r.ctx.fillRect(14, 14, 228, 228);
-  r.ctx.strokeStyle = INK;
-  r.ctx.lineWidth = 8;
-  r.ctx.strokeRect(4, 4, 248, 248);
+  r.ctx.fillStyle = "#131E34";
+  r.ctx.fillRect(10, 10, 236, 236);
+  r.ctx.strokeStyle = "rgba(66, 217, 232, 0.16)";
+  r.ctx.lineWidth = 2;
+  r.ctx.strokeRect(18, 18, 220, 220);
 
   return {
     toonGradient: createToonGradientMap(),
-    floorMap: configureRepeatedTexture(f.canvas, 3.2, 32),
-    wallMap: configureRepeatedTexture(w.canvas, 22, 1),
-    ceilingMap: configureRepeatedTexture(c.canvas, 3.2, 32),
+    floorMap: configureRepeatedTexture(f.canvas, 3, 3),
+    wallMap: configureRepeatedTexture(w.canvas, 6, 1),
+    ceilingMap: configureRepeatedTexture(c.canvas, 3, 3),
     doorMap: configureRepeatedTexture(d.canvas, 1, 1),
     ribMap: configureRepeatedTexture(r.canvas, 1, 2),
   };
@@ -323,41 +263,36 @@ export function createStationPlaqueTexture(
   code: string,
   title: string,
   subtitle: string,
-  accentColor = "#FF6B3D"
+  accentColor = "#42D9E8"
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 768;
-  canvas.height = 192;
+  canvas.height = 176;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    // Cartaz estilo HQ espacial: fundo creme, sombra sólida deslocada e borda grossa nanquim
-    ctx.fillStyle = "#14102B";
+    ctx.fillStyle = "#060C18";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = "#F5EFE4";
-    ctx.fillRect(10, 10, canvas.width - 28, canvas.height - 28);
-    ctx.strokeStyle = "#14102B";
-    ctx.lineWidth = 8;
-    ctx.strokeRect(10, 10, canvas.width - 28, canvas.height - 28);
+    ctx.fillStyle = "#0A1324";
+    ctx.fillRect(6, 6, canvas.width - 12, canvas.height - 12);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
 
-    // Pílula de setor colorida
     ctx.fillStyle = accentColor;
-    ctx.fillRect(30, 28, 128, 38);
-    ctx.strokeStyle = "#14102B";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(30, 28, 128, 38);
+    ctx.fillRect(8, 8, canvas.width - 16, 4);
 
-    ctx.fillStyle = "#14102B";
-    ctx.font = "800 22px monospace";
-    ctx.fillText(code, 48, 55);
+    ctx.fillStyle = accentColor;
+    ctx.font = "600 20px monospace";
+    ctx.fillText(code, 34, 56);
 
-    ctx.fillStyle = "#2C4D8C";
-    ctx.font = "700 20px monospace";
-    ctx.fillText(subtitle.toUpperCase(), 176, 54);
+    ctx.fillStyle = "#9AAAC0";
+    ctx.font = "500 17px monospace";
+    ctx.fillText(subtitle.toUpperCase(), 142, 55);
 
-    ctx.fillStyle = "#14102B";
-    ctx.font = "800 46px sans-serif";
-    ctx.fillText(title, 32, 134);
+    ctx.fillStyle = "#F1F5FC";
+    ctx.font = "600 44px sans-serif";
+    ctx.fillText(title, 34, 122);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -371,92 +306,106 @@ export function createTelemetryScreenTexture(
   headline: string,
   metricA: string,
   metricB: string,
-  alertColor = "#4ADE80"
+  alertColor = "#42D9E8"
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 320;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#171B3E";
+    ctx.fillStyle = "#060D1A";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawHalftoneDots(ctx, 0, 0, 512, 320, 20, 1.5, "rgba(125,211,252,0.1)");
 
-    // Barra superior ilustrada
-    ctx.fillStyle = "#FFB830";
-    ctx.fillRect(8, 8, canvas.width - 16, 44);
-    ctx.strokeStyle = "#14102B";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+    // Grade sutil de telemetria
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+    ctx.lineWidth = 1;
+    for (let x = 32; x < 512; x += 48) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 320);
+      ctx.stroke();
+    }
+    for (let y = 32; y < 320; y += 48) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(512, y);
+      ctx.stroke();
+    }
 
-    ctx.fillStyle = "#14102B";
-    ctx.font = "800 18px monospace";
-    ctx.fillText(headline.toUpperCase(), 22, 37);
+    ctx.strokeStyle = "rgba(66, 217, 232, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+    ctx.fillStyle = "rgba(18, 30, 54, 0.9)";
+    ctx.fillRect(6, 6, canvas.width - 12, 42);
+    ctx.fillStyle = alertColor;
+    ctx.fillRect(6, 46, canvas.width - 12, 2);
+
+    ctx.fillStyle = "#F1F5FC";
+    ctx.font = "600 15px monospace";
+    ctx.fillText(headline.toUpperCase(), 20, 32);
 
     ctx.fillStyle = alertColor;
     ctx.beginPath();
-    ctx.arc(canvas.width - 32, 30, 10, 0, Math.PI * 2);
+    ctx.arc(canvas.width - 26, 27, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#14102B";
-    ctx.lineWidth = 3;
-    ctx.stroke();
 
     if (variant === "radar") {
-      const cx = 365;
-      const cy = 185;
-      ctx.strokeStyle = "#7DD3FC";
-      ctx.lineWidth = 3;
-      for (const r of [34, 68, 100]) {
+      const cx = 370;
+      const cy = 186;
+      ctx.strokeStyle = "rgba(66, 217, 232, 0.45)";
+      ctx.lineWidth = 1.5;
+      for (const r of [32, 64, 96]) {
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.fillStyle = "#38BDF8";
+      ctx.fillStyle = "#56B4FF";
       ctx.beginPath();
-      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 7, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#FF6B3D";
+      ctx.fillStyle = "#F5B84B";
       for (const [dx, dy] of [
-        [28, -42],
-        [-58, 22],
-        [72, 48],
-        [-30, -76],
+        [28, -40],
+        [-52, 20],
+        [68, 44],
+        [-28, -70],
       ]) {
         ctx.beginPath();
-        ctx.arc(cx + dx, cy + dy, 6, 0, Math.PI * 2);
+        ctx.arc(cx + dx, cy + dy, 4, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (variant === "solar") {
       ctx.strokeStyle = alertColor;
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       for (let x = 24; x < 488; x += 8) {
-        const y = 182 + Math.sin(x * 0.05) * 32 + Math.cos(x * 0.13) * 16;
+        const y = 182 + Math.sin(x * 0.05) * 28 + Math.cos(x * 0.13) * 14;
         if (x === 24) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
     } else {
-      ctx.strokeStyle = "#FF6B3D";
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "rgba(86, 180, 255, 0.45)";
+      ctx.lineWidth = 1.5;
       for (let i = 0; i < 5; i++) {
         ctx.beginPath();
         ctx.ellipse(256, 178, 42 + i * 32, 18 + i * 12, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.fillStyle = "#FFB830";
+      ctx.fillStyle = "#F5B84B";
       ctx.beginPath();
-      ctx.arc(256, 178, 18, 0, Math.PI * 2);
+      ctx.arc(256, 178, 12, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.fillStyle = "#F5EFE4";
-    ctx.font = "800 26px sans-serif";
-    ctx.fillText(metricA, 24, 244);
+    ctx.fillStyle = "#F1F5FC";
+    ctx.font = "600 24px sans-serif";
+    ctx.fillText(metricA, 22, 248);
 
-    ctx.fillStyle = "#7DD3FC";
-    ctx.font = "600 17px monospace";
-    ctx.fillText(metricB, 24, 282);
+    ctx.fillStyle = "#42D9E8";
+    ctx.font = "500 15px monospace";
+    ctx.fillText(metricB, 22, 282);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -467,8 +416,7 @@ export function createTelemetryScreenTexture(
 export type SpacePosterTheme = "mars" | "voyager" | "jwst" | "cupula";
 
 /**
- * Pôsteres científicos retrô-cartoon (inspiração NASA JPL Visions + Kurzgesagt)
- * para decorar as paredes internas da Nave Espacial.
+ * Painéis visuais científicos escuros e minimalistas para as paredes da Nave.
  */
 export function createSpacePosterTexture(
   theme: SpacePosterTheme
@@ -479,111 +427,61 @@ export function createSpacePosterTexture(
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    const bgMap: Record<SpacePosterTheme, string> = {
-      mars: "#1B1542",
-      voyager: "#14264C",
-      jwst: "#1A133D",
-      cupula: "#13294B",
-    };
     const accentMap: Record<SpacePosterTheme, string> = {
-      mars: "#FF6B3D",
-      voyager: "#FFB830",
-      jwst: "#38BDF8",
-      cupula: "#4ADE80",
+      mars: "#F5B84B",
+      voyager: "#56B4FF",
+      jwst: "#42D9E8",
+      cupula: "#34D399",
     };
+    const accent = accentMap[theme];
 
-    // Moldura creme HQ + fundo colorido
-    ctx.fillStyle = "#F7F0DF";
+    ctx.fillStyle = "#070E1C";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#09071A";
-    ctx.lineWidth = 14;
-    ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-    ctx.fillStyle = bgMap[theme];
-    ctx.fillRect(24, 24, canvas.width - 48, 344);
-    ctx.strokeStyle = "#09071A";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(24, 24, canvas.width - 48, 344);
+    ctx.fillStyle = accent;
+    ctx.fillRect(10, 10, canvas.width - 20, 6);
 
-    // Retícula sutil + estrelinhas 4 pontas
-    drawHalftoneDots(
-      ctx,
-      28,
-      28,
-      canvas.width - 56,
-      336,
-      22,
-      1.4,
-      "rgba(255,253,245,0.12)"
-    );
-    ctx.fillStyle = "#FFFDF5";
-    for (const [sx, sy, sr] of [
-      [68, 66, 8],
-      [310, 82, 10],
-      [94, 306, 6],
-      [288, 284, 7],
-    ]) {
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - sr);
-      ctx.quadraticCurveTo(sx + sr * 0.25, sy - sr * 0.25, sx + sr, sy);
-      ctx.quadraticCurveTo(sx + sr * 0.25, sy + sr * 0.25, sx, sy + sr);
-      ctx.quadraticCurveTo(sx - sr * 0.25, sy + sr * 0.25, sx - sr, sy);
-      ctx.quadraticCurveTo(sx - sr * 0.25, sy - sr * 0.25, sx, sy - sr);
-      ctx.fill();
-    }
+    const glow = ctx.createRadialGradient(192, 196, 20, 192, 196, 160);
+    glow.addColorStop(0, "rgba(86, 180, 255, 0.22)");
+    glow.addColorStop(1, "rgba(7, 14, 28, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(20, 30, 344, 330);
 
-    // Ilustração vetorial central por tema
     if (theme === "mars") {
-      // Planeta Marte cartoon + anel de órbita
-      ctx.fillStyle = "#FF6B3D";
+      const pGrad = ctx.createRadialGradient(160, 168, 16, 192, 196, 86);
+      pGrad.addColorStop(0, "#E08E62");
+      pGrad.addColorStop(1, "#4A2218");
+      ctx.fillStyle = pGrad;
       ctx.beginPath();
-      ctx.arc(192, 196, 88, 0, Math.PI * 2);
+      ctx.arc(192, 196, 84, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = "#09071A";
-      ctx.stroke();
-      // Crateras estilizadas
-      ctx.fillStyle = "#D94826";
-      ctx.beginPath();
-      ctx.arc(158, 174, 20, 0, Math.PI * 2);
-      ctx.arc(224, 218, 14, 0, Math.PI * 2);
-      ctx.arc(196, 142, 11, 0, Math.PI * 2);
-      ctx.fill();
-      // Brilho crescente
-      ctx.strokeStyle = "#FFB830";
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.arc(192, 196, 74, Math.PI * 1.15, Math.PI * 1.55);
-      ctx.stroke();
     } else if (theme === "voyager") {
-      // Disco Dourado + anéis de Saturno
-      ctx.strokeStyle = "#7DD3FC";
-      ctx.lineWidth = 8;
+      ctx.strokeStyle = "rgba(66, 217, 232, 0.7)";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(192, 196, 126, 40, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(192, 196, 126, 36, -0.32, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = "#FFB830";
+      ctx.fillStyle = "#F5B84B";
       ctx.beginPath();
-      ctx.arc(192, 196, 76, 0, Math.PI * 2);
+      ctx.arc(192, 196, 62, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = "#09071A";
-      ctx.stroke();
-      ctx.fillStyle = "#14264C";
+      ctx.fillStyle = "#070E1C";
       ctx.beginPath();
-      ctx.arc(192, 196, 22, 0, Math.PI * 2);
+      ctx.arc(192, 196, 16, 0, Math.PI * 2);
       ctx.fill();
     } else if (theme === "jwst") {
-      // Espelhos hexagonais dourados do James Webb
-      const hexR = 30;
+      const hexR = 28;
       const centers = [
         [192, 196],
-        [192, 138],
-        [192, 254],
-        [142, 167],
-        [242, 167],
-        [142, 225],
-        [242, 225],
+        [192, 140],
+        [192, 252],
+        [144, 168],
+        [240, 168],
+        [144, 224],
+        [240, 224],
       ];
       for (const [cx, cy] of centers) {
         ctx.beginPath();
@@ -595,63 +493,96 @@ export function createSpacePosterTexture(
           else ctx.lineTo(px, py);
         }
         ctx.closePath();
-        ctx.fillStyle = cx === 192 && cy === 196 ? "#1A133D" : "#FFB830";
+        ctx.fillStyle =
+          cx === 192 && cy === 196 ? "#070E1C" : "rgba(245, 184, 75, 0.85)";
         ctx.fill();
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = "#09071A";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#050912";
         ctx.stroke();
       }
     } else {
-      // Sol cartoon com raios + órbitas rumo à Cúpula
-      ctx.strokeStyle = "#7DD3FC";
-      ctx.lineWidth = 4;
-      for (const r of [76, 108, 134]) {
+      ctx.strokeStyle = "rgba(66, 217, 232, 0.5)";
+      ctx.lineWidth = 2;
+      for (const r of [64, 96, 128]) {
         ctx.beginPath();
         ctx.arc(192, 196, r, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.fillStyle = "#FFB830";
+      ctx.fillStyle = "#F5B84B";
       ctx.beginPath();
-      ctx.arc(192, 196, 48, 0, Math.PI * 2);
+      ctx.arc(192, 196, 36, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = "#09071A";
-      ctx.stroke();
-      ctx.fillStyle = "#4ADE80";
+      ctx.fillStyle = "#56B4FF";
       ctx.beginPath();
-      ctx.arc(282, 146, 16, 0, Math.PI * 2);
+      ctx.arc(280, 152, 12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
     }
 
-    // Faixa de legenda HQ embaixo
     const titles: Record<SpacePosterTheme, [string, string]> = {
-      mars: ["VISITE MARTE", "PLANETA VERMELHO · 1,52 UA"],
+      mars: ["MARTE", "PLANETA ROCHOSO · 1,52 UA"],
       voyager: ["VOYAGER 1977", "DISCO DOURADO · INTERESTELAR"],
       jwst: ["JAMES WEBB", "INFRAVERMELHO · PONTO L2"],
-      cupula: ["RUMO À CÚPULA", "SALTO DE DOBRA · SISTEMA SOLAR"],
+      cupula: ["SISTEMA SOLAR", "OBSERVATÓRIO · ÓRBITAS 3D"],
     };
     const [headline, sub] = titles[theme];
 
-    ctx.fillStyle = accentMap[theme];
-    ctx.fillRect(24, 384, canvas.width - 48, 46);
-    ctx.strokeStyle = "#09071A";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(24, 384, canvas.width - 48, 46);
-
-    ctx.fillStyle = "#09071A";
-    ctx.font = "800 26px sans-serif";
+    ctx.fillStyle = "#F1F5FC";
+    ctx.font = "700 28px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(headline, canvas.width / 2, 416);
+    ctx.fillText(headline, canvas.width / 2, 418);
 
-    ctx.fillStyle = "#1E1B4B";
-    ctx.font = "700 15px monospace";
-    ctx.fillText(sub, canvas.width / 2, 464);
+    ctx.fillStyle = accent;
+    ctx.font = "500 14px monospace";
+    ctx.fillText(sub, canvas.width / 2, 452);
     ctx.textAlign = "left";
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Placa arquitetônica minimalista em português para cada deck e ala.
+ */
+export function createWingSignTexture(
+  deckLabel: string,
+  wingTitle: string,
+  accentHex = "#42D9E8"
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 176;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#060C18";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#0A1324";
+    ctx.fillRect(6, 6, canvas.width - 12, canvas.height - 12);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(8, 8, canvas.width - 16, 4);
+    ctx.fillRect(28, 34, 6, canvas.height - 68);
+
+    ctx.fillStyle = accentHex;
+    ctx.font = "600 22px monospace";
+    ctx.fillText(deckLabel.toUpperCase(), 54, 70);
+
+    ctx.fillStyle = "#F1F5FC";
+    ctx.font = "600 46px sans-serif";
+    ctx.fillText(wingTitle, 54, 130);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;

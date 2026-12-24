@@ -26,7 +26,7 @@ export {
 
 async function fetchJsonWithTimeout<T>(
   url: string,
-  timeoutMs = 8000
+  timeoutMs = 4500
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -52,14 +52,14 @@ let lastIssSnapshot: { atMs: number; data: IssTelemetryData } | null = null;
 
 export async function getLiveIssTelemetry(): Promise<IssTelemetryData> {
   const now = Date.now();
-  if (lastIssSnapshot && now - lastIssSnapshot.atMs < 8_000) {
+  if (lastIssSnapshot && now - lastIssSnapshot.atMs < 30_000) {
     return lastIssSnapshot.data;
   }
 
   try {
     const raw = await fetchJsonWithTimeout<RawWhereTheIssResponse>(
       "https://api.wheretheiss.at/v1/satellites/25544",
-      6000
+      2500
     );
     const parsed = parseIssResponse(raw);
     lastIssSnapshot = { atMs: now, data: parsed };
@@ -85,7 +85,7 @@ export async function getUpcomingLaunches(): Promise<UpcomingLaunchesData> {
     "https://lldev.thespacedevs.com/2.2.0/launch/upcoming/?limit=6&mode=normal&hide_recent_previous=true";
 
   try {
-    const raw = await fetchJsonWithTimeout<RawLl2Response>(primaryUrl, 9000);
+    const raw = await fetchJsonWithTimeout<RawLl2Response>(primaryUrl, 4500);
     const items = parseUpcomingLaunches(raw);
     const result: UpcomingLaunchesData = {
       fetchedAtIso: new Date().toISOString(),
@@ -99,7 +99,7 @@ export async function getUpcomingLaunches(): Promise<UpcomingLaunchesData> {
     try {
       const rawDev = await fetchJsonWithTimeout<RawLl2Response>(
         devMirrorUrl,
-        9000
+        4500
       );
       const items = parseUpcomingLaunches(rawDev);
       return {
@@ -122,6 +122,6 @@ export async function getJplCloseApproaches(): Promise<JplCloseApproachData> {
 
   const url =
     "https://ssd-api.jpl.nasa.gov/cad.api?dist-max=0.05&date-min=now&date-max=%2B60&sort=dist&limit=6";
-  const raw = await fetchJsonWithTimeout<RawJplCadResponse>(url, 9000);
+  const raw = await fetchJsonWithTimeout<RawJplCadResponse>(url, 4500);
   return parseJplCloseApproaches(raw);
 }

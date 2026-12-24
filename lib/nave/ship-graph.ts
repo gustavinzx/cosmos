@@ -583,10 +583,17 @@ export const SIMPLE_MODE_LINKS: readonly SimpleModeRouteLink[] = [
     stationNumber: "10",
   },
   {
-    href: "/explorar",
-    label: "Laboratório 3D clássico",
+    href: "/mapa-universo",
+    label: "Mapa Galáctico 2D",
     description:
-      "Sistema Solar, camadas internas e atmosféricas da Terra e constelações.",
+      "Escala contínua do Sistema Solar ao universo observável com viagem simulada e lista acessível.",
+    stationNumber: "02B",
+  },
+  {
+    href: "/sistema-solar?modo=orbital",
+    label: "Sistema Solar · Visão Orbital",
+    description:
+      "Motor 3D único com visão orbital, voo de foguete e Orrery em data real.",
   },
 ];
 

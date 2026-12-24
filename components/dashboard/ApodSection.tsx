@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Play } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import { FocusRevealImage } from "@/components/signature/MicroInteractions";
 import { Button, Container, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { buildApodSimpleSummary } from "@/lib/dashboard/apod-summary";
 import { formatIsoDatePtBr, formatSaoPauloClock } from "@/lib/dashboard/format";
+import { isOptimizedImageUrl } from "@/lib/dashboard/image-hosts";
 import type { ApiResponse, ApodData } from "@/types/nasa";
 
 const APOD_MIN_DATE = "1995-06-16";
@@ -90,6 +92,7 @@ export function ApodSection({
   const [selectedGalleryId, setSelectedGalleryId] = useState<string | null>(
     null
   );
+  const [videoActivated, setVideoActivated] = useState(false);
 
   async function loadApod(date?: string) {
     setIsLoading(true);
@@ -116,6 +119,7 @@ export function ApodSection({
       setSelectedDate(payload.data.date);
       setUpdatedAt(payload.meta.fetchedAt);
       setExpandedText(false);
+      setVideoActivated(false);
     } catch {
       setError(
         "Não foi possível consultar a Imagem Astronômica do Dia no momento."
@@ -167,12 +171,14 @@ export function ApodSection({
           ) : galleryItem ? (
             <article className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-center">
               <figure className="lg:col-span-7">
-                <div className="overflow-hidden rounded-panel border border-cosmos-border bg-cosmos-bg">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-panel border border-cosmos-border bg-cosmos-bg">
+                  <Image
                     src={galleryItem.url}
                     alt={galleryItem.title}
-                    className="aspect-[16/10] w-full object-cover"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    quality={75}
+                    className="object-cover"
                   />
                 </div>
                 <figcaption className="mt-2.5 flex items-center justify-between font-mono text-[11px] text-cosmos-text-muted">
@@ -236,24 +242,59 @@ export function ApodSection({
               <figure className="flex flex-col gap-2.5 lg:col-span-7">
                 <div className="overflow-hidden rounded-panel border border-cosmos-border bg-cosmos-bg">
                   {data.mediaType === "video" && data.embedUrl ? (
-                    <div className="aspect-video w-full">
-                      <iframe
-                        src={data.embedUrl}
-                        title={data.title}
-                        className="h-full w-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    </div>
+                    videoActivated ? (
+                      <div className="aspect-video w-full">
+                        <iframe
+                          src={data.embedUrl}
+                          title={data.title}
+                          className="h-full w-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setVideoActivated(true)}
+                        aria-label={`Reproduzir vídeo da NASA: ${data.title}`}
+                        className="group relative flex aspect-video w-full items-center justify-center overflow-hidden bg-cosmos-bg text-left"
+                      >
+                        {data.thumbnailUrl && (
+                          <Image
+                            src={data.thumbnailUrl}
+                            alt={`Miniatura do vídeo ${data.title}`}
+                            fill
+                            priority
+                            unoptimized={
+                              !isOptimizedImageUrl(data.thumbnailUrl)
+                            }
+                            sizes="(max-width: 1024px) 100vw, 58vw"
+                            quality={75}
+                            className="object-cover opacity-80 transition-transform duration-500 group-hover:scale-105"
+                          />
+                        )}
+                        <span className="relative z-10 inline-flex items-center gap-2 rounded-full border-2 border-cosmos-ink bg-cosmos-gold px-5 py-2.5 font-display text-sm font-black text-cosmos-ink shadow-ink-sm transition-transform group-hover:scale-105">
+                          <Play className="h-4 w-4" aria-hidden="true" />
+                          Reproduzir vídeo
+                        </span>
+                      </button>
+                    )
                   ) : (
                     <FocusRevealImage>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={data.thumbnailUrl ?? data.url}
-                        alt={`Imagem astronômica da NASA de ${formatIsoDatePtBr(data.date)}: ${data.title}`}
-                        className="aspect-[16/10] max-h-[27rem] w-full bg-cosmos-bg object-cover"
-                        decoding="async"
-                      />
+                      <div className="relative aspect-[16/10] max-h-[27rem] w-full bg-cosmos-bg">
+                        <Image
+                          src={data.thumbnailUrl ?? data.url}
+                          alt={`Imagem astronômica da NASA de ${formatIsoDatePtBr(data.date)}: ${data.title}`}
+                          fill
+                          priority
+                          unoptimized={
+                            !isOptimizedImageUrl(data.thumbnailUrl ?? data.url)
+                          }
+                          sizes="(max-width: 1024px) 100vw, 58vw"
+                          quality={75}
+                          className="object-cover"
+                        />
+                      </div>
                     </FocusRevealImage>
                   )}
                 </div>
@@ -372,12 +413,14 @@ export function ApodSection({
                     : "hover:border-cosmos-accent/50"
                 )}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={item.url}
                   alt={item.title}
+                  fill
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  quality={60}
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-cosmos-bg/90 via-cosmos-bg/20 to-transparent" />
                 <span className="absolute inset-x-2.5 bottom-2 line-clamp-1 text-[11px] font-medium text-cosmos-text">

@@ -138,9 +138,9 @@ export async function fetchNasaJson<T>(
   options: FetchNasaJsonOptions
 ): Promise<T> {
   const {
-    timeoutMs = 15_000,
+    timeoutMs = 5_000,
     allowEmptyBody = false,
-    retries = 2,
+    retries = 1,
     serviceLabel,
   } = options;
 
@@ -161,11 +161,11 @@ export async function fetchNasaJson<T>(
         break;
       }
 
-      await sleep(600 * (attempt + 1));
+      await sleep(350 * (attempt + 1));
     } catch (error) {
       lastError = error;
       if (attempt < retries) {
-        await sleep(600 * (attempt + 1));
+        await sleep(350 * (attempt + 1));
         continue;
       }
     }

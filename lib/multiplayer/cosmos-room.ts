@@ -2,6 +2,12 @@
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  createRateLimiter,
+  getSquadEmoteById,
+  isValidCrewDestination,
+  sanitizeNickname,
+} from "./moderation";
 
 export type MultiplayerViewMode = "hall" | "warp" | "solar" | "surface";
 
@@ -18,13 +24,22 @@ export interface RemotePlayerPose {
   updatedAt: number;
 }
 
-export interface SquadChatMessage {
+export interface SquadEmoteEvent {
   id: string;
   senderId: string;
   senderName: string;
   colorHex: string;
+  emoteId: string;
+  symbol: string;
   text: string;
   sentAt: number;
+}
+
+export interface SquadVoteEvent {
+  clientId: string;
+  senderName: string;
+  destId: string;
+  votedAt: number;
 }
 
 export interface SquadPeerSummary {
@@ -73,31 +88,42 @@ export interface CosmosSquadSession {
     yaw: number;
     speed: number;
   }) => void;
-  sendChat: (text: string) => void;
+  sendEmote: (emoteId: string) => boolean;
+  sendDestinationVote: (destId: string) => boolean;
   disconnect: () => void;
 }
 
 interface SessionCallbacks {
   onPose: (pose: RemotePlayerPose) => void;
   onPeerLeave: (clientId: string) => void;
-  onChat: (msg: SquadChatMessage) => void;
+  onEmote: (ev: SquadEmoteEvent) => void;
+  onVote: (ev: SquadVoteEvent) => void;
   onStatusChange?: (status: "connecting" | "connected" | "local-only") => void;
 }
 
 /**
  * Conecta o navegador a uma sala multiplayer em tempo real (Esquadrão Cosmos):
- * - Usa Supabase Realtime Broadcast + Presence quando configurado (funciona entre PCs/celulares diferentes!)
- * - Também espelha via BroadcastChannel local para testes instantâneos em múltiplas abas!
+ * - Usa Supabase Realtime Broadcast + Presence quando configurado (multi-dispositivo).
+ * - Espelha via BroadcastChannel local para testes instantâneos em múltiplas abas.
+ * - Segurança M6: SEM chat de texto livre; apenas emotes pré-definidos (rate limit 4/5s),
+ *   apelidos sanitizados e votação de destino da tripulação.
  */
 export function connectCosmosSquad(
   rawRoomCode: string,
-  playerName: string,
+  rawPlayerName: string,
   callbacks: SessionCallbacks
 ): CosmosSquadSession {
-  const roomCode = normalizeSquadCode(rawRoomCode) || "MARS-74";
+  const roomCode = normalizeSquadCode(rawRoomCode);
+  if (roomCode.length < 8) {
+    throw new Error(
+      "Código de esquadrão inválido: use 8+ caracteres gerados no servidor."
+    );
+  }
   const clientId = `astro-${Math.random().toString(36).slice(2, 10)}`;
-  const cleanName = playerName.trim().slice(0, 18) || "Explorador";
+  const cleanName = sanitizeNickname(rawPlayerName);
   const colorHex = pickSquadColor(clientId);
+  const emoteLimiter = createRateLimiter(4, 5000);
+  const voteLimiter = createRateLimiter(5, 5000);
 
   let channel: RealtimeChannel | null = null;
   let localBc: BroadcastChannel | null = null;
@@ -113,16 +139,38 @@ export function connectCosmosSquad(
         const payload = ev.data as {
           type?: string;
           pose?: RemotePlayerPose;
-          chat?: SquadChatMessage;
+          emote?: SquadEmoteEvent;
+          vote?: SquadVoteEvent;
           clientId?: string;
         };
         if (payload.type === "pose" && payload.pose) {
           if (payload.pose.clientId !== clientId) {
-            callbacks.onPose({ ...payload.pose, updatedAt: Date.now() });
+            callbacks.onPose({
+              ...payload.pose,
+              name: sanitizeNickname(payload.pose.name),
+              updatedAt: Date.now(),
+            });
           }
-        } else if (payload.type === "chat" && payload.chat) {
-          if (payload.chat.senderId !== clientId) {
-            callbacks.onChat(payload.chat);
+        } else if (payload.type === "emote" && payload.emote) {
+          if (payload.emote.senderId !== clientId) {
+            const preset = getSquadEmoteById(payload.emote.emoteId);
+            if (!preset) return;
+            callbacks.onEmote({
+              ...payload.emote,
+              senderName: sanitizeNickname(payload.emote.senderName),
+              symbol: preset.symbol,
+              text: preset.shortText,
+            });
+          }
+        } else if (payload.type === "vote" && payload.vote) {
+          if (
+            payload.vote.clientId !== clientId &&
+            isValidCrewDestination(payload.vote.destId)
+          ) {
+            callbacks.onVote({
+              ...payload.vote,
+              senderName: sanitizeNickname(payload.vote.senderName),
+            });
           }
         } else if (payload.type === "leave" && payload.clientId) {
           if (payload.clientId !== clientId) {
@@ -135,15 +183,16 @@ export function connectCosmosSquad(
     }
   }
 
-  // Canal global Supabase Realtime (multi-dispositivo real!)
+  // Canal global Supabase Realtime (multi-dispositivo real)
   const supabase = getSupabaseBrowserClient();
   let transport: "supabase-realtime" | "local-tabs" = "local-tabs";
 
   if (supabase) {
     transport = "supabase-realtime";
     callbacks.onStatusChange?.("connecting");
-    channel = supabase.channel(`cosmos-squad:${roomCode}`, {
+    channel = supabase.channel(`cosmos-room:${roomCode}`, {
       config: {
+        private: true,
         broadcast: { self: false, ack: false },
         presence: { key: clientId },
       },
@@ -154,14 +203,39 @@ export function connectCosmosSquad(
         if (closed || !payload) return;
         const pose = payload as RemotePlayerPose;
         if (pose.clientId && pose.clientId !== clientId) {
-          callbacks.onPose({ ...pose, updatedAt: Date.now() });
+          callbacks.onPose({
+            ...pose,
+            name: sanitizeNickname(pose.name),
+            updatedAt: Date.now(),
+          });
         }
       })
-      .on("broadcast", { event: "chat" }, ({ payload }) => {
+      .on("broadcast", { event: "emote" }, ({ payload }) => {
         if (closed || !payload) return;
-        const chat = payload as SquadChatMessage;
-        if (chat.senderId && chat.senderId !== clientId) {
-          callbacks.onChat(chat);
+        const incoming = payload as SquadEmoteEvent;
+        if (incoming.senderId && incoming.senderId !== clientId) {
+          const preset = getSquadEmoteById(incoming.emoteId);
+          if (!preset) return;
+          callbacks.onEmote({
+            ...incoming,
+            senderName: sanitizeNickname(incoming.senderName),
+            symbol: preset.symbol,
+            text: preset.shortText,
+          });
+        }
+      })
+      .on("broadcast", { event: "vote" }, ({ payload }) => {
+        if (closed || !payload) return;
+        const incoming = payload as SquadVoteEvent;
+        if (
+          incoming.clientId &&
+          incoming.clientId !== clientId &&
+          isValidCrewDestination(incoming.destId)
+        ) {
+          callbacks.onVote({
+            ...incoming,
+            senderName: sanitizeNickname(incoming.senderName),
+          });
         }
       })
       .on("presence", { event: "leave" }, ({ key }) => {
@@ -195,7 +269,7 @@ export function connectCosmosSquad(
     sendPose(input) {
       if (closed) return;
       const now = performance.now();
-      if (now - lastPoseSentAt < 95) return; // Máx ~10 Hz para manter 144 FPS
+      if (now - lastPoseSentAt < 95) return; // Máx ~10 Hz para economizar mensagens
       lastPoseSentAt = now;
 
       const pose: RemotePlayerPose = {
@@ -220,27 +294,54 @@ export function connectCosmosSquad(
         });
       }
     },
-    sendChat(rawText) {
-      if (closed) return;
-      const text = rawText.trim().slice(0, 120);
-      if (!text) return;
-      const chat: SquadChatMessage = {
+    sendEmote(emoteId) {
+      if (closed) return false;
+      const preset = getSquadEmoteById(emoteId);
+      if (!preset) return false;
+      if (!emoteLimiter.allow()) return false;
+
+      const emote: SquadEmoteEvent = {
         id: `${clientId}-${Date.now()}`,
         senderId: clientId,
         senderName: cleanName,
         colorHex,
-        text,
+        emoteId: preset.id,
+        symbol: preset.symbol,
+        text: preset.shortText,
         sentAt: Date.now(),
       };
-      callbacks.onChat(chat);
-      localBc?.postMessage({ type: "chat", chat });
+      callbacks.onEmote(emote);
+      localBc?.postMessage({ type: "emote", emote });
       if (channel) {
         void channel.send({
           type: "broadcast",
-          event: "chat",
-          payload: chat,
+          event: "emote",
+          payload: emote,
         });
       }
+      return true;
+    },
+    sendDestinationVote(destId) {
+      if (closed) return false;
+      if (!isValidCrewDestination(destId)) return false;
+      if (!voteLimiter.allow()) return false;
+
+      const vote: SquadVoteEvent = {
+        clientId,
+        senderName: cleanName,
+        destId,
+        votedAt: Date.now(),
+      };
+      callbacks.onVote(vote);
+      localBc?.postMessage({ type: "vote", vote });
+      if (channel) {
+        void channel.send({
+          type: "broadcast",
+          event: "vote",
+          payload: vote,
+        });
+      }
+      return true;
     },
     disconnect() {
       if (closed) return;

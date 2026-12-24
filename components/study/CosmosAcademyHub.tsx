@@ -3,48 +3,49 @@
 import {
   Award,
   BookOpen,
+  Calendar,
   CheckCircle2,
   Compass,
-  Copy,
   Flame,
+  Gamepad2,
   Globe,
   Heart,
   Play,
-  Plus,
   Rocket,
+  ShieldCheck,
   Sparkles,
-  Timer,
-  Trash2,
   Trophy,
   Users,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { AcademyMixedExercises } from "@/components/study/AcademyMixedExercises";
+import { BirthdaySkyPanel } from "@/components/study/BirthdaySkyPanel";
+import { CodexAndBadgesPanel } from "@/components/study/CodexAndBadgesPanel";
+import { LiveKahootPanel } from "@/components/study/LiveKahootPanel";
+import { SpaceMinigamesPanel } from "@/components/study/SpaceMinigamesPanel";
 import { cosmosSound } from "@/lib/game/sound-fx";
+import type { S3MinigameId } from "@/lib/study/minigame-contract";
 import {
   ALIEN_EASTER_EGG_MISSIONS,
   buildKahootDeck,
-  generateRoomCode,
   getAcademyRank,
   getTodayDateKey,
   STUDY_TRACKS,
   type CosmosAcademyProgress,
-  type StudyQuestion,
   type StudyTrackId,
   type StudyTrackSpec,
 } from "@/lib/study/cosmos-academy";
 
-type AcademyTabId = "diario" | "trilhas" | "kahoot" | "conquistas";
+type AcademyTabId =
+  | "diario"
+  | "codice"
+  | "minijogos"
+  | "meuceu"
+  | "trilhas"
+  | "kahoot"
+  | "conquistas";
 const DAILY_STORAGE_KEY = "cosmos:daily-challenge-v1";
-type KahootPhase = "lobby" | "question" | "reveal" | "podium";
-
-interface KahootPlayer {
-  id: string;
-  name: string;
-  score: number;
-  lastGain: number;
-  lastCorrect: boolean | null;
-}
 
 export interface CosmosAcademyHubProps {
   progress: CosmosAcademyProgress;
@@ -52,15 +53,11 @@ export interface CosmosAcademyHubProps {
   onClose?: () => void;
   onJumpToSpace?: () => void;
   onSummonAlien?: () => void;
+  initialTab?: AcademyTabId;
+  initialMinigameId?: S3MinigameId | null;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
-const KAHOOT_TILE_STYLES = [
-  "bg-cosmos-ignition/25 border-cosmos-ignition text-cosmos-text hover:bg-cosmos-ignition/40",
-  "bg-cosmos-cold/25 border-cosmos-cold text-cosmos-text hover:bg-cosmos-cold/40",
-  "bg-cosmos-success/25 border-cosmos-success text-cosmos-text hover:bg-cosmos-success/40",
-  "bg-cosmos-gold/25 border-cosmos-gold text-cosmos-text hover:bg-cosmos-gold/40",
-] as const;
 
 export function CosmosAcademyHub({
   progress,
@@ -68,9 +65,22 @@ export function CosmosAcademyHub({
   onClose,
   onJumpToSpace,
   onSummonAlien,
+  initialTab = "diario",
+  initialMinigameId = null,
 }: CosmosAcademyHubProps) {
-  const [activeTab, setActiveTab] = useState<AcademyTabId>("diario");
-  const todayKey = getTodayDateKey();
+  const [activeTabOverride, setActiveTabOverride] =
+    useState<AcademyTabId | null>(null);
+  const [targetMinigameOverride, setTargetMinigameOverride] = useState<
+    S3MinigameId | null | undefined
+  >(undefined);
+  const activeTab = activeTabOverride ?? initialTab;
+  const targetMinigameId =
+    targetMinigameOverride !== undefined
+      ? targetMinigameOverride
+      : initialMinigameId;
+  const setActiveTab = setActiveTabOverride;
+  const setTargetMinigameId = setTargetMinigameOverride;
+  const [todayKey, setTodayKey] = useState("2026-01-01");
   const dailyDeck = useMemo(
     () => buildKahootDeck(`DIA-${todayKey}`, "misto").slice(0, 3),
     [todayKey]
@@ -82,6 +92,7 @@ export function CosmosAcademyHub({
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
+      setTodayKey(getTodayDateKey());
       try {
         setDailyDoneDate(window.localStorage.getItem(DAILY_STORAGE_KEY));
       } catch {
@@ -127,58 +138,11 @@ export function CosmosAcademyHub({
   const [lessonCorrectCount, setLessonCorrectCount] = useState(0);
   const [lessonDone, setLessonDone] = useState(false);
 
-  // ---------- ESTADO SALA COM AMIGOS ESTILO KAHOOT ----------
-  const [roomCode, setRoomCode] = useState(() => generateRoomCode());
-  const [joinInput, setJoinInput] = useState("");
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [kahootTrack, setKahootTrack] = useState<StudyTrackId | "misto">(
-    "misto"
-  );
-  const [players, setPlayers] = useState<KahootPlayer[]>([
-    {
-      id: "p-1",
-      name: "Astronauta 1",
-      score: 0,
-      lastGain: 0,
-      lastCorrect: null,
-    },
-  ]);
-  const [newPlayerName, setNewPlayerName] = useState("");
-  const [kahootPhase, setKahootPhase] = useState<KahootPhase>("lobby");
-  const [kahootDeck, setKahootDeck] = useState<StudyQuestion[]>([]);
-  const [roundIdx, setRoundIdx] = useState(0);
-  const [turnPlayerIdx, setTurnPlayerIdx] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(15);
-  const [kahootPicked, setKahootPicked] = useState<number | null>(null);
-
   const rank = getAcademyRank(progress.xp);
   const dailyGoalPct = Math.min(
     100,
     Math.round((progress.dailyXp / 100) * 100)
   );
-
-  // Timer de 15s da rodada estilo Kahoot
-  useEffect(() => {
-    if (kahootPhase !== "question") return;
-    if (timeLeft <= 0) {
-      const raf = requestAnimationFrame(() => {
-        setKahootPicked(-1);
-        setPlayers((prev) =>
-          prev.map((pl, idx) =>
-            idx === turnPlayerIdx
-              ? { ...pl, lastGain: 0, lastCorrect: false }
-              : pl
-          )
-        );
-        setKahootPhase("reveal");
-      });
-      return () => cancelAnimationFrame(raf);
-    }
-    const timer = window.setTimeout(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [kahootPhase, timeLeft, turnPlayerIdx]);
 
   // ---------- AÇÕES DUOLINGO ----------
   const startTrack = (track: StudyTrackSpec) => {
@@ -219,114 +183,6 @@ export function CosmosAcademyHub({
       setPickedOption(null);
     }
   };
-
-  // ---------- AÇÕES KAHOOT ----------
-  const handleAddPlayer = () => {
-    const trimmed = newPlayerName.trim();
-    if (!trimmed || players.length >= 6) return;
-    cosmosSound.playUiClick();
-    setPlayers((prev) => [
-      ...prev,
-      {
-        id: `p-${Date.now()}`,
-        name: trimmed.slice(0, 18),
-        score: 0,
-        lastGain: 0,
-        lastCorrect: null,
-      },
-    ]);
-    setNewPlayerName("");
-  };
-
-  const handleRemovePlayer = (id: string) => {
-    if (players.length <= 1) return;
-    setPlayers((prev) => prev.filter((p) => p.id !== id));
-  };
-
-  const handleCopyRoomCode = () => {
-    try {
-      void navigator.clipboard.writeText(roomCode);
-      setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 1800);
-    } catch {
-      // ignora clipboard indisponível
-    }
-  };
-
-  const handleApplyJoinCode = () => {
-    const clean = joinInput.trim().toUpperCase();
-    if (clean.length < 3) return;
-    cosmosSound.playUiClick();
-    setRoomCode(clean);
-    setJoinInput("");
-  };
-
-  const handleStartKahoot = () => {
-    cosmosSound.playStarCollect();
-    const deck = buildKahootDeck(roomCode, kahootTrack);
-    setKahootDeck(deck);
-    setRoundIdx(0);
-    setTurnPlayerIdx(0);
-    setTimeLeft(15);
-    setKahootPicked(null);
-    setPlayers((prev) =>
-      prev.map((p) => ({ ...p, score: 0, lastGain: 0, lastCorrect: null }))
-    );
-    setKahootPhase("question");
-  };
-
-  const handleKahootAnswer = (optIdx: number) => {
-    if (kahootPhase !== "question") return;
-    const q = kahootDeck[roundIdx];
-    if (!q) return;
-    setKahootPicked(optIdx);
-    const isCorrect = optIdx === q.correctIndex;
-    const gain = isCorrect ? Math.round(400 + (timeLeft / 15) * 600) : 0;
-    if (isCorrect) {
-      cosmosSound.playScannerBeep();
-    } else {
-      cosmosSound.playSolarAlert();
-    }
-    setPlayers((prev) =>
-      prev.map((p, idx) =>
-        idx === turnPlayerIdx
-          ? {
-              ...p,
-              score: p.score + gain,
-              lastGain: gain,
-              lastCorrect: isCorrect,
-            }
-          : p
-      )
-    );
-    setKahootPhase("reveal");
-  };
-
-  const handleKahootAdvance = () => {
-    cosmosSound.playUiClick();
-    if (turnPlayerIdx + 1 < players.length) {
-      setTurnPlayerIdx((i) => i + 1);
-      setTimeLeft(15);
-      setKahootPicked(null);
-      setKahootPhase("question");
-      return;
-    }
-    if (roundIdx + 1 < kahootDeck.length) {
-      setRoundIdx((r) => r + 1);
-      setTurnPlayerIdx(0);
-      setTimeLeft(15);
-      setKahootPicked(null);
-      setKahootPhase("question");
-      return;
-    }
-    cosmosSound.playStarCollect();
-    onGainXp(80);
-    setKahootPhase("podium");
-  };
-
-  const sortedPodium = [...players].sort((a, b) => b.score - a.score);
-  const currentKahootQ = kahootDeck[roundIdx] ?? null;
-  const activePlayer = players[turnPlayerIdx] ?? players[0];
 
   return (
     <div className="space-y-4">
@@ -412,6 +268,21 @@ export function CosmosAcademyHub({
               icon: Flame,
             },
             {
+              id: "codice",
+              label: "Códice & Emblemas",
+              icon: ShieldCheck,
+            },
+            {
+              id: "minijogos",
+              label: "Mini-Jogos",
+              icon: Gamepad2,
+            },
+            {
+              id: "meuceu",
+              label: "Meu Céu",
+              icon: Calendar,
+            },
+            {
               id: "trilhas",
               label: "Trilhas de Estudo",
               icon: BookOpen,
@@ -463,9 +334,10 @@ export function CosmosAcademyHub({
                 Desafio de hoje concluído
               </h3>
               <p className="mt-1 text-sm text-cosmos-text-muted">
-                Volte amanhã para manter a sequência ({progress.streakDays}{" "}
-                {progress.streakDays === 1 ? "dia" : "dias"}). Um novo trio de
-                perguntas aparece à meia-noite.
+                Sequência atual: {progress.streakDays}{" "}
+                {progress.streakDays === 1 ? "dia" : "dias"} — apenas um bônus
+                leve, sem punição se você faltar. Um novo trio de perguntas
+                aparece amanhã.
               </p>
             </div>
           ) : (
@@ -528,60 +400,69 @@ export function CosmosAcademyHub({
       )}
 
       {activeTab === "trilhas" && !activeTrack && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {STUDY_TRACKS.map((track) => {
-            const done = progress.completedTracks.includes(track.id);
-            return (
-              <div
-                key={track.id}
-                className="flex flex-col justify-between rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full border-2 border-cosmos-ink bg-cosmos-cold px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-cosmos-ink">
-                      {track.badge}
-                    </span>
-                    <span className="font-mono text-[11px] font-bold text-cosmos-gold">
-                      +{track.xpReward} XP
-                    </span>
+        <div className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            {STUDY_TRACKS.map((track) => {
+              const done = progress.completedTracks.includes(track.id);
+              return (
+                <div
+                  key={track.id}
+                  className="flex flex-col justify-between rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full border-2 border-cosmos-ink bg-cosmos-cold px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-cosmos-ink">
+                        {track.badge}
+                      </span>
+                      <span className="font-mono text-[11px] font-bold text-cosmos-gold">
+                        +{track.xpReward} XP
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-display text-lg font-black text-cosmos-text">
+                      {track.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-cosmos-text-muted">
+                      {track.subtitle}
+                    </p>
                   </div>
-                  <h3 className="mt-2 font-display text-lg font-black text-cosmos-text">
-                    {track.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-cosmos-text-muted">
-                    {track.subtitle}
-                  </p>
-                </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-cosmos-text-muted">
-                    {track.questions.length} lições rápidas
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => startTrack(track)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border-2 border-cosmos-ink px-4 py-1.5 font-mono text-xs font-extrabold shadow-ink-xs transition active:translate-y-0.5 ${
-                      done
-                        ? "bg-cosmos-success text-cosmos-ink"
-                        : "bg-cosmos-accent text-cosmos-ink hover:brightness-110"
-                    }`}
-                  >
-                    {done ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Revisar Trilha
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-3.5 w-3.5" />
-                        Iniciar Lição
-                      </>
-                    )}
-                  </button>
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] text-cosmos-text-muted">
+                      {track.questions.length} lições rápidas
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startTrack(track)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-cosmos-ink px-4 py-1.5 font-mono text-xs font-extrabold shadow-ink-xs transition active:translate-y-0.5 ${
+                        done
+                          ? "bg-cosmos-success text-cosmos-ink"
+                          : "bg-cosmos-accent text-cosmos-ink hover:brightness-110"
+                      }`}
+                    >
+                      {done ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Revisar Trilha
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5" />
+                          Iniciar Lição
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          <AcademyMixedExercises
+            onGainXp={(xp) => onGainXp(xp)}
+            onOpenMinigame={(gid) => {
+              setTargetMinigameId(gid);
+              setActiveTab("minijogos");
+            }}
+          />
         </div>
       )}
 
@@ -734,302 +615,10 @@ export function CosmosAcademyHub({
       )}
 
       {/* ============================================================
-          ABA 2: SALA COM AMIGOS ESTILO KAHOOT (COSMOS PARTY!)
+          ABA 2: SALA AO VIVO ESTILO KAHOOT (TEMPO REAL · SCORE NO SERVIDOR)
          ============================================================ */}
-      {activeTab === "kahoot" && kahootPhase === "lobby" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {/* Card Código da Sala & Tema */}
-          <div className="rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm">
-            <span className="font-mono text-[10px] font-extrabold uppercase text-cosmos-cold">
-              Código determinístico da sala
-            </span>
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3.5 py-2.5">
-              <span className="font-mono text-2xl font-black tracking-widest text-cosmos-gold">
-                {roomCode}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleCopyRoomCode}
-                  className="inline-flex items-center gap-1 rounded-lg border-2 border-cosmos-ink bg-cosmos-bg px-2.5 py-1 font-mono text-[10px] font-extrabold text-cosmos-text hover:bg-cosmos-elevated"
-                >
-                  <Copy className="h-3 w-3" />
-                  {copiedCode ? "Copiado!" : "Copiar"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRoomCode(generateRoomCode())}
-                  className="rounded-lg border-2 border-cosmos-ink bg-cosmos-bg px-2.5 py-1 font-mono text-[10px] font-extrabold text-cosmos-text hover:bg-cosmos-elevated"
-                >
-                  Novo
-                </button>
-              </div>
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-cosmos-text-muted">
-              Envie o código para seus amigos: quem digitar o mesmo código joga
-              exatamente o mesmo baralho de perguntas na mesma ordem!
-            </p>
-
-            {/* Entrar em sala de um amigo */}
-            <div className="mt-3 flex gap-2">
-              <input
-                type="text"
-                value={joinInput}
-                onChange={(e) => setJoinInput(e.target.value)}
-                placeholder="Digitar código de amigo (ex: MARS-74)"
-                className="flex-1 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 font-mono text-xs text-cosmos-text placeholder:text-cosmos-text-muted focus:border-cosmos-gold focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleApplyJoinCode}
-                className="rounded-xl border-2 border-cosmos-ink bg-cosmos-cold px-3 py-1.5 font-mono text-xs font-extrabold text-cosmos-ink shadow-ink-xs"
-              >
-                Entrar
-              </button>
-            </div>
-
-            {/* Seleção de tema */}
-            <div className="mt-4">
-              <p className="font-mono text-[10px] font-extrabold uppercase text-cosmos-text-muted">
-                Tema das rodadas (15s por pergunta)
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: "misto", label: "Misto (Espaço Completo)" },
-                    { id: "sistema-solar", label: "Sistema Solar" },
-                    { id: "cosmologia", label: "Cosmologia" },
-                    { id: "mitos-fakes", label: "Fato ou Fake" },
-                    { id: "astrobiologia", label: "Exploração & Aliens" },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setKahootTrack(item.id)}
-                    className={`rounded-full border-2 border-cosmos-ink px-2.5 py-1 font-mono text-[10px] font-extrabold transition ${
-                      kahootTrack === item.id
-                        ? "bg-cosmos-gold text-cosmos-ink"
-                        : "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Card Jogadores na Sala */}
-          <div className="flex flex-col justify-between rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm">
-            <div>
-              <span className="font-mono text-[10px] font-extrabold uppercase text-cosmos-success">
-                Jogadores na sala ({players.length}/6)
-              </span>
-              <div className="mt-2 space-y-1.5">
-                {players.map((p, idx) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5"
-                  >
-                    <span className="font-mono text-xs font-bold text-cosmos-text">
-                      #{idx + 1} · {p.name}
-                    </span>
-                    {players.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemovePlayer(p.id)}
-                        className="text-cosmos-text-muted hover:text-cosmos-accent"
-                        aria-label={`Remover ${p.name}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {players.length < 6 && (
-                <div className="mt-2.5 flex gap-2">
-                  <input
-                    type="text"
-                    value={newPlayerName}
-                    onChange={(e) => setNewPlayerName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleAddPlayer();
-                    }}
-                    placeholder="Adicionar amigo (nome)"
-                    className="flex-1 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 text-xs text-cosmos-text placeholder:text-cosmos-text-muted focus:border-cosmos-gold focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddPlayer}
-                    className="inline-flex items-center gap-1 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface px-3 py-1.5 font-mono text-xs font-extrabold text-cosmos-text hover:bg-cosmos-elevated"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleStartKahoot}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-cosmos-ink bg-cosmos-accent px-5 py-2.5 font-display text-sm font-black text-cosmos-ink shadow-ink-sm transition hover:brightness-110 active:translate-y-0.5"
-            >
-              <Play className="h-4 w-4" />
-              Iniciar Partida ({roomCode})
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Rodada Ativa estilo Kahoot */}
-      {activeTab === "kahoot" &&
-        (kahootPhase === "question" || kahootPhase === "reveal") &&
-        currentKahootQ && (
-          <div className="rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-5 shadow-ink-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="rounded-full border-2 border-cosmos-ink bg-cosmos-gold px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-cosmos-ink">
-                  Sala {roomCode} · Rodada {roundIdx + 1}/{kahootDeck.length}
-                </span>
-                <span className="rounded-full border-2 border-cosmos-ink bg-cosmos-cold px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-cosmos-ink">
-                  Vez de: {activePlayer?.name}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 font-mono text-sm font-black text-cosmos-gold">
-                <Timer className="h-4 w-4" />
-                <span>{timeLeft}s</span>
-              </div>
-            </div>
-
-            {/* Barra de contagem regressiva */}
-            <div className="mt-2.5 h-2.5 overflow-hidden rounded-full border-2 border-cosmos-ink bg-cosmos-surface">
-              <div
-                className={`h-full transition-all duration-500 ${
-                  timeLeft <= 4 ? "bg-cosmos-accent" : "bg-cosmos-cold"
-                }`}
-                style={{ width: `${(timeLeft / 15) * 100}%` }}
-              />
-            </div>
-
-            <h3 className="mt-4 font-display text-xl font-black leading-snug text-cosmos-text">
-              {currentKahootQ.prompt}
-            </h3>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {currentKahootQ.options.map((opt, idx) => {
-                const isReveal = kahootPhase === "reveal";
-                let tileStyle: string = KAHOOT_TILE_STYLES[idx];
-                if (isReveal) {
-                  if (idx === currentKahootQ.correctIndex) {
-                    tileStyle =
-                      "border-cosmos-ink bg-cosmos-success text-cosmos-ink";
-                  } else if (idx === kahootPicked) {
-                    tileStyle =
-                      "border-cosmos-ink bg-cosmos-accent text-cosmos-ink";
-                  } else {
-                    tileStyle =
-                      "border-cosmos-ink bg-cosmos-surface/50 text-cosmos-text-muted opacity-60";
-                  }
-                }
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={isReveal}
-                    onClick={() => handleKahootAnswer(idx)}
-                    className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left text-xs font-extrabold shadow-ink-xs transition active:translate-y-0.5 ${tileStyle}`}
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-cosmos-ink bg-cosmos-bg font-mono text-xs font-black text-cosmos-text">
-                      {OPTION_LETTERS[idx]}
-                    </span>
-                    <span>{opt}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {kahootPhase === "reveal" && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-cosmos-ink bg-cosmos-surface p-3.5">
-                <div className="max-w-xl">
-                  <p className="font-mono text-xs font-extrabold uppercase text-cosmos-gold">
-                    {activePlayer?.lastCorrect
-                      ? `${activePlayer.name} acertou! +${activePlayer.lastGain} pts`
-                      : kahootPicked === -1
-                        ? "Tempo esgotado! (0 pts)"
-                        : `${activePlayer?.name} errou! (0 pts)`}
-                  </p>
-                  <p className="mt-1 text-xs text-cosmos-text-muted">
-                    {currentKahootQ.explanation}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleKahootAdvance}
-                  className="rounded-full border-2 border-cosmos-ink bg-cosmos-gold px-4 py-2 font-mono text-xs font-extrabold text-cosmos-ink shadow-ink-xs hover:brightness-110"
-                >
-                  {turnPlayerIdx + 1 < players.length
-                    ? `Próximo jogador (${players[turnPlayerIdx + 1]?.name})`
-                    : roundIdx + 1 < kahootDeck.length
-                      ? "Próxima Rodada"
-                      : "Ver Pódio Final"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-      {/* Pódio Final estilo Kahoot */}
-      {activeTab === "kahoot" && kahootPhase === "podium" && (
-        <div className="rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-6 text-center shadow-ink-sm">
-          <Trophy className="mx-auto h-10 w-10 text-cosmos-gold" />
-          <h3 className="mt-2 font-display text-2xl font-black text-cosmos-text">
-            Pódio da Sala {roomCode}
-          </h3>
-          <p className="mt-1 font-mono text-xs font-bold text-cosmos-success">
-            +80 XP adicionados ao seu perfil da Academia!
-          </p>
-
-          <div className="mx-auto mt-4 max-w-md space-y-2 text-left">
-            {sortedPodium.map((p, idx) => (
-              <div
-                key={p.id}
-                className={`flex items-center justify-between rounded-xl border-2 border-cosmos-ink px-4 py-2.5 shadow-ink-xs ${
-                  idx === 0
-                    ? "bg-cosmos-gold text-cosmos-ink"
-                    : "bg-cosmos-surface text-cosmos-text"
-                }`}
-              >
-                <span className="font-display text-sm font-black">
-                  {idx + 1}º · {p.name}
-                </span>
-                <span className="font-mono text-sm font-black">
-                  {p.score} pts
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={handleStartKahoot}
-              className="rounded-full border-2 border-cosmos-ink bg-cosmos-accent px-5 py-2 font-mono text-xs font-extrabold text-cosmos-ink shadow-ink-xs"
-            >
-              Jogar Novamente
-            </button>
-            <button
-              type="button"
-              onClick={() => setKahootPhase("lobby")}
-              className="rounded-full border-2 border-cosmos-ink bg-cosmos-surface px-4 py-2 font-mono text-xs font-extrabold text-cosmos-text shadow-ink-xs"
-            >
-              Voltar ao Lobby
-            </button>
-          </div>
-        </div>
+      {activeTab === "kahoot" && (
+        <LiveKahootPanel onGainXp={(amount) => onGainXp(amount)} />
       )}
 
       {/* ============================================================
@@ -1127,6 +716,17 @@ export function CosmosAcademyHub({
           </div>
         </div>
       )}
+
+      {activeTab === "codice" && <CodexAndBadgesPanel progress={progress} />}
+
+      {activeTab === "minijogos" && (
+        <SpaceMinigamesPanel
+          initialGameId={targetMinigameId}
+          onGainXp={(xp) => onGainXp(xp)}
+        />
+      )}
+
+      {activeTab === "meuceu" && <BirthdaySkyPanel />}
     </div>
   );
 }

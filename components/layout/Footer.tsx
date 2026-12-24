@@ -1,6 +1,7 @@
 import { Code2, Compass, Database, Globe } from "lucide-react";
 import Link from "next/link";
 import { CosmosLogo, CosmosMark } from "@/components/ui/CosmosLogo";
+import { ENCYCLOPEDIA_ENTRIES } from "@/lib/encyclopedia";
 
 const NAV_LINKS = [
   { name: "Nave 3D", href: "/" },
@@ -12,11 +13,18 @@ const NAV_LINKS = [
 ] as const;
 
 const RESOURCE_LINKS = [
+  { name: "Expedições Reais", href: "/expedicoes" },
+  { name: "Construa seu Foguete", href: "/foguete" },
+  { name: "Zoom Hubble & Webb", href: "/universo/zoom" },
+  { name: "Calendário do Céu", href: "/universo/calendario" },
+  { name: "Meu Céu Agora", href: "/meu-ceu" },
+  { name: "Comparador de Tamanhos", href: "/universo/comparador" },
+  { name: "Brasil no Espaço", href: "/brasil-no-espaco" },
   { name: "Fontes da NASA", href: "/sobre#fontes" },
-  { name: "APIs Públicas", href: "https://api.nasa.gov/", external: true },
   { name: "Sobre o Projeto", href: "/sobre" },
-  { name: "Orrery em Data Real", href: "/universo/orrery" },
-  { name: "Missões 3D", href: "/universo/missoes" },
+  { name: "Privacidade (rascunho)", href: "/privacidade" },
+  { name: "Termos de Uso (rascunho)", href: "/termos" },
+  { name: "Para Responsáveis", href: "/responsaveis" },
   {
     name: "Repositório GitHub",
     href: "https://github.com/gustavinzx/cosmos",
@@ -30,7 +38,7 @@ export interface FooterProps {
 
 export function Footer({ customLogoSrc }: FooterProps) {
   return (
-    <footer className="relative z-10 mt-auto border-t-[3px] border-cosmos-ink bg-cosmos-surface/95 shadow-[0_-4px_0_var(--cosmos-ink)]">
+    <footer className="relative z-10 mt-auto border-t border-cosmos-line/60 bg-cosmos-night/90 backdrop-blur-lg">
       <div className="mx-auto max-w-content px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="space-y-4 md:col-span-6">
@@ -41,13 +49,14 @@ export function Footer({ customLogoSrc }: FooterProps) {
               <CosmosLogo size={36} customSrc={customLogoSrc} showSubtitle />
             </Link>
 
-            <p className="font-display text-base font-bold text-cosmos-gold">
-              Explore. Aprenda. Descubra o universo ilustrado.
+            <p className="font-display text-sm font-semibold text-cosmos-cold">
+              Observatório Cosmos · Telemetria orbital e acervo público.
             </p>
 
             <p className="max-w-md text-sm leading-relaxed text-cosmos-text-muted">
-              Uma plataforma interativa em estilo HQ espacial com 12 modelos 3D
-              oficiais da NASA e telemetria real de astronomia.
+              Observatório 3D com 17 modelos oficiais da NASA,{" "}
+              {ENCYCLOPEDIA_ENTRIES.length} verbetes verificados e dados
+              públicos ao vivo. Gravidade opcional.
             </p>
 
             <div className="flex items-center gap-2.5 pt-1">
