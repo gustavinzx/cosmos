@@ -285,7 +285,7 @@ export function ShipWingArchitectureScene({
       {/* ============================================================
           DECK 00 · PRAÇA CENTRAL: CONDUÍTES, ECLUSAS E ELEVADOR
          ============================================================ */}
-      {/* Conduítes verticais e arandelas nas 4 colunas diagonais */}
+      {/* Arandelas verticais sutis em alumínio anodizado nas 4 colunas diagonais */}
       {!liteMode &&
         [
           Math.PI / 4,
@@ -298,71 +298,20 @@ export function ShipWingArchitectureScene({
             position={[Math.cos(a) * 10.62, 0, Math.sin(a) * 10.62]}
             rotation={[0, -a, 0]}
           >
-            <mesh position={[0, 2.2, -0.95]}>
-              <cylinderGeometry args={[0.09, 0.09, 4.2, 8]} />
-              <meshToonMaterial color="#7DD3FC" gradientMap={g} />
+            <mesh position={[-0.22, 2.25, 0]}>
+              <boxGeometry args={[0.06, 2.4, 0.14]} />
+              <meshStandardMaterial
+                color="#1E3256"
+                roughness={0.32}
+                metalness={0.65}
+              />
             </mesh>
-            <mesh position={[0, 2.2, 0.95]}>
-              <cylinderGeometry args={[0.09, 0.09, 4.2, 8]} />
-              <meshToonMaterial color="#FF7A4D" gradientMap={g} />
-            </mesh>
-            <mesh position={[-0.22, 3.65, 0]}>
-              <boxGeometry args={[0.08, 0.2, 1.3]} />
-              <meshBasicMaterial color="#FFFDF5" />
+            <mesh position={[-0.26, 2.25, 0]}>
+              <boxGeometry args={[0.02, 2.1, 0.04]} />
+              <meshBasicMaterial color="#42D9E8" transparent opacity={0.75} />
             </mesh>
           </group>
         ))}
-
-      {/* Elevador de Convés na diagonal nordeste (virado para o centro da Praça Central) */}
-      <group position={[7.42, 0, -7.42]} rotation={[0, (-3 * Math.PI) / 4, 0]}>
-        <mesh position={[0, 1.85, 0]}>
-          <boxGeometry args={[0.45, 3.7, 2.2]} />
-          <meshStandardMaterial
-            color="#11192D"
-            roughness={0.42}
-            metalness={0.45}
-          />
-        </mesh>
-        {/* Folhas chanfradas da porta do elevador */}
-        <mesh position={[0.24, 1.4, -0.45]}>
-          <boxGeometry args={[0.08, 2.5, 0.82]} />
-          <meshStandardMaterial
-            color="#223050"
-            roughness={0.36}
-            metalness={0.5}
-          />
-        </mesh>
-        <mesh position={[0.24, 1.4, 0.45]}>
-          <boxGeometry args={[0.08, 2.5, 0.82]} />
-          <meshStandardMaterial
-            color="#223050"
-            roughness={0.36}
-            metalness={0.5}
-          />
-        </mesh>
-        {/* Moldura lateral laranja de segurança */}
-        <mesh position={[0.26, 1.4, -0.96]}>
-          <boxGeometry args={[0.1, 2.7, 0.16]} />
-          <meshStandardMaterial
-            color="#FF7A4D"
-            roughness={0.4}
-            metalness={0.25}
-          />
-        </mesh>
-        <mesh position={[0.26, 1.4, 0.96]}>
-          <boxGeometry args={[0.1, 2.7, 0.16]} />
-          <meshStandardMaterial
-            color="#FF7A4D"
-            roughness={0.4}
-            metalness={0.25}
-          />
-        </mesh>
-        {/* Placa luminosa "ELEVADOR · DECK 00 / 01" */}
-        <mesh position={[0.28, 3.12, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[1.95, 0.36]} />
-          <meshBasicMaterial map={signs.elevator} />
-        </mesh>
-      </group>
 
       {/* Luzes de status e moldura de eclusa nas 4 comportas */}
       {WING_DOORS.map((door) => {
@@ -376,13 +325,17 @@ export function ShipWingArchitectureScene({
             {/* Fechamento superior até o teto eliminando fresta */}
             <mesh position={[0, 4.4, 0]}>
               <boxGeometry args={[5.8, 0.82, 0.42]} />
-              <meshToonMaterial color="#1E1B4B" gradientMap={g} />
+              <meshStandardMaterial
+                color="#0D1628"
+                roughness={0.42}
+                metalness={0.54}
+              />
             </mesh>
             {/* Faróis laterais discretos */}
             {([-2.4, 2.4] as const).map((bx) => (
               <mesh key={bx} position={[bx, 3.55, 0.28]}>
-                <boxGeometry args={[0.18, 0.18, 0.12]} />
-                <meshBasicMaterial color={door.accentHex} />
+                <boxGeometry args={[0.12, 0.12, 0.08]} />
+                <meshBasicMaterial color="#42D9E8" transparent opacity={0.8} />
               </mesh>
             ))}
           </group>
@@ -402,20 +355,28 @@ export function ShipWingArchitectureScene({
             position={[side * 6.72, 0.92, -18.8]}
             rotation={[Math.PI / 2, 0, 0]}
           >
-            <cylinderGeometry args={[0.11, 0.11, 13.6, 10]} />
-            <meshToonMaterial color="#FF7A4D" gradientMap={g} />
+            <cylinderGeometry args={[0.08, 0.08, 13.6, 12]} />
+            <meshStandardMaterial
+              color="#1E3050"
+              roughness={0.35}
+              metalness={0.68}
+            />
           </mesh>
           <mesh
             position={[side * 6.72, 1.32, -18.8]}
             rotation={[Math.PI / 2, 0, 0]}
           >
-            <cylinderGeometry args={[0.09, 0.09, 13.6, 10]} />
-            <meshToonMaterial color="#7DD3FC" gradientMap={g} />
+            <cylinderGeometry args={[0.07, 0.07, 13.6, 12]} />
+            <meshStandardMaterial
+              color="#2A446E"
+              roughness={0.35}
+              metalness={0.68}
+            />
           </mesh>
-          {/* Cabos de energia convergindo para o portal */}
-          <mesh position={[side * 2.1, 0.025, -21.5]}>
-            <boxGeometry args={[0.16, 0.03, 7.6]} />
-            <meshBasicMaterial color="#FFB830" />
+          {/* Guias discretas de energia convergindo para o portal */}
+          <mesh position={[side * 2.1, 0.02, -21.5]}>
+            <boxGeometry args={[0.06, 0.015, 7.6]} />
+            <meshBasicMaterial color="#42D9E8" transparent opacity={0.45} />
           </mesh>
         </group>
       ))}

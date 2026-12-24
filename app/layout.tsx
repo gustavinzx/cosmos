@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Nunito, Space_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { AccessibilityProvider } from "@/components/accessibility/AccessibilityProvider";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -10,23 +10,23 @@ import { TravelProvider } from "@/components/travel/TravelProvider";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
 import "./globals.css";
 
-const fredokaDisplay = Fredoka({
+const plusJakartaDisplay = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-display",
   display: "swap",
 });
 
-const nunitoSans = Nunito({
+const interSans = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const spaceMono = Space_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "700"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -79,7 +79,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`dark ${fredokaDisplay.variable} ${nunitoSans.variable} ${spaceMono.variable} h-full antialiased`}
+      className={`dark ${plusJakartaDisplay.variable} ${interSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cosmos-bg font-sans text-cosmos-text">
         <a

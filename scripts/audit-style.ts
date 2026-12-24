@@ -35,7 +35,7 @@ const WEBGL_SCENE_PATTERN =
 
 const HEX_COLOR_RE = /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
 const LEGACY_FONT_RE =
-  /\b(?:Playfair_Display|Playfair Display|font-serif|Georgia|Unbounded|DM_Sans)\b/g;
+  /\b(?:Playfair_Display|Playfair Display|font-serif|Georgia|Unbounded|DM_Sans|Fredoka|Nunito)\b/g;
 const MARKETING_CLICHE_RES = [
   /experiência\s+3d\s+imersiva/i,
   /descubra\s+os\s+mistérios/i,

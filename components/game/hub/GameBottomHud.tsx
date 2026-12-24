@@ -250,7 +250,7 @@ export function GameBottomHud({
                     onClick={onDismissControlsHint}
                     title="Clique para ocultar (tecla H mostra novamente)"
                     aria-label="Dicas de controle: WASD mover, Shift correr, Espaço pular ou jetpack, arrastar girar câmera, E interagir. Clique para ocultar."
-                    className="cosmos-toon-chip hidden items-center gap-2 bg-cosmos-surface/95 px-3 py-1.5 text-left font-mono text-[11px] font-bold text-cosmos-text-muted transition-opacity hover:text-cosmos-text lg:flex"
+                    className="cosmos-toon-chip hidden items-center gap-2 bg-cosmos-surface/80 px-3 py-1.5 text-left font-mono text-[10px] font-medium text-cosmos-text-muted transition-colors hover:text-cosmos-text lg:flex"
                   >
                     <Gamepad2
                       className="h-3.5 w-3.5 shrink-0 text-cosmos-gold"
@@ -283,13 +283,11 @@ export function GameBottomHud({
                 <button
                   type="button"
                   onClick={onRequestWarp}
-                  className="cosmos-btn-glow inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs sm:px-4 sm:text-sm"
+                  className="cosmos-btn-glow inline-flex min-h-[38px] items-center gap-2 whitespace-nowrap px-3.5 py-2 text-xs font-semibold sm:px-4"
                 >
-                  <Rocket className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Rocket className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="sm:hidden">Voar 3D</span>
-                  <span className="hidden sm:inline">
-                    Voar no Universo 3D →
-                  </span>
+                  <span className="hidden sm:inline">Sistema Solar 3D →</span>
                 </button>
               </div>
             </>

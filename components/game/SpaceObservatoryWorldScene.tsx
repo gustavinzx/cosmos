@@ -137,6 +137,7 @@ function CollectibleStarMesh({
   toonGradient: THREE.DataTexture;
   effectsReduced: boolean;
 }) {
+  void toonGradient;
   const ref = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
 
@@ -168,28 +169,20 @@ function CollectibleStarMesh({
         },
       }}
     >
-      {/* Núcleo estrela octaédrica dupla estilo Mario Galaxy / Kurzgesagt */}
+      {/* Beacon orbital discreto e elegante (sem losango cartoon gigante!) */}
       <mesh>
-        <octahedronGeometry args={[0.38, 0]} />
-        <meshToonMaterial
-          color="#FFD43B"
-          emissive="#FFB830"
-          emissiveIntensity={0.45}
-          gradientMap={toonGradient}
-        />
-      </mesh>
-      <mesh rotation={[0, Math.PI / 4, Math.PI / 4]} scale={0.78}>
-        <octahedronGeometry args={[0.38, 0]} />
-        <meshToonMaterial
-          color="#FFF3B0"
-          emissive="#FFB830"
-          emissiveIntensity={0.35}
-          gradientMap={toonGradient}
+        <octahedronGeometry args={[0.16, 0]} />
+        <meshStandardMaterial
+          color="#E2ECF8"
+          emissive="#42D9E8"
+          emissiveIntensity={0.85}
+          roughness={0.2}
+          metalness={0.6}
         />
       </mesh>
       <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.56, 0.032, 8, 28]} />
-        <meshBasicMaterial color="#FFFDF5" />
+        <torusGeometry args={[0.3, 0.014, 8, 32]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.75} />
       </mesh>
     </group>
   );
@@ -205,6 +198,7 @@ function NorthWarpGate({
   toonGradient: THREE.DataTexture;
   effectsReduced: boolean;
 }) {
+  void toonGradient;
   const outerRingRef = useRef<THREE.Mesh>(null);
   const innerRingRef = useRef<THREE.Mesh>(null);
 
@@ -230,37 +224,45 @@ function NorthWarpGate({
         },
       }}
     >
-      {/* Base do portal */}
-      <mesh position={[0, 0.12, 0]}>
-        <cylinderGeometry args={[3.4, 3.8, 0.24, 24]} />
-        <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+      {/* Base chanfrada em titânio escuro */}
+      <mesh position={[0, 0.1, 0]}>
+        <cylinderGeometry args={[3.2, 3.6, 0.2, 32]} />
+        <meshStandardMaterial
+          color="#0F182B"
+          roughness={0.36}
+          metalness={0.58}
+        />
       </mesh>
-      {/* Anel externo dourado */}
+      {/* Anel externo de contenção em titânio escovado */}
       <mesh ref={outerRingRef} position={[0, 2.75, 0]}>
-        <torusGeometry args={[2.55, 0.24, 14, 36]} />
-        <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+        <torusGeometry args={[2.55, 0.16, 16, 48]} />
+        <meshStandardMaterial
+          color="#1E3050"
+          roughness={0.32}
+          metalness={0.68}
+        />
       </mesh>
-      {/* Anel interno ciano */}
+      {/* Anel magnético interno fino ciano */}
       <mesh ref={innerRingRef} position={[0, 2.75, 0]}>
-        <torusGeometry args={[2.05, 0.13, 12, 32]} />
-        <meshBasicMaterial color="#38BDF8" />
+        <torusGeometry args={[2.12, 0.045, 12, 48]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.9} />
       </mesh>
-      {/* Disco vórtice energético */}
+      {/* Campo translúcido de dobra */}
       <mesh position={[0, 2.75, 0]}>
-        <circleGeometry args={[1.92, 32]} />
+        <circleGeometry args={[2.02, 40]} />
         <meshBasicMaterial
-          color="#6D4AFF"
+          color="#0B1F3F"
           transparent
           opacity={0.48}
           side={THREE.DoubleSide}
         />
       </mesh>
       <mesh position={[0, 2.75, 0.04]}>
-        <circleGeometry args={[1.15, 24]} />
+        <circleGeometry args={[1.18, 32]} />
         <meshBasicMaterial
-          color="#7DD3FC"
+          color="#56B4FF"
           transparent
-          opacity={0.42}
+          opacity={0.22}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -309,13 +311,24 @@ function StationShowcase({
   });
 
   const fallbackOrb = (
-    <mesh position={[0, 1.65, 0]}>
-      <octahedronGeometry args={[0.35, 0]} />
-      <meshToonMaterial
-        color={station.accentHex}
-        gradientMap={atlas.toonGradient}
-      />
-    </mesh>
+    <group position={[0, 1.62, 0]}>
+      <mesh>
+        <sphereGeometry args={[0.26, 20, 16]} />
+        <meshStandardMaterial
+          color="#56B4FF"
+          emissive="#42D9E8"
+          emissiveIntensity={0.45}
+          transparent
+          opacity={0.78}
+          roughness={0.2}
+          metalness={0.5}
+        />
+      </mesh>
+      <mesh rotation={[Math.PI / 2.6, 0.25, 0]}>
+        <torusGeometry args={[0.42, 0.015, 8, 36]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.68} />
+      </mesh>
+    </group>
   );
 
   // Orientação da placa virada para o centro da ala
@@ -381,17 +394,17 @@ function StationShowcase({
           <mesh position={[0, 0.24, 0]}>
             <cylinderGeometry args={[1.62, 1.78, 0.48, 8]} />
             <meshStandardMaterial
-              color="#141D33"
-              roughness={0.42}
-              metalness={0.48}
+              color="#1E2F4F"
+              roughness={0.38}
+              metalness={0.55}
             />
           </mesh>
           <mesh position={[0, 0.72, 0]}>
             <cylinderGeometry args={[1.38, 1.54, 0.62, 8]} />
             <meshStandardMaterial
-              color="#223050"
-              roughness={0.38}
-              metalness={0.42}
+              color="#2A4068"
+              roughness={0.34}
+              metalness={0.5}
             />
           </mesh>
           <mesh position={[0, 1.09, 0]}>
@@ -565,18 +578,22 @@ function StationShowcase({
         </group>
       )}
 
-      {/* Placa suspensa dupla face (frente e verso independentes — NUNCA espelha texto!) */}
-      <group position={[0, 3.25, 0]} rotation={[0, plaqueRotY, 0]}>
+      {/* Placa suspensa dupla face (posicionada limpa acima do modelo GLB) */}
+      <group position={[0, 3.35, 0]} rotation={[0, plaqueRotY, 0]}>
         <mesh>
-          <boxGeometry args={[2.56, 0.7, 0.05]} />
-          <meshToonMaterial color="#1B224B" gradientMap={atlas.toonGradient} />
+          <boxGeometry args={[2.56, 0.62, 0.04]} />
+          <meshStandardMaterial
+            color="#0A1324"
+            roughness={0.35}
+            metalness={0.6}
+          />
         </mesh>
-        <mesh position={[0, 0, 0.03]}>
-          <planeGeometry args={[2.5, 0.64]} />
+        <mesh position={[0, 0, 0.025]}>
+          <planeGeometry args={[2.5, 0.56]} />
           <meshBasicMaterial map={plaqueTex} />
         </mesh>
-        <mesh position={[0, 0, -0.03]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[2.5, 0.64]} />
+        <mesh position={[0, 0, -0.025]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[2.5, 0.56]} />
           <meshBasicMaterial map={plaqueTex} />
         </mesh>
       </group>
@@ -967,6 +984,7 @@ function PlazaEasterEggProps3D({
   effectsReduced: boolean;
   onDiscoverEasterEgg?: (id: string) => void;
 }) {
+  void toonGradient;
   const duckRef = useRef<THREE.Group>(null);
   const beaconMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -990,13 +1008,14 @@ function PlazaEasterEggProps3D({
 
   return (
     <group>
-      {/* Pedestal expositor do Patinho de Borracha (Easter Egg Zero-G) */}
+      {/* Vitrine 1: Indicador Zero-G encostado no perímetro NE da Praça */}
       <group
-        position={[2.9, 0, -2.5]}
+        position={[7.2, 0, -6.9]}
+        rotation={[0, (-3 * Math.PI) / 4, 0]}
         userData={{
           cosmosInspector: {
             id: "easter:zero-g-rubber-duck",
-            name: "Patinho Zero-G (Easter Egg)",
+            name: "Indicador Zero-G (Easter Egg)",
             sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
             purpose:
               "Referência aos indicadores de gravidade zero em voos tripulados (clique para descobrir)",
@@ -1005,33 +1024,47 @@ function PlazaEasterEggProps3D({
         }}
         onClick={handlePick("zero-g-rubber-duck")}
       >
-        <mesh position={[0, 0.38, 0]}>
-          <cylinderGeometry args={[0.28, 0.38, 0.76, 14]} />
-          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
+        <mesh position={[0, 0.48, 0]}>
+          <boxGeometry args={[0.72, 0.96, 0.52]} />
+          <meshStandardMaterial
+            color="#0D1628"
+            roughness={0.38}
+            metalness={0.58}
+          />
         </mesh>
-        <mesh position={[0, 0.8, 0]}>
-          <cylinderGeometry args={[0.32, 0.32, 0.08, 14]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+        <mesh position={[0, 0.98, 0]}>
+          <boxGeometry args={[0.76, 0.05, 0.56]} />
+          <meshStandardMaterial
+            color="#1F3354"
+            roughness={0.3}
+            metalness={0.7}
+          />
         </mesh>
-        <group ref={duckRef} position={[0, 1.08, 0]}>
+        <group ref={duckRef} position={[0, 1.18, 0]}>
           <mesh>
-            <sphereGeometry args={[0.24, 14, 12]} />
-            <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
-          </mesh>
-          <mesh position={[0.14, 0.22, 0]}>
-            <sphereGeometry args={[0.15, 14, 12]} />
-            <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
-          </mesh>
-          <mesh position={[0.29, 0.2, 0]} rotation={[0, 0, -Math.PI / 2]}>
-            <coneGeometry args={[0.055, 0.12, 8]} />
-            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+            <sphereGeometry args={[0.14, 16, 14]} />
+            <meshStandardMaterial
+              color="#F5B84B"
+              roughness={0.38}
+              metalness={0.22}
+            />
           </mesh>
         </group>
+        <mesh position={[0, 1.25, 0]}>
+          <boxGeometry args={[0.64, 0.5, 0.44]} />
+          <meshBasicMaterial
+            color="#56B4FF"
+            transparent
+            opacity={0.1}
+            depthWrite={false}
+          />
+        </mesh>
       </group>
 
-      {/* Sinalizador Alarme 1202 (Apollo 11) */}
+      {/* Vitrine 2: Sinalizador Alarme 1202 (Apollo 11) no perímetro SO */}
       <group
-        position={[-3.3, 0, 2.8]}
+        position={[-7.2, 0, 6.9]}
+        rotation={[0, Math.PI / 4, 0]}
         userData={{
           cosmosInspector: {
             id: "easter:apollo-1202-alarm",
@@ -1044,25 +1077,29 @@ function PlazaEasterEggProps3D({
         }}
         onClick={handlePick("apollo-1202-alarm")}
       >
-        <mesh position={[0, 0.42, 0]}>
-          <cylinderGeometry args={[0.16, 0.22, 0.84, 10]} />
-          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
+        <mesh position={[0, 0.48, 0]}>
+          <boxGeometry args={[0.68, 0.96, 0.5]} />
+          <meshStandardMaterial
+            color="#0D1628"
+            roughness={0.38}
+            metalness={0.58}
+          />
         </mesh>
-        <mesh position={[0, 0.92, 0]}>
-          <sphereGeometry args={[0.15, 12, 10]} />
+        <mesh position={[0, 1.1, 0]}>
+          <sphereGeometry args={[0.11, 16, 12]} />
           <meshStandardMaterial
             ref={beaconMatRef}
-            color="#FFB830"
-            emissive="#FF7A4D"
-            emissiveIntensity={1.1}
+            color="#F5B84B"
+            emissive="#F5B84B"
+            emissiveIntensity={0.85}
           />
         </mesh>
       </group>
 
-      {/* Quadro Pálido Ponto Azul apoiado em cavalete metálico até o piso */}
+      {/* Vitrine 3: Pálido Ponto Azul alinhado ao perímetro SE */}
       <group
-        position={[3.8, 0, 2.4]}
-        rotation={[0, -Math.PI * 0.72, 0]}
+        position={[7.2, 0, 6.9]}
+        rotation={[0, (3 * Math.PI) / 4, 0]}
         userData={{
           cosmosInspector: {
             id: "easter:pale-blue-dot",
@@ -1075,40 +1112,34 @@ function PlazaEasterEggProps3D({
         }}
         onClick={handlePick("pale-blue-dot")}
       >
-        {/* Base e haste do cavalete até y = 0 */}
-        <mesh position={[0, 0.04, 0]}>
-          <boxGeometry args={[0.78, 0.08, 0.44]} />
-          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
+        <mesh position={[0, 0.65, 0]}>
+          <boxGeometry args={[0.88, 1.3, 0.14]} />
+          <meshStandardMaterial
+            color="#0D1628"
+            roughness={0.38}
+            metalness={0.6}
+          />
         </mesh>
-        <mesh position={[0, 0.72, -0.02]}>
-          <boxGeometry args={[0.08, 1.32, 0.08]} />
-          <meshToonMaterial color="#3B4D78" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[-0.22, 0.7, -0.08]} rotation={[0.12, 0, -0.14]}>
-          <boxGeometry args={[0.05, 1.28, 0.05]} />
-          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[0.22, 0.7, -0.08]} rotation={[0.12, 0, 0.14]}>
-          <boxGeometry args={[0.05, 1.28, 0.05]} />
-          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
-        </mesh>
-        {/* Moldura */}
-        <group position={[0, 1.52, 0]}>
+        <group position={[0, 1.56, 0]}>
           <mesh>
-            <boxGeometry args={[0.92, 0.68, 0.08]} />
-            <meshToonMaterial color="#18223C" gradientMap={toonGradient} />
+            <boxGeometry args={[0.96, 0.68, 0.06]} />
+            <meshStandardMaterial
+              color="#0A1324"
+              roughness={0.32}
+              metalness={0.65}
+            />
           </mesh>
-          <mesh position={[0, 0, 0.045]}>
-            <planeGeometry args={[0.78, 0.54]} />
-            <meshBasicMaterial color="#090F22" />
+          <mesh position={[0, 0, 0.036]}>
+            <planeGeometry args={[0.84, 0.56]} />
+            <meshBasicMaterial color="#050912" />
           </mesh>
-          <mesh position={[0.12, 0.05, 0.05]}>
-            <planeGeometry args={[0.74, 0.04]} />
-            <meshBasicMaterial color="#D99B52" transparent opacity={0.35} />
+          <mesh position={[0.12, 0.04, 0.04]}>
+            <planeGeometry args={[0.78, 0.03]} />
+            <meshBasicMaterial color="#F5B84B" transparent opacity={0.28} />
           </mesh>
-          <mesh position={[0.1, 0.05, 0.055]}>
-            <sphereGeometry args={[0.025, 10, 10]} />
-            <meshBasicMaterial color="#7DD3FC" />
+          <mesh position={[0.1, 0.04, 0.045]}>
+            <sphereGeometry args={[0.022, 12, 12]} />
+            <meshBasicMaterial color="#56B4FF" />
           </mesh>
         </group>
       </group>
@@ -1274,30 +1305,31 @@ export function SpaceObservatoryWorldScene({
         speed={0}
       />
 
-      {/* Névoa atmosférica sutil dando profundidade aos corredores */}
-      {visible && <fog attach="fog" args={["#0C1224", 20, 64]} />}
+      {/* Névoa atmosférica profunda */}
+      {visible && <fog attach="fog" args={["#050912", 24, 68]} />}
 
-      {/* Iluminação aeroespacial equilibrada (quente no centro, ciano no portal norte) */}
-      <hemisphereLight args={["#CFE6FF", "#16203E", 1.15]} />
+      {/* Iluminação de estúdio espacial PBR equilibrada */}
+      <ambientLight intensity={0.42} color="#8FAFD9" />
+      <hemisphereLight args={["#CFE2FF", "#162440", 1.75]} />
       <directionalLight
-        position={[22, 20, -18]}
-        intensity={1.9}
-        color="#FFF6E6"
+        position={[24, 22, -16]}
+        intensity={2.4}
+        color="#F8FAFC"
       />
       {!liteMode && (
         <>
           <pointLight
-            position={[0, 5.8, 0]}
-            color="#FFD8A8"
-            intensity={18}
-            distance={24}
+            position={[0, 5.2, 0]}
+            color="#CFE4FF"
+            intensity={24}
+            distance={30}
             decay={2}
           />
           <pointLight
             position={[0, 3.2, -18]}
-            color="#38BDF8"
-            intensity={14}
-            distance={22}
+            color="#42D9E8"
+            intensity={16}
+            distance={24}
             decay={2}
           />
         </>
@@ -1315,34 +1347,34 @@ export function SpaceObservatoryWorldScene({
         />
       </mesh>
 
-      {/* Anéis luminosos finos embutidos no piso da Praça Central */}
-      {[3.8, 7.2, 10.7].map((r, idx) => (
-        <mesh key={r} position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[r - 0.06, r + 0.06, 48]} />
+      {/* Anéis luminosos discretos embutidos no piso da Praça Central */}
+      {[4.2, 7.8, 10.6].map((r, idx) => (
+        <mesh key={r} position={[0, 0.018, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[r - 0.03, r + 0.03, 64]} />
           <meshBasicMaterial
-            color={["#38BDF8", "#7DD3FC", "#FFB830"][idx]}
+            color={idx === 2 ? "#F5B84B" : "#42D9E8"}
             transparent
-            opacity={idx === 2 ? 0.45 : 0.62}
+            opacity={idx === 2 ? 0.28 : 0.34}
           />
         </mesh>
       ))}
 
-      {/* 4 Faixas-guia finas e discretas saindo do centro para as 4 Alas */}
-      <mesh position={[0, 0.022, -13]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.14, 22]} />
-        <meshBasicMaterial color="#FFB830" transparent opacity={0.65} />
+      {/* Guias sutis no piso levando às 4 Alas */}
+      <mesh position={[0, 0.02, -13]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.07, 22]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.32} />
       </mesh>
-      <mesh position={[0, 0.022, 14]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.14, 24]} />
-        <meshBasicMaterial color="#38BDF8" transparent opacity={0.55} />
+      <mesh position={[0, 0.02, 14]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.07, 24]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.26} />
       </mesh>
-      <mesh position={[14.5, 0.022, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[25, 0.14]} />
-        <meshBasicMaterial color="#38BDF8" transparent opacity={0.65} />
+      <mesh position={[14.5, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[25, 0.07]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.26} />
       </mesh>
-      <mesh position={[-14.5, 0.022, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[25, 0.14]} />
-        <meshBasicMaterial color="#FF7A4D" transparent opacity={0.62} />
+      <mesh position={[-14.5, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[25, 0.07]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.26} />
       </mesh>
 
       {/* Arcos da Cúpula de Vidro sobre a Praça Central */}
@@ -1575,16 +1607,18 @@ export function SpaceObservatoryWorldScene({
         <group position={[30.0, 0, 0]}>
           <mesh position={[0, 0.65, 0]}>
             <boxGeometry args={[0.45, 1.3, 15.4]} />
-            <meshToonMaterial
+            <meshStandardMaterial
               map={atlas.wallMap}
-              gradientMap={atlas.toonGradient}
+              roughness={0.45}
+              metalness={0.42}
             />
           </mesh>
           <mesh position={[0, 4.35, 0]}>
             <boxGeometry args={[0.45, 0.9, 15.4]} />
-            <meshToonMaterial
+            <meshStandardMaterial
               map={atlas.wallMap}
-              gradientMap={atlas.toonGradient}
+              roughness={0.45}
+              metalness={0.42}
             />
           </mesh>
           <mesh position={[0, 2.6, 0]}>
@@ -1592,16 +1626,17 @@ export function SpaceObservatoryWorldScene({
             <meshBasicMaterial
               color="#7DD3FC"
               transparent
-              opacity={0.09}
+              opacity={0.07}
               depthWrite={false}
             />
           </mesh>
           {([-7.2, -3.6, 3.6, 7.2] as const).map((pz) => (
             <mesh key={pz} position={[0, 2.6, pz]}>
               <boxGeometry args={[0.56, 2.7, 0.56]} />
-              <meshToonMaterial
-                color="#2C4D8C"
-                gradientMap={atlas.toonGradient}
+              <meshStandardMaterial
+                color="#121E36"
+                roughness={0.36}
+                metalness={0.55}
               />
             </mesh>
           ))}
@@ -1673,16 +1708,18 @@ export function SpaceObservatoryWorldScene({
         <group position={[-30.0, 0, 0]}>
           <mesh position={[0, 0.65, 0]}>
             <boxGeometry args={[0.45, 1.3, 15.4]} />
-            <meshToonMaterial
+            <meshStandardMaterial
               map={atlas.wallMap}
-              gradientMap={atlas.toonGradient}
+              roughness={0.45}
+              metalness={0.42}
             />
           </mesh>
           <mesh position={[0, 4.35, 0]}>
             <boxGeometry args={[0.45, 0.9, 15.4]} />
-            <meshToonMaterial
+            <meshStandardMaterial
               map={atlas.wallMap}
-              gradientMap={atlas.toonGradient}
+              roughness={0.45}
+              metalness={0.42}
             />
           </mesh>
           <mesh position={[0, 2.6, 0]}>
@@ -1690,16 +1727,17 @@ export function SpaceObservatoryWorldScene({
             <meshBasicMaterial
               color="#7DD3FC"
               transparent
-              opacity={0.09}
+              opacity={0.07}
               depthWrite={false}
             />
           </mesh>
           {([-7.2, -3.6, 3.6, 7.2] as const).map((pz) => (
             <mesh key={pz} position={[0, 2.6, pz]}>
               <boxGeometry args={[0.56, 2.7, 0.56]} />
-              <meshToonMaterial
-                color="#2C4D8C"
-                gradientMap={atlas.toonGradient}
+              <meshStandardMaterial
+                color="#121E36"
+                roughness={0.36}
+                metalness={0.55}
               />
             </mesh>
           ))}

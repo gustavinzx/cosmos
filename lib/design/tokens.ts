@@ -1,71 +1,72 @@
 /**
- * Cosmos — Fonte Única da Verdade de Design Tokens (Design System v5 "Desenho / HQ Espacial").
+ * Cosmos — Fonte Única da Verdade de Design Tokens (Design System v6 "Observatório Cinematográfico").
  *
- * Inspirado em Kurzgesagt, Outer Wilds, Sable / Moebius (Ligne Claire) e UI de quadrinhos:
- * - Fundo Índigo-Crepúsculo (#121033), Nanquim (#09071A), Painéis (#1E1B4B),
- *   Papel-Creme (#FFFDF5 / #F7F0DF), Coral Ignição (#FF7A4D) e Ouro Solar (#FFB830).
- * - Tipografia Fredoka (display cartoon), Nunito (texto/UI amigável) e Space Mono (console/dados).
+ * Estética espacial limpa e sofisticada:
+ * - Fundo Azul-Abissal (#050912), Superfícies translúcidas (#0B1324 / #121E36),
+ *   Texto principal (#F1F5FC / #9AAAC0), Azul Atmosférico (#56B4FF),
+ *   Ciano Telemetria (#42D9E8) e Âmbar Orbital (#F5B84B).
+ * - Tipografia Plus Jakarta Sans (display), Inter (UI/leitura) e JetBrains Mono (dados).
  * - Contraste WCAG 2.1 AA/AAA validado em `lib/design/tokens.test.ts`.
  */
 
 export const COSMOS_COLORS = {
-  /** Fundo principal índigo-crepúsculo de animação espacial */
-  night: "#121033",
-  /** Nanquim escuro para contornos grossos e sombras deslocadas de HQ */
-  ink: "#09071A",
-  /** Superfície de terminais, painéis e cartões HQ */
-  surface: "#1E1B4B",
+  /** Fundo principal azul-abissal cinematográfico */
+  night: "#050912",
+  /** Preto-azulado profundo para texto sobre botões luminosos e sombras suaves */
+  ink: "#02050A",
+  /** Superfície de painéis, terminais e cartões glass */
+  surface: "#0B1324",
   /** Superfície elevada em hover / linha selecionada */
-  elevated: "#2A2663",
-  /** Borda estrutural ilustrada */
-  line: "#433D8B",
-  /** Contorno iluminado de borda HQ */
-  lineStrong: "#635CC7",
-  /** Texto principal papel-creme claro */
-  text: "#FFFDF5",
-  /** Texto secundário lavanda-creme */
-  textMuted: "#C7C4EC",
-  /** Papel-creme de placas, balões e destaques HQ */
-  cream: "#F7F0DF",
-  /** Amarelo solar cartoon para portas, selos e destaques */
-  sunGold: "#FFB830",
-  /** Acento principal de interação — Coral Ignição (7,09:1 com #121033 / 7,77:1 com #09071A) */
-  ignition: "#FF7A4D",
-  /** Hover sólido do acento Ignição */
-  ignitionHover: "#FF926B",
+  elevated: "#121E36",
+  /** Borda estrutural sutil */
+  line: "#1E3256",
+  /** Contorno enfatizado de foco/hover */
+  lineStrong: "#2E4A7D",
+  /** Texto principal branco-frio */
+  text: "#F1F5FC",
+  /** Texto secundário cinza-azulado legível */
+  textMuted: "#9AAAC0",
+  /** Superfície clara/gelo para destaques sutis */
+  cream: "#E2ECF8",
+  /** Âmbar orbital para seleção, marcos e conquistas */
+  sunGold: "#F5B84B",
+  /** Acento principal de interação — Azul Atmosférico luminoso */
+  ignition: "#56B4FF",
+  /** Hover sólido do acento principal */
+  ignitionHover: "#7AC6FF",
   /** Alias legado */
-  ctaBlue: "#FF7A4D",
+  ctaBlue: "#56B4FF",
   /** Alias legado */
-  ctaBlueHover: "#FF926B",
-  /** Ciano astronômico ilustrado — gráficos, céu, dados frios e distância */
-  coldData: "#7DD3FC",
+  ctaBlueHover: "#7AC6FF",
+  /** Ciano de telemetria — gráficos, dados astronômicos e coordenadas */
+  coldData: "#42D9E8",
   /** Estado nominal / acerto */
-  success: "#4ADE80",
+  success: "#34D399",
   /** Estado crítico / alerta solar / erro */
   alert: "#F87171",
   /** Estado de atenção */
-  warning: "#FACC15",
+  warning: "#FBBF24",
 } as const;
 
 export const COSMOS_SCENE_PALETTE = {
-  duskZenith: "#0B0A1F",
-  duskIndigo: "#121036",
-  duskMagenta: "#5B235D",
-  duskCoral: "#E86B58",
-  terrainDark: "#100E24",
-  terrainLit: "#27224C",
-  exhaustCore: "#FFF4CC",
-  exhaustFlame: "#FF7A4D",
+  duskZenith: "#03060E",
+  duskIndigo: "#071020",
+  duskMagenta: "#142C50",
+  duskCoral: "#42D9E8",
+  terrainDark: "#0A1120",
+  terrainLit: "#1B2A46",
+  exhaustCore: "#E8F6FF",
+  exhaustFlame: "#56B4FF",
 } as const;
 
 export const COSMOS_TYPOGRAPHY = {
   primary: {
-    display: "Fredoka",
-    sans: "Nunito",
-    mono: "Space Mono",
+    display: "Plus Jakarta Sans",
+    sans: "Inter",
+    mono: "JetBrains Mono",
   },
   alternative: {
-    display: "Bricolage Grotesque",
+    display: "Inter",
     sans: "Plus Jakarta Sans",
     mono: "JetBrains Mono",
   },
@@ -108,9 +109,9 @@ export const COSMOS_TYPOGRAPHY = {
 
 export const COSMOS_RADII = {
   none: "0px",
-  tag: "8px",
-  control: "14px",
-  panel: "18px",
+  tag: "6px",
+  control: "10px",
+  panel: "16px",
   circle: "9999px",
 } as const;
 
@@ -188,8 +189,8 @@ export const COSMOS_IMAGE_TREATMENT = {
 } as const;
 
 export const COSMOS_DESIGN_TOKENS = {
-  version: "5.0.0",
-  codename: "HQ Espacial",
+  version: "6.0.0",
+  codename: "Observatório Cinematográfico",
   colors: COSMOS_COLORS,
   scenePalette: COSMOS_SCENE_PALETTE,
   typography: COSMOS_TYPOGRAPHY,

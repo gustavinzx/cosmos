@@ -176,7 +176,7 @@ function InWorldPanelShellInner({ children }: { children: ReactNode }) {
   return (
     <div
       data-testid="inworld-panel-backdrop"
-      className="fixed inset-0 z-40 bg-cosmos-ink/70 backdrop-blur-[3px]"
+      className="fixed inset-0 z-40 bg-cosmos-ink/60 backdrop-blur-sm"
       onClick={() => closePanelToShip()}
     >
       <div role="status" aria-live="polite" className="sr-only">
@@ -196,7 +196,7 @@ function InWorldPanelShellInner({ children }: { children: ReactNode }) {
             ? { transform: `translateY(${dragOffsetY}px)` }
             : undefined
         }
-        className={`fixed inset-x-0 bottom-0 flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t-2 border-cosmos-line-strong bg-cosmos-bg text-cosmos-text shadow-2xl focus:outline-none md:inset-y-0 md:left-auto md:right-0 md:h-full md:max-w-[min(92vw,980px)] md:rounded-none md:border-l-2 md:border-t-0 ${
+        className={`fixed inset-x-0 bottom-0 flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-cosmos-line/70 bg-cosmos-night/95 text-cosmos-text shadow-2xl backdrop-blur-xl focus:outline-none md:inset-y-0 md:left-auto md:right-0 md:h-full md:max-w-[min(92vw,980px)] md:rounded-none md:border-l md:border-t-0 ${
           reducedMotion || dragOffsetY > 0
             ? ""
             : "transition-transform duration-200 ease-out"
@@ -215,12 +215,12 @@ function InWorldPanelShellInner({ children }: { children: ReactNode }) {
         </div>
 
         {/* Barra fixa superior com Voltar, Migalhas, Tela Cheia e Fechar */}
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-cosmos-ink bg-cosmos-surface/95 px-3.5 py-2.5 sm:px-5">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-cosmos-line/60 bg-cosmos-surface/85 px-3.5 py-2.5 sm:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
               onClick={stepBackInPanel}
-              className="cosmos-toon-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 bg-cosmos-elevated px-2.5 py-1 font-mono text-[11px] font-bold text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
+              className="cosmos-toon-btn inline-flex min-h-[32px] shrink-0 items-center gap-1 bg-cosmos-elevated/80 px-2.5 py-1 font-mono text-[11px] font-medium text-cosmos-text hover:text-cosmos-cold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{canStepBackInPanel ? "Voltar" : "Nave"}</span>
@@ -277,7 +277,7 @@ function InWorldPanelShellInner({ children }: { children: ReactNode }) {
               href={pathname}
               aria-label="Abrir em tela cheia"
               title="Abrir página completa em tela cheia"
-              className="cosmos-toon-btn inline-flex min-h-[34px] items-center gap-1.5 bg-cosmos-elevated px-2.5 py-1 font-mono text-[11px] font-bold text-cosmos-text hover:bg-cosmos-cold hover:text-cosmos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
+              className="cosmos-toon-btn inline-flex min-h-[32px] items-center gap-1.5 bg-cosmos-elevated/80 px-2.5 py-1 font-mono text-[11px] font-medium text-cosmos-text hover:text-cosmos-cold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Abrir em tela cheia</span>
@@ -288,7 +288,7 @@ function InWorldPanelShellInner({ children }: { children: ReactNode }) {
               type="button"
               onClick={closePanelToShip}
               aria-label="Fechar painel e voltar para a Nave"
-              className="cosmos-toon-btn inline-flex min-h-[34px] items-center gap-1 bg-cosmos-elevated px-2.5 py-1 font-mono text-[11px] font-bold text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
+              className="cosmos-toon-btn inline-flex min-h-[32px] items-center gap-1 bg-cosmos-elevated/80 px-2.5 py-1 font-mono text-[11px] font-medium text-cosmos-text hover:text-cosmos-cold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Esc</span>

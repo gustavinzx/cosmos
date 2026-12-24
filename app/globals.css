@@ -3,28 +3,28 @@
 
 :root {
   color-scheme: dark;
-  --cosmos-night: #121033;
-  --cosmos-bg: #121033;
-  --cosmos-ink: #09071a;
-  --cosmos-surface: #1e1b4b;
-  --cosmos-elevated: #2a2663;
-  --cosmos-line: #433d8b;
-  --cosmos-border: #433d8b;
-  --cosmos-line-strong: #635cc7;
-  --cosmos-border-strong: #635cc7;
-  --cosmos-text: #fffdf5;
-  --cosmos-text-muted: #c7c4ec;
-  --cosmos-cream: #f7f0df;
-  --cosmos-gold: #ffb830;
-  --cosmos-ignition: #ff7a4d;
-  --cosmos-ignition-hover: #ff926b;
-  --cosmos-accent: #ff7a4d;
-  --cosmos-cta: #ff7a4d;
-  --cosmos-cta-hover: #ff926b;
-  --cosmos-cold: #7dd3fc;
-  --cosmos-success: #4ade80;
+  --cosmos-night: #050912;
+  --cosmos-bg: #050912;
+  --cosmos-ink: #02050a;
+  --cosmos-surface: #0b1324;
+  --cosmos-elevated: #121e36;
+  --cosmos-line: #1e3256;
+  --cosmos-border: #1e3256;
+  --cosmos-line-strong: #2e4a7d;
+  --cosmos-border-strong: #2e4a7d;
+  --cosmos-text: #f1f5fc;
+  --cosmos-text-muted: #9aaac0;
+  --cosmos-cream: #e2ecf8;
+  --cosmos-gold: #f5b84b;
+  --cosmos-ignition: #56b4ff;
+  --cosmos-ignition-hover: #7ac6ff;
+  --cosmos-accent: #56b4ff;
+  --cosmos-cta: #56b4ff;
+  --cosmos-cta-hover: #7ac6ff;
+  --cosmos-cold: #42d9e8;
+  --cosmos-success: #34d399;
   --cosmos-alert: #f87171;
-  --cosmos-warning: #facc15;
+  --cosmos-warning: #fbbf24;
 }
 
 html {
@@ -32,31 +32,30 @@ html {
   color: var(--cosmos-text);
   scroll-behavior: smooth;
   scrollbar-width: thin;
-  scrollbar-color: var(--cosmos-gold) var(--cosmos-ink);
+  scrollbar-color: rgba(148, 163, 184, 0.28) var(--cosmos-night);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--cosmos-line-strong) var(--cosmos-night);
+  scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 
 *::-webkit-scrollbar-track {
-  background: var(--cosmos-ink);
+  background: var(--cosmos-night);
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--cosmos-line-strong);
+  background-color: rgba(148, 163, 184, 0.26);
   border-radius: 9999px;
-  border: 2px solid var(--cosmos-ink);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: var(--cosmos-ignition);
+  background-color: rgba(66, 217, 232, 0.5);
 }
 
 body {
@@ -71,31 +70,28 @@ body {
   overflow-x: clip;
 }
 
-/* Títulos em Fredoka com contorno-sombra sólido de HQ espacial */
+/* Hierarquia tipográfica limpa — Plus Jakarta Sans / Inter / JetBrains Mono */
 h1 {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.028em;
   text-wrap: balance;
-  text-shadow: 3px 3px 0 var(--cosmos-ink);
 }
 
 h2 {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.022em;
   text-wrap: balance;
-  text-shadow: 2px 2px 0 var(--cosmos-ink);
 }
 
 h3 {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
-/* Tabelas, inputs e selects estilizados como console de HQ espacial */
 table {
   border-collapse: separate;
   border-spacing: 0;
@@ -112,158 +108,170 @@ select {
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select,
 textarea {
-  border-width: 2px;
-  border-color: var(--cosmos-line-strong);
-  border-radius: 12px;
-  box-shadow: 3px 3px 0 0 var(--cosmos-ink);
+  border-width: 1px;
+  border-color: rgba(148, 163, 184, 0.22);
+  border-radius: 10px;
+  box-shadow: none;
   transition:
-    transform 120ms ease,
-    box-shadow 120ms ease,
-    border-color 150ms ease;
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
 select:focus,
 textarea:focus {
-  border-color: var(--cosmos-ignition);
-  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
+  border-color: rgba(66, 217, 232, 0.65);
+  box-shadow: 0 0 0 2px rgba(66, 217, 232, 0.22);
+  outline: none;
 }
 
 ::selection {
-  background-color: var(--cosmos-gold);
-  color: var(--cosmos-ink);
+  background-color: rgba(86, 180, 255, 0.35);
+  color: var(--cosmos-text);
 }
 
 :focus-visible {
-  outline: 3px solid var(--cosmos-gold);
+  outline: 2px solid var(--cosmos-cold);
   outline-offset: 2px;
 }
 
 /* ============================================================================
-   COSMOS v5 — SISTEMA VISUAL 100% ESTILO DESENHO / HQ ESPACIAL
-   Referências: Kurzgesagt + Outer Wilds + Moebius Ligne Claire + Neo-Brutalism
+   COSMOS v6 — OBSERVATÓRIO CINEMATOGRÁFICO (Glassmorphism Espacial Limpo)
    ============================================================================ */
 
 .cosmos-panel,
 .cosmos-glass,
 .cosmos-card-surface,
 .cosmos-toon-panel {
-  background-color: rgba(30, 27, 75, 0.95);
-  background-image: radial-gradient(
-    rgba(199, 196, 236, 0.12) 1.1px,
-    transparent 1.1px
+  background: linear-gradient(
+    180deg,
+    rgba(14, 24, 44, 0.84) 0%,
+    rgba(8, 15, 29, 0.92) 100%
   );
-  background-size: 16px 16px;
-  border: 2.5px solid var(--cosmos-ink);
-  border-radius: 18px;
+  background-image: linear-gradient(
+    180deg,
+    rgba(14, 24, 44, 0.84) 0%,
+    rgba(8, 15, 29, 0.92) 100%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 16px;
   box-shadow:
-    inset 0 0 0 1.5px rgba(125, 211, 252, 0.24),
-    5px 5px 0 0 var(--cosmos-ink);
-  backdrop-filter: blur(8px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 36px rgba(2, 6, 18, 0.55);
+  backdrop-filter: blur(16px);
 }
 
 .cosmos-comic-paper {
-  background-color: var(--cosmos-cream);
-  color: var(--cosmos-ink);
-  border: 2.5px solid var(--cosmos-ink);
-  border-radius: 18px;
-  box-shadow: 5px 5px 0 0 var(--cosmos-ink);
+  background-color: rgba(18, 30, 54, 0.92);
+  color: var(--cosmos-text);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(2, 6, 18, 0.45);
+  backdrop-filter: blur(14px);
 }
 
 .cosmos-toon-chip {
-  border: 2px solid var(--cosmos-ink);
-  box-shadow: 2.5px 2.5px 0 0 var(--cosmos-ink);
-  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: none;
+  border-radius: 9999px;
+  backdrop-filter: blur(10px);
 }
 
 .cosmos-speech-bubble {
   position: relative;
-  background-color: var(--cosmos-cream);
-  color: var(--cosmos-ink);
-  border: 2.5px solid var(--cosmos-ink);
-  border-radius: 16px;
-  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
+  background-color: rgba(14, 24, 44, 0.92);
+  color: var(--cosmos-text);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(2, 6, 18, 0.45);
+  backdrop-filter: blur(14px);
 }
 
-/* Destaque sólido em Ignição */
 .cosmos-text-gradient {
-  color: var(--cosmos-ignition);
+  background: linear-gradient(120deg, #f1f5fc 0%, #56b4ff 55%, #42d9e8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-/* Botões estilo desenho: contorno nanquim grosso, sombra sólida e clique tátil */
+/* Botões limpos de produto espacial (sem contorno preto grosso) */
 .cosmos-btn-glow,
 .cosmos-toon-btn {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  border: 2.5px solid var(--cosmos-ink);
-  border-radius: 14px;
-  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(2, 6, 18, 0.28);
   transition:
-    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 140ms ease,
-    border-color 140ms ease;
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .cosmos-btn-glow {
-  background-color: var(--cosmos-ignition);
+  background: linear-gradient(
+    135deg,
+    var(--cosmos-ignition) 0%,
+    var(--cosmos-cold) 100%
+  );
   color: var(--cosmos-ink);
   font-weight: 700;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 253, 245, 0.4),
-    4px 4px 0 0 var(--cosmos-ink);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 20px rgba(66, 217, 232, 0.22);
 }
 
-.cosmos-btn-glow:hover,
 .cosmos-toon-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 253, 245, 0.4),
-    6px 6px 0 0 var(--cosmos-ink);
+  transform: translateY(-1px);
+  border-color: rgba(66, 217, 232, 0.42);
+  box-shadow: 0 6px 16px rgba(2, 6, 18, 0.36);
 }
 
 .cosmos-btn-glow:hover {
-  background-color: var(--cosmos-ignition-hover);
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px rgba(66, 217, 232, 0.3);
 }
 
 .cosmos-btn-glow:active,
 .cosmos-toon-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1.5px 1.5px 0 0 var(--cosmos-ink);
+  transform: translateY(0);
 }
 
-/* ==========================================================================
-   Estágio M2 — Componentes disciplinados (3 chips + 2 botões)
-   Ação = laranja | Informação = ciano | Recompensa/XP = amarelo
-   ========================================================================== */
+/* Chips discretos de telemetria, ação e conquista */
 .cosmos-chip-info,
 .cosmos-chip-action,
 .cosmos-chip-reward {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border: 2px solid var(--cosmos-ink);
-  border-radius: 8px;
-  padding: 0.1875rem 0.5rem;
+  border-radius: 9999px;
+  padding: 0.2rem 0.625rem;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
-  box-shadow: 2px 2px 0 0 var(--cosmos-ink);
+  letter-spacing: 0.02em;
+  box-shadow: none;
 }
 
 .cosmos-chip-info {
-  background-color: var(--cosmos-surface);
+  background-color: rgba(66, 217, 232, 0.12);
+  border: 1px solid rgba(66, 217, 232, 0.32);
   color: var(--cosmos-cold);
 }
 
 .cosmos-chip-action {
-  background-color: var(--cosmos-ignition);
-  color: var(--cosmos-ink);
+  background-color: rgba(86, 180, 255, 0.16);
+  border: 1px solid rgba(86, 180, 255, 0.38);
+  color: var(--cosmos-text);
 }
 
 .cosmos-chip-reward {
-  background-color: var(--cosmos-gold);
-  color: var(--cosmos-ink);
+  background-color: rgba(245, 184, 75, 0.14);
+  border: 1px solid rgba(245, 184, 75, 0.38);
+  color: var(--cosmos-gold);
 }
 
 .cosmos-btn-primary,
@@ -272,54 +280,60 @@ textarea:focus {
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  border: 2.5px solid var(--cosmos-ink);
-  border-radius: 12px;
-  padding: 0.5rem 0.875rem;
+  border-radius: 10px;
+  padding: 0.5rem 0.95rem;
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-size: 0.8125rem;
-  font-weight: 700;
-  box-shadow: 3px 3px 0 0 var(--cosmos-ink);
+  font-weight: 600;
   transition:
-    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 140ms ease;
+    transform 150ms ease,
+    filter 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .cosmos-btn-primary {
-  background-color: var(--cosmos-ignition);
+  background: linear-gradient(
+    135deg,
+    var(--cosmos-ignition) 0%,
+    var(--cosmos-cold) 100%
+  );
   color: var(--cosmos-ink);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 6px 20px rgba(66, 217, 232, 0.2);
 }
 
 .cosmos-btn-primary:hover {
-  background-color: var(--cosmos-ignition-hover);
-  transform: translate(-1.5px, -1.5px);
-  box-shadow: 4.5px 4.5px 0 0 var(--cosmos-ink);
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 8px 24px rgba(66, 217, 232, 0.3);
 }
 
 .cosmos-btn-secondary {
-  background-color: var(--cosmos-surface);
+  background-color: rgba(15, 25, 46, 0.85);
   color: var(--cosmos-text);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: none;
 }
 
 .cosmos-btn-secondary:hover {
-  background-color: var(--cosmos-elevated);
-  transform: translate(-1.5px, -1.5px);
-  box-shadow: 4.5px 4.5px 0 0 var(--cosmos-ink);
+  background-color: rgba(24, 38, 68, 0.92);
+  border-color: rgba(66, 217, 232, 0.4);
+  transform: translateY(-1px);
 }
 
 .cosmos-btn-primary:active,
 .cosmos-btn-secondary:active {
-  transform: translate(1.5px, 1.5px);
-  box-shadow: 1.5px 1.5px 0 0 var(--cosmos-ink);
+  transform: translateY(0);
 }
 
-/* Moldura de foto estilo quadrinho */
 .cosmos-image-veil {
   position: relative;
   overflow: hidden;
   background-color: var(--cosmos-night);
-  border: 2.5px solid var(--cosmos-ink);
-  box-shadow: 4px 4px 0 0 var(--cosmos-ink);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 12px 32px rgba(2, 6, 18, 0.45);
 }
 
 .cosmos-image-veil::after {
@@ -327,7 +341,11 @@ textarea:focus {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-color: rgba(18, 16, 51, 0.14);
+  background: linear-gradient(
+    180deg,
+    transparent 55%,
+    rgba(5, 9, 18, 0.45) 100%
+  );
 }
 
 .cosmos-space-bg {
@@ -339,42 +357,26 @@ textarea:focus {
   contain: strict;
 }
 
-/* Nebulosa estilizada em camadas planas estilo Kurzgesagt */
+/* Atmosfera espacial sutil — sem círculos recortados nem grade halftone */
 .cosmos-nebula-veil {
   position: absolute;
   inset: 0;
   background:
     radial-gradient(
-      circle at 12% 18%,
-      rgba(109, 74, 255, 0.24) 0%,
-      rgba(109, 74, 255, 0.24) 18%,
-      transparent 18.5%
+      ellipse 65% 45% at 15% 15%,
+      rgba(20, 44, 80, 0.45),
+      transparent 70%
     ),
     radial-gradient(
-      circle at 86% 22%,
-      rgba(56, 189, 248, 0.16) 0%,
-      rgba(56, 189, 248, 0.16) 22%,
-      transparent 22.5%
+      ellipse 55% 40% at 85% 20%,
+      rgba(16, 62, 92, 0.3),
+      transparent 70%
     ),
     radial-gradient(
-      circle at 76% 84%,
-      rgba(255, 122, 77, 0.14) 0%,
-      rgba(255, 122, 77, 0.14) 19%,
-      transparent 19.5%
-    ),
-    radial-gradient(
-      circle at 24% 78%,
-      rgba(255, 184, 48, 0.1) 0%,
-      rgba(255, 184, 48, 0.1) 15%,
-      transparent 15.5%
-    ),
-    radial-gradient(rgba(199, 196, 236, 0.08) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    28px 28px;
+      ellipse 50% 45% at 70% 85%,
+      rgba(12, 30, 58, 0.28),
+      transparent 70%
+    );
 }
 
 @keyframes cosmos-shimmer {
@@ -389,12 +391,12 @@ textarea:focus {
 .cosmos-skeleton {
   background-image: linear-gradient(
     90deg,
-    var(--cosmos-surface) 25%,
-    var(--cosmos-elevated) 50%,
-    var(--cosmos-surface) 75%
+    rgba(11, 19, 36, 0.85) 25%,
+    rgba(24, 38, 68, 0.85) 50%,
+    rgba(11, 19, 36, 0.85) 75%
   );
   background-size: 200% 100%;
-  border: 2px solid var(--cosmos-ink);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   animation: cosmos-shimmer 1.8s ease-in-out infinite;
 }
 
@@ -446,16 +448,16 @@ html[data-a11y-dyslexia="true"] h2 {
 }
 
 html[data-a11y-contrast="high"] {
-  --cosmos-night: #04030c;
-  --cosmos-bg: #04030c;
-  --cosmos-surface: #0d0b26;
-  --cosmos-elevated: #191642;
-  --cosmos-line: #a5b4fc;
-  --cosmos-border: #a5b4fc;
-  --cosmos-line-strong: #e0e7ff;
-  --cosmos-border-strong: #e0e7ff;
+  --cosmos-night: #02040a;
+  --cosmos-bg: #02040a;
+  --cosmos-surface: #071022;
+  --cosmos-elevated: #0f1d38;
+  --cosmos-line: #93c5fd;
+  --cosmos-border: #93c5fd;
+  --cosmos-line-strong: #e0f2fe;
+  --cosmos-border-strong: #e0f2fe;
   --cosmos-text: #ffffff;
-  --cosmos-text-muted: #eef2ff;
+  --cosmos-text-muted: #e2e8f0;
 }
 
 html[data-a11y-contrast="high"] *:focus-visible {

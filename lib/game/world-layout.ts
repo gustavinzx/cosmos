@@ -146,12 +146,10 @@ export interface CircleObstacle {
  * deslizamento suave sem paredes invisíveis e sem atravessar objetos 3D.
  */
 export const OBSERVATORY_OBSTACLES: readonly CircleObstacle[] = [
-  // Praça Central: console da Ponte em (0, -2.2), alavanca Zero-G e mini-foguete
+  // Praça Central: console da Ponte em (0, -2.2), alavanca Zero-G e bancada do foguete
   { x: 0, z: -2.2, radius: 1.65 },
   { x: 6.4, z: -4.4, radius: 0.62 },
   { x: -6.4, z: -4.4, radius: 0.72 },
-  { x: -3.3, z: 2.8, radius: 0.36 },
-  { x: 3.8, z: 2.4, radius: 0.56 },
   // Ala Leste
   { x: 18.5, z: -4.4, radius: 1.15 },
   { x: 18.5, z: 4.4, radius: 1.15 },
@@ -614,21 +612,21 @@ export const COSMIC_STARS: readonly CosmicStarCollectible[] = [
     location: "ship",
     wingLabel: "Praça Central",
     title: "Estrela da Ponte (use o Jetpack!)",
-    pos: [0, 2.75, 1.8],
+    pos: [-5.2, 2.25, -1.6],
   },
   {
     id: "star-plaza-east",
     location: "ship",
     wingLabel: "Praça Central",
     title: "Estrela do Capitão",
-    pos: [7.6, 1.35, 0],
+    pos: [8.4, 1.35, 3.2],
   },
   {
     id: "star-north-gate",
     location: "ship",
     wingLabel: "Ala Norte",
     title: "Estrela do Portal de Dobra",
-    pos: [0, 2.3, -17.2],
+    pos: [3.2, 1.85, -17.2],
   },
   {
     id: "star-east-bennu",

@@ -435,56 +435,49 @@ export function InteriorSpaceFurniture({
 }: {
   toonGradient: THREE.DataTexture;
 }) {
+  void toonGradient;
   return (
     <group>
-      {/* Anéis luminosos decorativos no alto da cúpula de vidro */}
-      <mesh position={[0, 7.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[6.4, 0.14, 10, 48]} />
-        <meshBasicMaterial color="#7DD3FC" />
-      </mesh>
-      <mesh position={[0, 10.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.8, 0.12, 10, 36]} />
-        <meshBasicMaterial color="#FFB830" />
+      {/* Anel estrutural discreto em titânio na base da cúpula */}
+      <mesh position={[0, 4.42, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[10.85, 0.06, 12, 64]} />
+        <meshBasicMaterial color="#42D9E8" transparent opacity={0.32} />
       </mesh>
 
-      {/* Cadeira do Capitão atrás da mesa central Voyager */}
-      <group position={[0, 0, -4.6]}>
-        <mesh position={[0, 0.24, 0]}>
-          <cylinderGeometry args={[0.1, 0.28, 0.48, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[0, 0.52, 0]}>
-          <boxGeometry args={[0.72, 0.14, 0.66]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-        </mesh>
-        <mesh position={[0, 0.96, -0.26]} rotation={[-0.14, 0, 0]}>
-          <boxGeometry args={[0.68, 0.86, 0.14]} />
-          <meshToonMaterial color="#F7F0DF" gradientMap={toonGradient} />
-        </mesh>
-      </group>
-
-      {/* 4 Bancos espaciais acolhedores nas diagonais da Praça Central */}
+      {/* 4 Bancos de observação minimalistas em titânio escuro alinhados às diagonais */}
       {(
         [
-          { pos: [8.4, 0, -7.8], rotY: -Math.PI / 4, color: "#FF7A4D" },
-          { pos: [-8.4, 0, -7.8], rotY: Math.PI / 4, color: "#38BDF8" },
-          { pos: [8.4, 0, 7.8], rotY: -(3 * Math.PI) / 4, color: "#4ADE80" },
-          { pos: [-8.4, 0, 7.8], rotY: (3 * Math.PI) / 4, color: "#FFB830" },
+          { pos: [8.4, 0, -7.8], rotY: -Math.PI / 4 },
+          { pos: [-8.4, 0, -7.8], rotY: Math.PI / 4 },
+          { pos: [8.4, 0, 7.8], rotY: -(3 * Math.PI) / 4 },
+          { pos: [-8.4, 0, 7.8], rotY: (3 * Math.PI) / 4 },
         ] as const
       ).map((b, idx) => (
         <group key={idx} position={b.pos} rotation={[0, b.rotY, 0]}>
-          <mesh position={[0, 0.28, 0]}>
-            <boxGeometry args={[2.1, 0.18, 0.72]} />
-            <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <mesh position={[0, 0.34, 0]}>
+            <boxGeometry args={[2.0, 0.1, 0.62]} />
+            <meshStandardMaterial
+              color="#0D1628"
+              roughness={0.38}
+              metalness={0.62}
+            />
           </mesh>
-          <mesh position={[0, 0.4, 0]}>
-            <boxGeometry args={[1.9, 0.12, 0.58]} />
-            <meshToonMaterial color={b.color} gradientMap={toonGradient} />
+          <mesh position={[0, 0.42, 0]}>
+            <boxGeometry args={[1.88, 0.07, 0.54]} />
+            <meshStandardMaterial
+              color="#1E2F4F"
+              roughness={0.78}
+              metalness={0.12}
+            />
           </mesh>
-          {([-0.75, 0.75] as const).map((lx) => (
-            <mesh key={lx} position={[lx, 0.12, 0]}>
-              <boxGeometry args={[0.16, 0.24, 0.54]} />
-              <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          {([-0.72, 0.72] as const).map((lx) => (
+            <mesh key={lx} position={[lx, 0.15, 0]}>
+              <boxGeometry args={[0.1, 0.3, 0.48]} />
+              <meshStandardMaterial
+                color="#09101E"
+                roughness={0.4}
+                metalness={0.68}
+              />
             </mesh>
           ))}
         </group>
@@ -815,11 +808,11 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             position={[toy.pos[0], 0.032, toy.pos[1]]}
             rotation={[-Math.PI / 2, 0, 0]}
           >
-            <ringGeometry args={[0.78, 0.96, 24]} />
+            <ringGeometry args={[0.72, 0.78, 32]} />
             <meshBasicMaterial
-              color={near ? "#FFFDF5" : toy.accentHex}
+              color={near ? "#F1F5FC" : "#42D9E8"}
               transparent
-              opacity={near ? 0.96 : 0.52}
+              opacity={near ? 0.78 : 0.22}
             />
           </mesh>
         );
@@ -841,28 +834,38 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         }}
       >
         <mesh position={[0, 0.55, 0]}>
-          <cylinderGeometry args={[0.42, 0.54, 1.1, 16]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <cylinderGeometry args={[0.38, 0.48, 1.1, 20]} />
+          <meshStandardMaterial
+            color="#0D1628"
+            roughness={0.38}
+            metalness={0.62}
+          />
         </mesh>
         <mesh position={[0, 1.12, 0]}>
-          <cylinderGeometry args={[0.46, 0.46, 0.08, 16]} />
-          <meshToonMaterial
-            color={props.zeroG ? "#38BDF8" : "#2C4D8C"}
-            gradientMap={toonGradient}
+          <cylinderGeometry args={[0.42, 0.42, 0.06, 20]} />
+          <meshStandardMaterial
+            color={props.zeroG ? "#42D9E8" : "#1E3256"}
+            roughness={0.3}
+            metalness={0.7}
           />
         </mesh>
         <group ref={leverRef} position={[0, 1.18, 0]}>
           <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.04, 0.04, 0.48, 10]} />
-            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
+            <cylinderGeometry args={[0.032, 0.032, 0.46, 12]} />
+            <meshStandardMaterial
+              color="#94A3B8"
+              roughness={0.25}
+              metalness={0.85}
+            />
           </mesh>
           <mesh position={[0, 0.48, 0]}>
-            <sphereGeometry args={[0.13, 14, 14]} />
-            <meshToonMaterial
-              color={props.zeroG ? "#38BDF8" : "#FFB830"}
-              emissive={props.zeroG ? "#38BDF8" : "#000000"}
-              emissiveIntensity={props.zeroG ? 0.6 : 0}
-              gradientMap={toonGradient}
+            <sphereGeometry args={[0.1, 16, 16]} />
+            <meshStandardMaterial
+              color={props.zeroG ? "#42D9E8" : "#F5B84B"}
+              emissive={props.zeroG ? "#42D9E8" : "#F5B84B"}
+              emissiveIntensity={props.zeroG ? 0.8 : 0.28}
+              roughness={0.25}
+              metalness={0.4}
             />
           </mesh>
         </group>
@@ -884,16 +887,24 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         }}
       >
         <mesh position={[0, 0.34, 0]}>
-          <cylinderGeometry args={[0.32, 0.42, 0.68, 12]} />
-          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
+          <cylinderGeometry args={[0.28, 0.38, 0.68, 16]} />
+          <meshStandardMaterial
+            color="#0B1322"
+            roughness={0.4}
+            metalness={0.62}
+          />
         </mesh>
         <mesh position={[0, 0.72, 0]}>
-          <boxGeometry args={[1.65, 0.08, 1.35]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <boxGeometry args={[1.65, 0.06, 1.35]} />
+          <meshStandardMaterial
+            color="#152238"
+            roughness={0.32}
+            metalness={0.68}
+          />
         </mesh>
-        <mesh position={[0, 0.78, 0]}>
-          <boxGeometry args={[1.7, 0.04, 1.4]} />
-          <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
+        <mesh position={[0, 0.76, 0]}>
+          <boxGeometry args={[1.68, 0.02, 1.38]} />
+          <meshBasicMaterial color="#42D9E8" transparent opacity={0.4} />
         </mesh>
       </group>
 
@@ -915,57 +926,89 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         {/* Giroscópio orbital */}
         <group position={[7.05, 0.94, -4.35]}>
           <mesh>
-            <sphereGeometry args={[0.16, 14, 14]} />
-            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+            <sphereGeometry args={[0.14, 16, 16]} />
+            <meshStandardMaterial
+              color="#94A3B8"
+              roughness={0.28}
+              metalness={0.78}
+            />
           </mesh>
           <mesh rotation={[Math.PI / 3, 0.4, 0]}>
-            <torusGeometry args={[0.24, 0.026, 8, 22]} />
-            <meshBasicMaterial color="#7DD3FC" />
+            <torusGeometry args={[0.22, 0.02, 10, 28]} />
+            <meshBasicMaterial color="#42D9E8" />
           </mesh>
         </group>
         {/* Cápsula de amostra espacial */}
         <mesh position={[7.62, 0.91, -4.92]}>
-          <capsuleGeometry args={[0.11, 0.22, 6, 12]} />
-          <meshToonMaterial color="#7DD3FC" gradientMap={toonGradient} />
+          <capsuleGeometry args={[0.1, 0.2, 8, 14]} />
+          <meshStandardMaterial
+            color="#56B4FF"
+            roughness={0.3}
+            metalness={0.58}
+          />
         </mesh>
         {/* Octaedro magnético de telemetria */}
         <mesh position={[7.95, 0.92, -4.25]}>
-          <octahedronGeometry args={[0.14, 0]} />
-          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+          <octahedronGeometry args={[0.12, 0]} />
+          <meshStandardMaterial
+            color="#F5B84B"
+            roughness={0.3}
+            metalness={0.62}
+          />
         </mesh>
       </group>
 
       {/* 2. MINI-FOGUETE LANÇÁVEL (-6.4, -4.4) */}
       <group position={[-6.4, 0, -4.4]}>
         <mesh position={[0, 0.48, 0]}>
-          <cylinderGeometry args={[0.58, 0.68, 0.96, 18]} />
-          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+          <cylinderGeometry args={[0.52, 0.62, 0.96, 24]} />
+          <meshStandardMaterial
+            color="#0D1628"
+            roughness={0.38}
+            metalness={0.62}
+          />
         </mesh>
         <mesh position={[0, 0.98, 0]}>
-          <cylinderGeometry args={[0.6, 0.6, 0.08, 18]} />
-          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          <cylinderGeometry args={[0.55, 0.55, 0.05, 24]} />
+          <meshStandardMaterial
+            color="#1E3256"
+            roughness={0.28}
+            metalness={0.75}
+          />
         </mesh>
         <group ref={rocketRef} position={[0, 1.05, 0]}>
           <mesh position={[0, 0.42, 0]}>
-            <capsuleGeometry args={[0.16, 0.46, 8, 14]} />
-            <meshToonMaterial color="#FFFDF5" gradientMap={toonGradient} />
+            <capsuleGeometry args={[0.14, 0.46, 10, 18]} />
+            <meshStandardMaterial
+              color="#CBD5E1"
+              roughness={0.3}
+              metalness={0.5}
+            />
           </mesh>
           <mesh position={[0, 0.8, 0]}>
-            <coneGeometry args={[0.16, 0.26, 14]} />
-            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+            <coneGeometry args={[0.14, 0.24, 16]} />
+            <meshStandardMaterial
+              color="#56B4FF"
+              roughness={0.32}
+              metalness={0.55}
+            />
           </mesh>
-          <mesh position={[0, 0.48, 0.14]}>
-            <sphereGeometry args={[0.07, 12, 12]} />
-            <meshBasicMaterial color="#38BDF8" />
+          <mesh position={[0, 0.48, 0.12]}>
+            <sphereGeometry args={[0.055, 14, 14]} />
+            <meshBasicMaterial color="#42D9E8" />
           </mesh>
           {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a) => (
             <mesh
               key={a}
-              position={[Math.cos(a) * 0.18, 0.18, Math.sin(a) * 0.18]}
+              position={[Math.cos(a) * 0.16, 0.18, Math.sin(a) * 0.16]}
               rotation={[0, -a, 0]}
             >
-              <boxGeometry args={[0.16, 0.24, 0.04]} />
-              <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+              <boxGeometry args={[0.14, 0.22, 0.03]} />
+              <meshStandardMaterial
+                color="#1E3256"
+                roughness={0.35}
+                metalness={0.68}
+              />
             </mesh>
           ))}
           <mesh
@@ -974,8 +1017,8 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
             rotation={[Math.PI, 0, 0]}
             visible={false}
           >
-            <coneGeometry args={[0.14, 0.55, 12]} />
-            <meshBasicMaterial color="#FFB830" />
+            <coneGeometry args={[0.13, 0.52, 14]} />
+            <meshBasicMaterial color="#56B4FF" />
           </mesh>
         </group>
       </group>
@@ -984,7 +1027,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[-6.4, 0, 4.4]}>
         <mesh position={[0, 0.14, 0]}>
           <cylinderGeometry args={[0.72, 0.8, 0.28, 20]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshToonMaterial color="#1B2A46" gradientMap={toonGradient} />
         </mesh>
         <mesh position={[0, 0.3, 0]}>
           <cylinderGeometry args={[0.56, 0.56, 0.06, 20]} />
@@ -1058,7 +1101,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[4.2, 0, -16.8]}>
         <mesh position={[0, 0.55, 0]}>
           <cylinderGeometry args={[0.24, 0.52, 1.1, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshToonMaterial color="#1B2A46" gradientMap={toonGradient} />
         </mesh>
         <group ref={telescopeTubeRef} position={[0, 1.25, 0]}>
           <group ref={telescopeTiltRef} rotation={[-0.62, 0, 0]}>
@@ -1102,12 +1145,12 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
           {/* Folha esquerda da escotilha */}
           <mesh ref={telescopeHatchLRef} position={[-0.78, -0.02, 0]}>
             <boxGeometry args={[1.55, 0.14, 2.8]} />
-            <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+            <meshToonMaterial color="#24385C" gradientMap={toonGradient} />
           </mesh>
           {/* Folha direita da escotilha */}
           <mesh ref={telescopeHatchRRef} position={[0.78, -0.02, 0]}>
             <boxGeometry args={[1.55, 0.14, 2.8]} />
-            <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+            <meshToonMaterial color="#24385C" gradientMap={toonGradient} />
           </mesh>
         </group>
       </group>
@@ -1116,7 +1159,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[14.0, 0, -4.6]}>
         <mesh position={[0, 0.5, 0]}>
           <cylinderGeometry args={[0.35, 0.44, 1.0, 14]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshToonMaterial color="#1B2A46" gradientMap={toonGradient} />
         </mesh>
         <mesh ref={beaconOrbRef} position={[0, 1.12, 0]}>
           <sphereGeometry args={[0.24, 16, 16]} />
@@ -1175,7 +1218,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[22.8, 0, 4.4]}>
         <mesh position={[0, 0.48, 0]}>
           <boxGeometry args={[1.3, 0.96, 1.3]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshToonMaterial color="#1B2A46" gradientMap={toonGradient} />
         </mesh>
         <mesh position={[0, 0.98, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.25, 0.52, 24]} />
@@ -1230,7 +1273,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[-14.2, 0, 4.4]}>
         <mesh position={[0, 0.48, 0]}>
           <cylinderGeometry args={[0.45, 0.55, 0.96, 18]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshToonMaterial color="#1B2A46" gradientMap={toonGradient} />
         </mesh>
         <group
           ref={goldenRecordRef}
@@ -1306,7 +1349,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[0, 0, 14.4]}>
         <mesh position={[0, 0.55, 0]}>
           <boxGeometry args={[1.35, 1.1, 0.65]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshToonMaterial color="#1B2A46" gradientMap={toonGradient} />
         </mesh>
         {([-0.42, -0.14, 0.14, 0.42] as const).map((kx, idx) => (
           <mesh key={kx} position={[kx, 1.14, 0.08]}>
@@ -1339,7 +1382,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[-4.4, 0, -17.2]}>
         <mesh position={[0, 0.5, 0]}>
           <cylinderGeometry args={[0.42, 0.54, 1.0, 16]} />
-          <meshToonMaterial color="#1E3A73" gradientMap={toonGradient} />
+          <meshToonMaterial color="#24385C" gradientMap={toonGradient} />
         </mesh>
         <group ref={wowDishRef} position={[0, 1.25, 0]}>
           <mesh rotation={[0.55, 0, 0]}>
@@ -1370,7 +1413,7 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       <group position={[-23.2, 0, -4.6]}>
         <mesh position={[0, 0.45, 0]}>
           <cylinderGeometry args={[0.44, 0.54, 0.9, 16]} />
-          <meshToonMaterial color="#2C4D8C" gradientMap={toonGradient} />
+          <meshToonMaterial color="#1B2A46" gradientMap={toonGradient} />
         </mesh>
         <group ref={sputnikRef} position={[0, 1.68, 0]}>
           <mesh>

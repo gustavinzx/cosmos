@@ -106,7 +106,7 @@ export function GameTopHud(p: GameTopHudProps) {
               type="button"
               onClick={p.onReturnToShip}
               aria-label="Voltar à Nave"
-              className="cosmos-toon-btn inline-flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center gap-1.5 bg-cosmos-cream px-2 py-1.5 font-display text-xs font-bold text-cosmos-ink hover:bg-cosmos-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold sm:px-2.5"
+              className="cosmos-toon-btn inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-1.5 bg-cosmos-surface/80 px-2.5 py-1.5 font-sans text-xs font-medium text-cosmos-text hover:text-cosmos-cold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Nave</span>
@@ -126,7 +126,7 @@ export function GameTopHud(p: GameTopHudProps) {
               type="button"
               onClick={p.onGoHome}
               aria-label="Voltar à Praça Central"
-              className="cosmos-toon-btn inline-flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center bg-cosmos-surface/95 px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold"
+              className="cosmos-toon-btn inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center bg-cosmos-surface/80 px-2.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold"
             >
               <span className="sm:hidden">
                 <CosmosMark size={22} />
@@ -146,38 +146,38 @@ export function GameTopHud(p: GameTopHudProps) {
             }}
             title={`Progresso: ${p.collectedStarsSize}/${COSMIC_STARS.length} estrelas, ${p.discoveredToysSize}/${OBSERVATORY_TOYS.length} experimentos, ${p.academyProgress.xp} XP, sequência de ${p.academyProgress.streakDays} dia(s)`}
             aria-label={`Progresso: ${p.collectedStarsSize} de ${COSMIC_STARS.length} estrelas, ${p.academyProgress.xp} XP, ${p.discoveredToysSize} experimentos. Clique para abrir o mapa.`}
-            className="cosmos-toon-btn inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap bg-cosmos-surface/95 px-2 py-1.5 font-mono text-[11px] font-bold text-cosmos-text hover:bg-cosmos-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold sm:gap-2 sm:px-3"
+            className="cosmos-toon-btn inline-flex min-h-[36px] shrink-0 items-center gap-2 whitespace-nowrap bg-cosmos-surface/80 px-2.5 py-1.5 font-mono text-[11px] font-medium text-cosmos-text hover:text-cosmos-cold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold sm:px-3"
           >
             <span className="inline-flex items-center gap-1 text-cosmos-gold">
-              <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
               <span>
                 {p.collectedStarsSize}/{COSMIC_STARS.length}
               </span>
             </span>
             <span
-              className="hidden h-3 w-px bg-cosmos-line-strong sm:inline-block"
+              className="hidden h-3 w-px bg-cosmos-line sm:inline-block"
               aria-hidden="true"
             />
-            <span className="hidden text-cosmos-cream sm:inline">
+            <span className="hidden text-cosmos-text-muted sm:inline">
               {p.academyProgress.xp} XP
             </span>
             <span
-              className="hidden h-3 w-px bg-cosmos-line-strong md:inline-block"
+              className="hidden h-3 w-px bg-cosmos-line md:inline-block"
               aria-hidden="true"
             />
-            <span className="hidden items-center gap-0.5 text-cosmos-ignition md:inline-flex">
+            <span className="hidden items-center gap-0.5 text-cosmos-cold md:inline-flex">
               <Flame className="h-3 w-3" aria-hidden="true" />
               <span>{p.academyProgress.streakDays}d</span>
             </span>
           </button>
 
           {/* Localização atual apenas em telas largas */}
-          <div className="cosmos-toon-chip hidden min-w-0 items-center gap-2 bg-cosmos-surface/95 px-3 py-1.5 xl:flex">
+          <div className="cosmos-toon-chip hidden min-w-0 items-center gap-2 bg-cosmos-surface/80 px-3 py-1.5 xl:flex">
             <span
-              className="h-2 w-2 shrink-0 rounded-full border border-cosmos-ink bg-cosmos-success"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-cosmos-cold"
               aria-hidden="true"
             />
-            <span className="truncate font-display text-xs font-bold text-cosmos-text">
+            <span className="truncate font-mono text-[11px] font-medium text-cosmos-text-muted">
               {p.viewMode === "surface" && p.surfaceDestination
                 ? `Superfície · ${p.surfaceDestination.namePt} · ${p.surfaceDestination.gravityRatio.toFixed(2).replace(".", ",")}g`
                 : p.viewMode === "solar"
@@ -201,13 +201,13 @@ export function GameTopHud(p: GameTopHudProps) {
             aria-label="Menu de páginas clássicas"
             aria-pressed={p.simpleModeOpen}
             title="Menu e páginas clássicas (Modo simples)"
-            className={`cosmos-toon-btn inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 px-2 py-1.5 font-display text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold md:px-2.5 ${
+            className={`cosmos-toon-btn inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 px-2.5 py-1.5 font-sans text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold ${
               p.simpleModeOpen
-                ? "bg-cosmos-gold text-cosmos-ink"
-                : "bg-cosmos-surface/95 text-cosmos-text hover:bg-cosmos-elevated"
+                ? "border-cosmos-cold/50 bg-cosmos-elevated text-cosmos-cold"
+                : "bg-cosmos-surface/80 text-cosmos-text-muted hover:text-cosmos-text"
             }`}
           >
-            <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Menu className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden md:inline">Menu</span>
           </button>
 
@@ -218,13 +218,13 @@ export function GameTopHud(p: GameTopHudProps) {
             aria-label="Mapa da Nave e do Sistema Solar"
             aria-pressed={p.mapOpen}
             title="Mapa e teleporte rápido"
-            className={`cosmos-toon-btn inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 px-2 py-1.5 font-display text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold md:px-2.5 ${
+            className={`cosmos-toon-btn inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 px-2.5 py-1.5 font-sans text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold ${
               p.mapOpen
-                ? "bg-cosmos-gold text-cosmos-ink"
-                : "bg-cosmos-surface/95 text-cosmos-text hover:bg-cosmos-elevated"
+                ? "border-cosmos-cold/50 bg-cosmos-elevated text-cosmos-cold"
+                : "bg-cosmos-surface/80 text-cosmos-text-muted hover:text-cosmos-text"
             }`}
           >
-            <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <MapIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden md:inline">Mapa</span>
           </button>
 
@@ -235,13 +235,16 @@ export function GameTopHud(p: GameTopHudProps) {
             aria-label="Academia Cosmos e Quiz"
             aria-pressed={p.academyOpen}
             title="Academia Cosmos, trilhas e sala com amigos"
-            className={`cosmos-toon-btn inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 px-2 py-1.5 font-display text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold md:px-3 ${
+            className={`cosmos-toon-btn inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 px-2.5 py-1.5 font-sans text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold md:px-3 ${
               p.academyOpen
-                ? "bg-cosmos-gold text-cosmos-ink"
-                : "bg-cosmos-ignition text-cosmos-ink hover:bg-cosmos-gold"
+                ? "border-cosmos-cold/50 bg-cosmos-elevated text-cosmos-cold"
+                : "bg-cosmos-surface/80 text-cosmos-text hover:text-cosmos-cold"
             }`}
           >
-            <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <GraduationCap
+              className="h-3.5 w-3.5 shrink-0"
+              aria-hidden="true"
+            />
             <span className="hidden md:inline">Academia</span>
           </button>
 
@@ -252,13 +255,13 @@ export function GameTopHud(p: GameTopHudProps) {
             aria-label="Cultura e Enigmas"
             aria-pressed={p.cultureOpen}
             title="Cultura, filmes vs. ciência, livros e enigmas"
-            className={`cosmos-toon-btn inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 px-2 py-1.5 font-display text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold md:px-2.5 ${
+            className={`cosmos-toon-btn inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 px-2.5 py-1.5 font-sans text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold ${
               p.cultureOpen
-                ? "bg-cosmos-gold text-cosmos-ink"
-                : "bg-cosmos-surface/95 text-cosmos-cold hover:bg-cosmos-elevated"
+                ? "border-cosmos-cold/50 bg-cosmos-elevated text-cosmos-cold"
+                : "bg-cosmos-surface/80 text-cosmos-text-muted hover:text-cosmos-text"
             }`}
           >
-            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden md:inline">Cultura</span>
           </button>
 
@@ -269,18 +272,18 @@ export function GameTopHud(p: GameTopHudProps) {
             aria-label="Configurações da Nave"
             aria-pressed={p.settingsOpen}
             title="Configurações: câmera, som, Zero-G, Modo Leve, Esquadrão e atalhos"
-            className={`cosmos-toon-btn relative inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 px-2 py-1.5 font-display text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold md:px-2.5 ${
+            className={`cosmos-toon-btn relative inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 px-2.5 py-1.5 font-sans text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-cold ${
               p.settingsOpen
-                ? "bg-cosmos-gold text-cosmos-ink"
-                : "bg-cosmos-surface/95 text-cosmos-text hover:bg-cosmos-elevated"
+                ? "border-cosmos-cold/50 bg-cosmos-elevated text-cosmos-cold"
+                : "bg-cosmos-surface/80 text-cosmos-text-muted hover:text-cosmos-text"
             }`}
           >
-            <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden lg:inline">Config</span>
             {hasSettingsDot && (
               <span
                 aria-hidden="true"
-                className={`absolute right-1 top-1 h-2 w-2 rounded-full border border-cosmos-ink ${
+                className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${
                   p.squadStatus !== "off"
                     ? "bg-cosmos-success"
                     : "bg-cosmos-gold"

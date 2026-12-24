@@ -39,9 +39,10 @@ export function ObservatoryRadarMinimap({
           width="24"
           height="32"
           rx="4"
-          fill={COSMOS_COLORS.elevated}
-          stroke={COSMOS_COLORS.sunGold}
-          strokeWidth="2"
+          fill="rgba(18, 30, 54, 0.72)"
+          stroke={COSMOS_COLORS.coldData}
+          strokeOpacity="0.4"
+          strokeWidth="1"
         />
         <rect
           x="48"
@@ -49,9 +50,10 @@ export function ObservatoryRadarMinimap({
           width="24"
           height="34"
           rx="4"
-          fill={COSMOS_COLORS.elevated}
-          stroke={COSMOS_COLORS.success}
-          strokeWidth="2"
+          fill="rgba(18, 30, 54, 0.72)"
+          stroke={COSMOS_COLORS.coldData}
+          strokeOpacity="0.3"
+          strokeWidth="1"
         />
         <rect
           x="74"
@@ -59,9 +61,10 @@ export function ObservatoryRadarMinimap({
           width="34"
           height="24"
           rx="4"
-          fill={COSMOS_COLORS.elevated}
-          stroke={COSMOS_COLORS.ignition}
-          strokeWidth="2"
+          fill="rgba(18, 30, 54, 0.72)"
+          stroke={COSMOS_COLORS.coldData}
+          strokeOpacity="0.3"
+          strokeWidth="1"
         />
         <rect
           x="12"
@@ -69,26 +72,26 @@ export function ObservatoryRadarMinimap({
           width="34"
           height="24"
           rx="4"
-          fill={COSMOS_COLORS.elevated}
+          fill="rgba(18, 30, 54, 0.72)"
           stroke={COSMOS_COLORS.coldData}
-          strokeWidth="2"
+          strokeOpacity="0.3"
+          strokeWidth="1"
         />
         <circle
           cx="60"
           cy="60"
           r="19"
-          fill={COSMOS_COLORS.surface}
-          stroke={COSMOS_COLORS.text}
-          strokeWidth="2"
+          fill="rgba(11, 19, 36, 0.9)"
+          stroke={COSMOS_COLORS.coldData}
+          strokeOpacity="0.55"
+          strokeWidth="1"
         />
 
         <circle
           cx={toSvg(0)}
           cy={toSvg(-23.4)}
-          r="4.2"
+          r="3.2"
           fill={COSMOS_COLORS.sunGold}
-          stroke={COSMOS_COLORS.ink}
-          strokeWidth="1.2"
         />
 
         {OBSERVATORY_STATIONS.map((s) => (
@@ -96,8 +99,9 @@ export function ObservatoryRadarMinimap({
             key={s.id}
             cx={toSvg(s.pos[0])}
             cy={toSvg(s.pos[1])}
-            r="2.4"
+            r="1.9"
             fill={COSMOS_COLORS.textMuted}
+            opacity="0.7"
           />
         ))}
 
@@ -108,21 +112,19 @@ export function ObservatoryRadarMinimap({
             key={st.id}
             cx={toSvg(st.pos[0])}
             cy={toSvg(st.pos[2])}
-            r="2.5"
-            fill={COSMOS_COLORS.sunGold}
+            r="2"
+            fill={COSMOS_COLORS.coldData}
           />
         ))}
 
         <g ref={arrowRef} transform="translate(60, 64) rotate(0)">
           <polygon
-            points="0,-6 4.5,5 0,2.5 -4.5,5"
+            points="0,-5.5 4,4.5 0,2 -4,4.5"
             fill={COSMOS_COLORS.ignition}
-            stroke={COSMOS_COLORS.ink}
-            strokeWidth="1.4"
           />
         </g>
       </svg>
-      <span className="pointer-events-none absolute bottom-1 rounded bg-cosmos-ink/85 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-cosmos-gold">
+      <span className="pointer-events-none absolute bottom-1.5 font-mono text-[8px] font-medium tracking-[0.16em] uppercase text-cosmos-text-muted">
         RADAR
       </span>
     </button>
@@ -190,7 +192,7 @@ export function VirtualTouchJoystick({
       className="cosmos-toon-panel relative flex h-24 w-24 touch-none select-none items-center justify-center rounded-full sm:hidden [@media(max-height:480px)]:flex [@media(max-height:480px)]:h-20 [@media(max-height:480px)]:w-20"
     >
       <div
-        className="h-10 w-10 rounded-full border-2 border-cosmos-ink bg-cosmos-ignition shadow-[2px_2px_0_var(--cosmos-ink)] [@media(max-height:480px)]:h-8 [@media(max-height:480px)]:w-8"
+        className="h-10 w-10 rounded-full border border-cosmos-cold/50 bg-cosmos-ignition/80 shadow-lg [@media(max-height:480px)]:h-8 [@media(max-height:480px)]:w-8"
         style={{
           transform: `translate(${knob.x.toFixed(1)}px, ${knob.y.toFixed(1)}px)`,
         }}

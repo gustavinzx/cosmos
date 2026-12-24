@@ -38,7 +38,7 @@ export interface FooterProps {
 
 export function Footer({ customLogoSrc }: FooterProps) {
   return (
-    <footer className="relative z-10 mt-auto border-t-[3px] border-cosmos-ink bg-cosmos-surface/95 shadow-[0_-4px_0_var(--cosmos-ink)]">
+    <footer className="relative z-10 mt-auto border-t border-cosmos-line/60 bg-cosmos-night/90 backdrop-blur-lg">
       <div className="mx-auto max-w-content px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="space-y-4 md:col-span-6">
@@ -49,8 +49,8 @@ export function Footer({ customLogoSrc }: FooterProps) {
               <CosmosLogo size={36} customSrc={customLogoSrc} showSubtitle />
             </Link>
 
-            <p className="font-display text-base font-bold text-cosmos-gold">
-              Computador de bordo Cosmos · Telemetria orbital e acervo público.
+            <p className="font-display text-sm font-semibold text-cosmos-cold">
+              Observatório Cosmos · Telemetria orbital e acervo público.
             </p>
 
             <p className="max-w-md text-sm leading-relaxed text-cosmos-text-muted">

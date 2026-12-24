@@ -10,7 +10,7 @@ import {
   getContrastRatio,
 } from "./tokens.ts";
 
-describe("Design Tokens — Cosmos v4 'Nave' (WCAG 2.1 AA/AAA)", () => {
+describe("Design Tokens — Cosmos v6 'Observatório Cinematográfico' (WCAG 2.1 AA/AAA)", () => {
   it("garante contraste >= 4.5:1 (AA) para todos os pares de texto e estado sobre Noite e Superfície", () => {
     const backgrounds = [
       ["night", COSMOS_COLORS.night],
@@ -38,7 +38,7 @@ describe("Design Tokens — Cosmos v4 'Nave' (WCAG 2.1 AA/AAA)", () => {
     }
   });
 
-  it("exige texto nanquim escuro (#09071A) sobre Ignição (#FF7A4D) para atingir AAA e confirma reprovação de texto branco", () => {
+  it("exige texto escuro (#02050A) sobre acento atmosférico (#56B4FF) para atingir AAA e confirma reprovação de texto branco", () => {
     const darkOnIgnition = getContrastRatio(
       COSMOS_COLORS.ink,
       COSMOS_COLORS.ignition
@@ -54,15 +54,15 @@ describe("Design Tokens — Cosmos v4 'Nave' (WCAG 2.1 AA/AAA)", () => {
 
     assert.ok(
       darkOnIgnition >= 7.0,
-      `Texto #09071A sobre #FF7A4D deveria atingir AAA (>= 7:1), obtido ${darkOnIgnition.toFixed(2)}:1`
+      `Texto #02050A sobre #56B4FF deveria atingir AAA (>= 7:1), obtido ${darkOnIgnition.toFixed(2)}:1`
     );
     assert.ok(
       darkOnIgnitionHover >= 7.0,
-      `Texto #09071A sobre hover #FF926B deveria atingir AAA (>= 7:1), obtido ${darkOnIgnitionHover.toFixed(2)}:1`
+      `Texto #02050A sobre hover #7AC6FF deveria atingir AAA (>= 7:1), obtido ${darkOnIgnitionHover.toFixed(2)}:1`
     );
     assert.ok(
       whiteOnIgnition < 4.5,
-      "Texto branco sobre Ignição deve permanecer reprovado (< 4.5:1) para reforçar regra de contraste"
+      "Texto branco sobre Azul Atmosférico deve permanecer reprovado (< 4.5:1) para reforçar regra de contraste"
     );
   });
 
@@ -89,13 +89,13 @@ describe("Design Tokens — Cosmos v4 'Nave' (WCAG 2.1 AA/AAA)", () => {
     }
   });
 
-  it("mantém tipografia, raios, grade e durações oficiais do Design v5 'HQ Espacial'", () => {
-    assert.equal(COSMOS_TYPOGRAPHY.primary.display, "Fredoka");
-    assert.equal(COSMOS_TYPOGRAPHY.primary.sans, "Nunito");
-    assert.equal(COSMOS_TYPOGRAPHY.primary.mono, "Space Mono");
-    assert.equal(COSMOS_RADII.tag, "8px");
-    assert.equal(COSMOS_RADII.control, "14px");
-    assert.equal(COSMOS_RADII.panel, "18px");
+  it("mantém tipografia, raios, grade e durações oficiais do Design v6 'Observatório Cinematográfico'", () => {
+    assert.equal(COSMOS_TYPOGRAPHY.primary.display, "Plus Jakarta Sans");
+    assert.equal(COSMOS_TYPOGRAPHY.primary.sans, "Inter");
+    assert.equal(COSMOS_TYPOGRAPHY.primary.mono, "JetBrains Mono");
+    assert.equal(COSMOS_RADII.tag, "6px");
+    assert.equal(COSMOS_RADII.control, "10px");
+    assert.equal(COSMOS_RADII.panel, "16px");
     assert.equal(COSMOS_LAYOUT.contentMaxWidth, "1200px");
     assert.equal(COSMOS_LAYOUT.textMaxWidth, "720px");
     assert.equal(

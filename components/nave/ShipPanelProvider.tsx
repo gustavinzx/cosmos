@@ -76,25 +76,38 @@ export function ShipPanelProvider({ children }: { children: ReactNode }) {
   const [panelDepth, setPanelDepth] = useState(0);
   const visitedStackRef = useRef<string[]>([]);
   const popstateRef = useRef(false);
+  const closeFallbackTimerRef = useRef<number | null>(null);
+
+  const clearCloseFallbackTimer = useCallback(() => {
+    if (closeFallbackTimerRef.current !== null) {
+      window.clearTimeout(closeFallbackTimerRef.current);
+      closeFallbackTimerRef.current = null;
+    }
+  }, []);
 
   const handleRouteChange = useCallback(
     (next: { isPanelOpen: boolean; pathname: string }) => {
+      clearCloseFallbackTimer();
       setRouteState((prev) =>
         prev.isPanelOpen === next.isPanelOpen && prev.pathname === next.pathname
           ? prev
           : next
       );
     },
-    []
+    [clearCloseFallbackTimer]
   );
 
   useEffect(() => {
     const onPopState = () => {
+      clearCloseFallbackTimer();
       popstateRef.current = true;
     };
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      clearCloseFallbackTimer();
+    };
+  }, [clearCloseFallbackTimer]);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
@@ -134,20 +147,26 @@ export function ShipPanelProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const closePanelToShip = useCallback(() => {
+    clearCloseFallbackTimer();
     const depth = visitedStackRef.current.length;
     if (depth > 0 && typeof window !== "undefined") {
+      const closingFromPath = window.location.pathname;
       visitedStackRef.current = [];
       setPanelDepth(0);
       window.history.go(-depth);
-      window.setTimeout(() => {
-        if (window.location.pathname !== "/") {
+      closeFallbackTimerRef.current = window.setTimeout(() => {
+        closeFallbackTimerRef.current = null;
+        if (
+          window.location.pathname === closingFromPath &&
+          window.location.pathname !== "/"
+        ) {
           router.push("/");
         }
       }, 220);
       return;
     }
     router.push("/");
-  }, [router]);
+  }, [clearCloseFallbackTimer, router]);
 
   const value = useMemo<ShipPanelContextValue>(
     () => ({
