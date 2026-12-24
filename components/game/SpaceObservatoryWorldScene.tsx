@@ -211,7 +211,7 @@ function NorthWarpGate({
 
   return (
     <group
-      position={[0, 0, -24.2]}
+      position={[0, 0, -22.6]}
       userData={{
         cosmosInspector: {
           id: "gate:north-warp",
@@ -387,191 +387,250 @@ function StationShowcase({
         />
       </mesh>
 
-      {/* Arquétipo único de estação (Estágio M2: 5 silhuetas distintas!) */}
+      {/* Arquétipo único de estação MK-II em PBR aeroespacial puro (ZERO toon!) */}
       {station.id === "ponte" ? (
         /* 1. Ponte: console holográfico em titânio escuro com mini Sistema Solar */
         <group>
-          <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[1.62, 1.78, 0.48, 8]} />
+          <mesh position={[0, 0.22, 0]}>
+            <cylinderGeometry args={[1.48, 1.62, 0.44, 8]} />
             <meshStandardMaterial
-              color="#1E2F4F"
+              color="#121C30"
               roughness={0.38}
-              metalness={0.55}
+              metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.72, 0]}>
-            <cylinderGeometry args={[1.38, 1.54, 0.62, 8]} />
+          <mesh position={[0, 0.68, 0]}>
+            <cylinderGeometry args={[1.26, 1.4, 0.56, 8]} />
             <meshStandardMaterial
-              color="#2A4068"
-              roughness={0.34}
-              metalness={0.5}
+              color="#1B2A46"
+              roughness={0.32}
+              metalness={0.58}
             />
           </mesh>
-          <mesh position={[0, 1.09, 0]}>
-            <cylinderGeometry args={[1.46, 1.42, 0.12, 8]} />
+          <mesh position={[0, 1.02, 0]}>
+            <cylinderGeometry args={[1.36, 1.32, 0.12, 8]} />
             <meshStandardMaterial
-              color="#0C1428"
-              roughness={0.28}
-              metalness={0.55}
+              color="#0B1324"
+              roughness={0.26}
+              metalness={0.68}
             />
           </mesh>
-          <mesh position={[0, 1.16, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[1.3, 0.036, 8, 8]} />
-            <meshBasicMaterial color="#38BDF8" />
+          <mesh position={[0, 1.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.22, 0.03, 8, 8]} />
+            <meshBasicMaterial color="#42D9E8" />
           </mesh>
         </group>
       ) : station.id === "hoje" ? (
-        /* 2. Hoje no Espaço: console meteorológico retangular com antena/sensor */
+        /* 2. Hoje no Espaço: estação de telemetria solar PBR */
         <group>
-          <mesh position={[0, 0.32, 0]}>
-            <boxGeometry args={[2.1, 0.64, 1.35]} />
-            <meshToonMaterial
-              color="#1E1B4B"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 0.3, 0]}>
+            <boxGeometry args={[2.0, 0.6, 1.28]} />
+            <meshStandardMaterial
+              color="#121C30"
+              roughness={0.38}
+              metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.84, 0]}>
-            <boxGeometry args={[1.82, 0.42, 1.05]} />
-            <meshToonMaterial
-              color="#EAE3D4"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 0.78, 0]}>
+            <boxGeometry args={[1.76, 0.38, 1.02]} />
+            <meshStandardMaterial
+              color="#1B2A46"
+              roughness={0.34}
+              metalness={0.56}
             />
           </mesh>
-          <mesh position={[0, 1.11, 0]}>
-            <boxGeometry args={[1.92, 0.12, 1.15]} />
-            <meshToonMaterial
-              color="#FF7A4D"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 1.02, 0]}>
+            <boxGeometry args={[1.86, 0.1, 1.12]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.28}
+              metalness={0.7}
             />
+          </mesh>
+          <mesh position={[0, 1.085, 0]}>
+            <boxGeometry args={[1.74, 0.025, 0.98]} />
+            <meshBasicMaterial color="#56B4FF" transparent opacity={0.65} />
           </mesh>
           {/* Haste de sensor meteorológico lateral */}
-          <mesh position={[0.92, 1.68, -0.45]}>
-            <cylinderGeometry args={[0.04, 0.05, 1.2, 8]} />
-            <meshToonMaterial
-              color="#7DD3FC"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0.88, 1.62, -0.42]}>
+            <cylinderGeometry args={[0.035, 0.045, 1.15, 10]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.3}
+              metalness={0.74}
             />
           </mesh>
-          <mesh position={[0.92, 2.3, -0.45]}>
-            <sphereGeometry args={[0.09, 10, 10]} />
-            <meshBasicMaterial color="#FFB830" />
+          <mesh position={[0.88, 2.22, -0.42]}>
+            <sphereGeometry args={[0.075, 12, 12]} />
+            <meshBasicMaterial color="#F5B84B" />
           </mesh>
         </group>
       ) : station.id === "missoes" ? (
-        /* 3. Missões: plataforma hexagonal de hangar com sapatas de ancoragem */
+        /* 3. Hangar NASA 3D: plataforma escalonada com 4 sub-pedestais simétricos */
         <group>
-          <mesh position={[0, 0.36, 0]}>
-            <cylinderGeometry args={[1.55, 1.72, 0.72, 6]} />
-            <meshToonMaterial
-              color="#2A3F68"
-              gradientMap={atlas.toonGradient}
+          {/* Base principal JWST (centro) */}
+          <mesh position={[0, 0.24, 0]}>
+            <cylinderGeometry args={[1.55, 1.75, 0.48, 8]} />
+            <meshStandardMaterial
+              color="#121C30"
+              roughness={0.38}
+              metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.9, 0]}>
-            <cylinderGeometry args={[1.38, 1.48, 0.38, 6]} />
-            <meshToonMaterial
-              color="#EAE3D4"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 0.7, 0]}>
+            <cylinderGeometry args={[1.3, 1.44, 0.44, 8]} />
+            <meshStandardMaterial
+              color="#1B2A46"
+              roughness={0.32}
+              metalness={0.58}
             />
           </mesh>
-          <mesh position={[0, 1.12, 0]}>
-            <cylinderGeometry args={[1.45, 1.45, 0.1, 6]} />
-            <meshToonMaterial
-              color="#FFB830"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 0.95, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.28, 0.032, 10, 8]} />
+            <meshBasicMaterial color="#42D9E8" />
+          </mesh>
+          {/* Sub-pedestal ISS (fundo direita: -Z) */}
+          <mesh position={[-0.6, 0.36, -3.6]}>
+            <cylinderGeometry args={[0.96, 1.1, 0.72, 8]} />
+            <meshStandardMaterial
+              color="#121C30"
+              roughness={0.36}
+              metalness={0.64}
             />
           </mesh>
-          {[0, 2, 4].map((idx) => {
-            const ang = (idx * Math.PI) / 3;
-            return (
-              <mesh
-                key={idx}
-                position={[Math.cos(ang) * 1.56, 0.22, Math.sin(ang) * 1.56]}
-                rotation={[0, -ang, 0]}
-              >
-                <boxGeometry args={[0.38, 0.44, 0.28]} />
-                <meshToonMaterial
-                  color="#FFB830"
-                  gradientMap={atlas.toonGradient}
-                />
-              </mesh>
-            );
-          })}
+          <mesh position={[-0.6, 0.74, -3.6]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.92, 0.025, 8, 24]} />
+            <meshBasicMaterial color="#56B4FF" />
+          </mesh>
+          {/* Sub-pedestal Apollo LM (frente lateral esquerda: +X, +Z) */}
+          <mesh position={[2.2, 0.32, 2.8]}>
+            <cylinderGeometry args={[0.88, 1.0, 0.64, 8]} />
+            <meshStandardMaterial
+              color="#121C30"
+              roughness={0.36}
+              metalness={0.64}
+            />
+          </mesh>
+          <mesh position={[2.2, 0.66, 2.8]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.84, 0.025, 8, 24]} />
+            <meshBasicMaterial color="#F5B84B" />
+          </mesh>
+          {/* Plataforma de lançamento Saturn V + torre de serviço (fundo esquerda: +Z) */}
+          <mesh position={[-0.6, 0.24, 3.6]}>
+            <cylinderGeometry args={[0.98, 1.12, 0.48, 8]} />
+            <meshStandardMaterial
+              color="#121C30"
+              roughness={0.38}
+              metalness={0.65}
+            />
+          </mesh>
+          <mesh position={[-0.6, 0.5, 3.6]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.92, 0.025, 8, 24]} />
+            <meshBasicMaterial color="#F5B84B" />
+          </mesh>
+          <mesh position={[-1.32, 1.95, 3.6]}>
+            <boxGeometry args={[0.16, 2.9, 0.16]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.34}
+              metalness={0.7}
+            />
+          </mesh>
+          <mesh position={[-0.98, 2.58, 3.6]}>
+            <boxGeometry args={[0.56, 0.08, 0.1]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.34}
+              metalness={0.7}
+            />
+          </mesh>
         </group>
       ) : station.id === "quiz" ? (
-        /* 4. Quiz: cabine de treino com arco traseiro e coluna lateral */
+        /* 4. Quiz: cabine de treino aeroespacial PBR */
         <group>
-          <mesh position={[0, 0.55, 0]}>
-            <boxGeometry args={[1.65, 1.1, 1.1]} />
-            <meshToonMaterial
-              color="#1E1B4B"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 0.48, 0]}>
+            <boxGeometry args={[1.6, 0.96, 1.08]} />
+            <meshStandardMaterial
+              color="#121C30"
+              roughness={0.38}
+              metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 1.12, 0]}>
-            <boxGeometry args={[1.76, 0.12, 1.2]} />
-            <meshToonMaterial
-              color="#FFB830"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 1.02, 0]}>
+            <boxGeometry args={[1.7, 0.12, 1.18]} />
+            <meshStandardMaterial
+              color="#1B2A46"
+              roughness={0.32}
+              metalness={0.66}
             />
           </mesh>
-          {/* Arco traseiro da cabine */}
-          <mesh position={[0, 1.55, -0.58]}>
-            <torusGeometry args={[0.92, 0.12, 8, 18, Math.PI]} />
-            <meshToonMaterial
-              color="#FF7A4D"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 1.095, 0]}>
+            <boxGeometry args={[1.56, 0.025, 1.02]} />
+            <meshBasicMaterial color="#F5B84B" transparent opacity={0.7} />
+          </mesh>
+          <mesh position={[0, 1.55, -0.54]}>
+            <torusGeometry args={[0.88, 0.08, 10, 24, Math.PI]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.3}
+              metalness={0.72}
             />
           </mesh>
-          <mesh position={[-0.92, 1.15, -0.58]}>
-            <boxGeometry args={[0.18, 1.1, 0.18]} />
-            <meshToonMaterial
-              color="#2A3F68"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[-0.88, 1.12, -0.54]}>
+            <boxGeometry args={[0.14, 1.02, 0.14]} />
+            <meshStandardMaterial
+              color="#1B2A46"
+              roughness={0.35}
+              metalness={0.68}
             />
           </mesh>
-          <mesh position={[0.92, 1.15, -0.58]}>
-            <boxGeometry args={[0.18, 1.1, 0.18]} />
-            <meshToonMaterial
-              color="#2A3F68"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0.88, 1.12, -0.54]}>
+            <boxGeometry args={[0.14, 1.02, 0.14]} />
+            <meshStandardMaterial
+              color="#1B2A46"
+              roughness={0.35}
+              metalness={0.68}
             />
           </mesh>
         </group>
       ) : (
-        /* 5. Arquivo / Universo: mesa holográfica chanfrada com braços laterais */
+        /* 5. Arquivo / Universo / Sobre: pedestal octogonal PBR com trim em alumínio */
         <group>
-          <mesh position={[0, 0.45, 0]}>
-            <cylinderGeometry args={[0.62, 0.92, 0.9, 6]} />
-            <meshToonMaterial
-              color="#1E1B4B"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 0.42, 0]}>
+            <cylinderGeometry args={[0.6, 0.88, 0.84, 8]} />
+            <meshStandardMaterial
+              color="#121C30"
+              roughness={0.38}
+              metalness={0.62}
             />
           </mesh>
-          <mesh position={[0, 0.98, 0]}>
-            <cylinderGeometry args={[0.95, 0.72, 0.24, 6]} />
-            <meshToonMaterial
-              color="#EAE3D4"
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 0.94, 0]}>
+            <cylinderGeometry args={[0.92, 0.72, 0.22, 8]} />
+            <meshStandardMaterial
+              color="#1B2A46"
+              roughness={0.32}
+              metalness={0.6}
             />
           </mesh>
-          <mesh position={[0, 1.13, 0]}>
-            <cylinderGeometry args={[0.98, 0.98, 0.08, 6]} />
-            <meshToonMaterial
-              color={station.accentHex}
-              gradientMap={atlas.toonGradient}
+          <mesh position={[0, 1.09, 0]}>
+            <cylinderGeometry args={[0.96, 0.96, 0.06, 8]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.28}
+              metalness={0.74}
             />
           </mesh>
-          <mesh position={[0, 1.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.78, 0.032, 8, 24]} />
-            <meshBasicMaterial color="#7DD3FC" />
+          <mesh position={[0, 1.14, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.78, 0.028, 8, 28]} />
+            <meshBasicMaterial color={station.accentHex} />
           </mesh>
-          {([-0.92, 0.92] as const).map((bx) => (
-            <mesh key={bx} position={[bx, 0.85, 0]}>
-              <boxGeometry args={[0.14, 0.75, 0.22]} />
-              <meshToonMaterial
-                color="#2A3F68"
-                gradientMap={atlas.toonGradient}
+          {([-0.9, 0.9] as const).map((bx) => (
+            <mesh key={bx} position={[bx, 0.82, 0]}>
+              <boxGeometry args={[0.11, 0.72, 0.18]} />
+              <meshStandardMaterial
+                color="#263B5E"
+                roughness={0.32}
+                metalness={0.68}
               />
             </mesh>
           ))}
@@ -690,34 +749,35 @@ function StationShowcase({
 
       {loadGlb && station.id === "missoes" && (
         <group>
-          {/* Hangar Principal: 4 modelos oficiais NASA 3D lado a lado! */}
+          {/* Hangar Principal MK-II: 4 modelos oficiais NASA 3D em semicírculo simétrico! */}
           <GlbSafeBoundary fallback={fallbackOrb}>
             <Suspense fallback={fallbackOrb}>
               <NormalizedNasaGlb
                 url="/models/nasa-jwst.glb"
-                targetHeight={1.25}
-                position={[0, 1.58, 0]}
+                targetHeight={1.65}
+                position={[0, 1.42, 0]}
                 spinSpeed={0.28}
                 effectsReduced={effectsReduced}
               />
               <NormalizedNasaGlb
                 url="/models/nasa-iss.glb"
-                targetHeight={1.1}
-                position={[-0.4, 1.48, -2.4]}
+                targetHeight={1.55}
+                position={[-0.6, 1.32, -3.6]}
                 spinSpeed={0.34}
                 effectsReduced={effectsReduced}
               />
               <NormalizedNasaGlb
                 url="/models/nasa-apollo-lm.glb"
-                targetHeight={0.88}
-                position={[0.1, 1.24, 2.0]}
+                targetHeight={1.15}
+                position={[2.2, 0.68, 2.8]}
                 spinSpeed={0.26}
+                bobAmp={0.015}
                 effectsReduced={effectsReduced}
               />
               <NormalizedNasaGlb
                 url="/models/nasa-saturn-v.glb"
-                targetHeight={1.85}
-                position={[-0.4, 1.15, 3.25]}
+                targetHeight={2.75}
+                position={[-0.6, 0.52, 3.6]}
                 spinSpeed={0.2}
                 bobAmp={0}
                 effectsReduced={effectsReduced}
@@ -758,10 +818,11 @@ function StationShowcase({
       {loadGlb && station.id === "exoplanetas" && (
         <group>
           <mesh position={[0, 1.72, 0]}>
-            <sphereGeometry args={[0.38, 24, 24]} />
-            <meshToonMaterial
+            <sphereGeometry args={[0.38, 28, 24]} />
+            <meshStandardMaterial
               map={planetTextures["/textures/neptune.jpg"]}
-              gradientMap={atlas.toonGradient}
+              roughness={0.55}
+              metalness={0.12}
             />
           </mesh>
           <GlbSafeBoundary fallback={null}>
@@ -780,7 +841,7 @@ function StationShowcase({
 
       {station.id === "quiz" && (
         <StylizedAstronautScene
-          position={[0, 1.24, 0]}
+          position={[0, 1.2, 0]}
           rotation={[0, -Math.PI / 2, 0]}
           scale={0.82}
           toonGradient={atlas.toonGradient}
@@ -790,18 +851,39 @@ function StationShowcase({
       )}
 
       {loadGlb && station.id === "sobre" && (
-        <GlbSafeBoundary fallback={fallbackOrb}>
-          <Suspense fallback={fallbackOrb}>
-            <NormalizedNasaGlb
-              url="/models/nasa-astronaut.glb"
-              targetHeight={1.32}
-              position={[0, 1.2, 0]}
-              spinSpeed={0.26}
-              bobAmp={0.015}
-              effectsReduced={effectsReduced}
+        <group>
+          {/* Vitrine de museu iluminada emoldurando o traje NASA EMU */}
+          <mesh position={[0, 1.98, 0]}>
+            <cylinderGeometry args={[0.88, 0.88, 1.65, 24, 1, true]} />
+            <meshBasicMaterial
+              color="#56B4FF"
+              transparent
+              opacity={0.1}
+              side={THREE.DoubleSide}
+              depthWrite={false}
             />
-          </Suspense>
-        </GlbSafeBoundary>
+          </mesh>
+          <mesh position={[0, 2.82, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.88, 0.03, 10, 32]} />
+            <meshStandardMaterial
+              color="#3B5278"
+              roughness={0.3}
+              metalness={0.75}
+            />
+          </mesh>
+          <GlbSafeBoundary fallback={fallbackOrb}>
+            <Suspense fallback={fallbackOrb}>
+              <NormalizedNasaGlb
+                url="/models/nasa-astronaut.glb"
+                targetHeight={1.36}
+                position={[0, 1.18, 0]}
+                spinSpeed={0.26}
+                bobAmp={0.015}
+                effectsReduced={effectsReduced}
+              />
+            </Suspense>
+          </GlbSafeBoundary>
+        </group>
       )}
     </group>
   );
@@ -812,11 +894,11 @@ export type SpaceExhibitRuntimeState = Omit<
   "nearby" | "toonGradient" | "effectsReduced"
 >;
 
-export const ALIEN_VISITOR_POS: readonly [number, number] = [-4.6, -2.6];
+export const ALIEN_VISITOR_POS: readonly [number, number] = [-4.2, -2.4];
 
 /**
  * Visitante Alienígena Amigável ("Zorg") + Mini Disco Voador holográfico
- * Easter Egg secreto dentro da Praça Central da Nave!
+ * Easter Egg secreto dentro da Ponte Central da Nave!
  */
 function FriendlyAlienVisitor3D({
   toonGradient,
@@ -827,6 +909,7 @@ function FriendlyAlienVisitor3D({
   effectsReduced: boolean;
   onInteract: () => void;
 }) {
+  void toonGradient;
   const alienRef = useRef<THREE.Group>(null);
   const ufoRef = useRef<THREE.Group>(null);
   const beamRingRef = useRef<THREE.Mesh>(null);
@@ -867,13 +950,12 @@ function FriendlyAlienVisitor3D({
         onInteract();
       }}
     >
-      {/* Feixe trator verde translúcido do mini disco voador */}
       <mesh position={[0, 1.25, 0]}>
         <cylinderGeometry args={[0.45, 1.05, 2.5, 16, 1, true]} />
         <meshBasicMaterial
-          color="#4ADE80"
+          color="#34D399"
           transparent
-          opacity={0.18}
+          opacity={0.14}
           side={THREE.DoubleSide}
           depthWrite={false}
         />
@@ -884,50 +966,60 @@ function FriendlyAlienVisitor3D({
         rotation={[-Math.PI / 2, 0, 0]}
       >
         <ringGeometry args={[0.92, 1.22, 28]} />
-        <meshBasicMaterial color="#4ADE80" side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#34D399" side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Mini Disco Voador pairando sobre o Zorg */}
       <group ref={ufoRef} position={[0, 2.55, 0]}>
         <mesh>
           <cylinderGeometry args={[0.55, 0.92, 0.24, 22]} />
-          <meshToonMaterial color="#CBD5E1" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#9AAAC0"
+            roughness={0.28}
+            metalness={0.78}
+          />
         </mesh>
         <mesh position={[0, 0.16, 0]}>
           <sphereGeometry
             args={[0.42, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2]}
           />
           <meshBasicMaterial
-            color="#38BDF8"
+            color="#42D9E8"
             transparent
-            opacity={0.65}
+            opacity={0.6}
             depthWrite={false}
           />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.78, 0.05, 8, 24]} />
-          <meshBasicMaterial color="#4ADE80" />
+          <torusGeometry args={[0.78, 0.04, 8, 24]} />
+          <meshBasicMaterial color="#34D399" />
         </mesh>
       </group>
 
-      {/* Visitante Zorg (alienígena simpático cartoon!) */}
       <group ref={alienRef} position={[0, 0.08, 0]}>
-        {/* Corpo fofinho */}
         <mesh position={[0, 0.56, 0]}>
           <capsuleGeometry args={[0.24, 0.36, 8, 16]} />
-          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#34D399"
+            roughness={0.42}
+            metalness={0.15}
+          />
         </mesh>
-        {/* Cinto espacial roxo */}
         <mesh position={[0, 0.44, 0]}>
           <cylinderGeometry args={[0.255, 0.255, 0.1, 16]} />
-          <meshToonMaterial color="#6D4AFF" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#3B5278"
+            roughness={0.32}
+            metalness={0.6}
+          />
         </mesh>
-        {/* Cabeça oval estilizada */}
         <mesh position={[0, 1.12, 0]} scale={[1.15, 0.96, 1.0]}>
           <sphereGeometry args={[0.32, 20, 18]} />
-          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+          <meshStandardMaterial
+            color="#34D399"
+            roughness={0.42}
+            metalness={0.15}
+          />
         </mesh>
-        {/* Olhos grandes expressivos com brilho branco */}
         {([-0.13, 0.13] as const).map((ex) => (
           <group key={ex} position={[ex, 1.13, 0.27]}>
             <mesh scale={[0.9, 1.2, 0.6]}>
@@ -936,11 +1028,10 @@ function FriendlyAlienVisitor3D({
             </mesh>
             <mesh position={[0.025, 0.035, 0.05]}>
               <sphereGeometry args={[0.025, 8, 8]} />
-              <meshBasicMaterial color="#FFFDF5" />
+              <meshBasicMaterial color="#F1F5FC" />
             </mesh>
           </group>
         ))}
-        {/* Duas anteninhas brilhantes */}
         {([-0.14, 0.14] as const).map((ax) => (
           <group
             key={ax}
@@ -949,22 +1040,21 @@ function FriendlyAlienVisitor3D({
           >
             <mesh position={[0, 0.14, 0]}>
               <cylinderGeometry args={[0.02, 0.025, 0.28, 8]} />
-              <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+              <meshStandardMaterial color="#34D399" roughness={0.45} />
             </mesh>
             <mesh position={[0, 0.3, 0]}>
               <sphereGeometry args={[0.065, 12, 12]} />
-              <meshBasicMaterial color="#FFB830" />
+              <meshBasicMaterial color="#F5B84B" />
             </mesh>
           </group>
         ))}
-        {/* Bracinhos acenando */}
         <mesh position={[-0.34, 0.72, 0.06]} rotation={[0, 0, 0.75]}>
           <capsuleGeometry args={[0.065, 0.26, 6, 10]} />
-          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+          <meshStandardMaterial color="#34D399" roughness={0.42} />
         </mesh>
         <mesh position={[0.34, 0.86, 0.12]} rotation={[-0.35, 0, -2.2]}>
           <capsuleGeometry args={[0.065, 0.26, 6, 10]} />
-          <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
+          <meshStandardMaterial color="#34D399" roughness={0.42} />
         </mesh>
       </group>
     </group>
@@ -1008,9 +1098,9 @@ function PlazaEasterEggProps3D({
 
   return (
     <group>
-      {/* Vitrine 1: Indicador Zero-G encostado no perímetro NE da Praça */}
+      {/* Vitrine 1: Indicador Zero-G encostado no pilar NE (r=7.8) */}
       <group
-        position={[7.2, 0, -6.9]}
+        position={[5.5, 0, -5.5]}
         rotation={[0, (-3 * Math.PI) / 4, 0]}
         userData={{
           cosmosInspector: {
@@ -1061,9 +1151,9 @@ function PlazaEasterEggProps3D({
         </mesh>
       </group>
 
-      {/* Vitrine 2: Sinalizador Alarme 1202 (Apollo 11) no perímetro SO */}
+      {/* Vitrine 2: Sinalizador Alarme 1202 (Apollo 11) no pilar SO (r=7.8) */}
       <group
-        position={[-7.2, 0, 6.9]}
+        position={[-5.5, 0, 5.5]}
         rotation={[0, Math.PI / 4, 0]}
         userData={{
           cosmosInspector: {
@@ -1096,9 +1186,9 @@ function PlazaEasterEggProps3D({
         </mesh>
       </group>
 
-      {/* Vitrine 3: Pálido Ponto Azul alinhado ao perímetro SE */}
+      {/* Vitrine 3: Pálido Ponto Azul alinhado ao pilar SE (r=7.8) */}
       <group
-        position={[7.2, 0, 6.9]}
+        position={[5.5, 0, 5.5]}
         rotation={[0, (3 * Math.PI) / 4, 0]}
         userData={{
           cosmosInspector: {
@@ -1306,98 +1396,133 @@ export function SpaceObservatoryWorldScene({
       />
 
       {/* Névoa atmosférica profunda */}
-      {visible && <fog attach="fog" args={["#050912", 24, 68]} />}
+      {visible && <fog attach="fog" args={["#050912", 34, 96]} />}
 
-      {/* Iluminação de estúdio espacial PBR equilibrada */}
-      <ambientLight intensity={0.42} color="#8FAFD9" />
-      <hemisphereLight args={["#CFE2FF", "#162440", 1.75]} />
+      {/* Iluminação de estúdio espacial PBR equilibrada e legível em todas as alas */}
+      <ambientLight intensity={0.52} color="#9FBFE8" />
+      <hemisphereLight args={["#DCEBFF", "#1A2B4C", 1.85]} />
       <directionalLight
-        position={[24, 22, -16]}
-        intensity={2.4}
+        position={[24, 24, -18]}
+        intensity={2.2}
         color="#F8FAFC"
+      />
+      <directionalLight
+        position={[-22, 14, 18]}
+        intensity={0.85}
+        color="#73BFFF"
       />
       {!liteMode && (
         <>
           <pointLight
-            position={[0, 5.2, 0]}
-            color="#CFE4FF"
-            intensity={24}
-            distance={30}
+            position={[0, 5.4, 0]}
+            color="#DCEBFF"
+            intensity={28}
+            distance={34}
             decay={2}
           />
           <pointLight
-            position={[0, 3.2, -18]}
-            color="#42D9E8"
-            intensity={16}
-            distance={24}
+            position={[-21, 5.0, 0]}
+            color="#CFE8FF"
+            intensity={26}
+            distance={32}
             decay={2}
           />
         </>
       )}
 
       {/* ============================================================
-          PRAÇA CENTRAL CIRCULAR + CÚPULA DE VIDRO PANORÂMICA NO TETO
+          PONTE CENTRAL OCTOGONAL MK-II (r=9.6, cúpula y=4.6..6.2)
          ============================================================ */}
       <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[11.6, 48]} />
+        <circleGeometry args={[9.8, 8]} />
         <meshStandardMaterial
           map={atlas.floorMap}
-          roughness={0.48}
-          metalness={0.34}
+          roughness={0.44}
+          metalness={0.38}
+        />
+      </mesh>
+      {/* Borda circular interna encaixando suavemente nas 4 anteparas */}
+      <mesh position={[0, -0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[8.6, 10.2, 48]} />
+        <meshStandardMaterial
+          color="#0F182B"
+          roughness={0.42}
+          metalness={0.52}
         />
       </mesh>
 
-      {/* Anéis luminosos discretos embutidos no piso da Praça Central */}
-      {[4.2, 7.8, 10.6].map((r, idx) => (
+      {/* Anéis luminosos discretos embutidos no piso da Ponte */}
+      {[3.8, 6.8, 9.0].map((r, idx) => (
         <mesh key={r} position={[0, 0.018, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[r - 0.03, r + 0.03, 64]} />
+          <ringGeometry args={[r - 0.028, r + 0.028, 64]} />
           <meshBasicMaterial
             color={idx === 2 ? "#F5B84B" : "#42D9E8"}
             transparent
-            opacity={idx === 2 ? 0.28 : 0.34}
+            opacity={idx === 2 ? 0.34 : 0.38}
           />
         </mesh>
       ))}
 
-      {/* Guias sutis no piso levando às 4 Alas */}
-      <mesh position={[0, 0.02, -13]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.07, 22]} />
+      {/* Guias contínuas no piso levando às 4 Alas */}
+      <mesh position={[0, 0.02, -11.5]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.08, 22.4]} />
+        <meshBasicMaterial color="#F5B84B" transparent opacity={0.34} />
+      </mesh>
+      <mesh position={[0, 0.02, 12.6]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.08, 23.6]} />
+        <meshBasicMaterial color="#34D399" transparent opacity={0.28} />
+      </mesh>
+      <mesh position={[13.4, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[24.4, 0.08]} />
+        <meshBasicMaterial color="#56B4FF" transparent opacity={0.3} />
+      </mesh>
+      <mesh position={[-13.4, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[24.4, 0.08]} />
         <meshBasicMaterial color="#42D9E8" transparent opacity={0.32} />
       </mesh>
-      <mesh position={[0, 0.02, 14]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.07, 24]} />
-        <meshBasicMaterial color="#42D9E8" transparent opacity={0.26} />
-      </mesh>
-      <mesh position={[14.5, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[25, 0.07]} />
-        <meshBasicMaterial color="#42D9E8" transparent opacity={0.26} />
-      </mesh>
-      <mesh position={[-14.5, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[25, 0.07]} />
-        <meshBasicMaterial color="#42D9E8" transparent opacity={0.26} />
-      </mesh>
 
-      {/* Arcos da Cúpula de Vidro sobre a Praça Central */}
+      {/* Cúpula Octogonal (8 arcos radiais + anel zenital) */}
       {[0, Math.PI / 4, Math.PI / 2, (Math.PI * 3) / 4].map((rotY) => (
-        <mesh key={rotY} position={[0, 4.4, 0]} rotation={[0, rotY, 0]}>
-          <torusGeometry args={[11.4, 0.24, 10, 32, Math.PI]} />
+        <mesh
+          key={rotY}
+          position={[0, 4.6, 0]}
+          rotation={[0, rotY, 0]}
+          visible={!hideCeilings}
+        >
+          <torusGeometry args={[9.6, 0.22, 10, 36, Math.PI]} />
           <meshStandardMaterial
-            color="#223050"
-            roughness={0.38}
-            metalness={0.48}
+            color="#1E2F4F"
+            roughness={0.34}
+            metalness={0.62}
           />
         </mesh>
       ))}
-      <mesh position={[0, 4.4, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[11.4, 0.34, 10, 48]} />
+      <mesh
+        position={[0, 4.6, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        visible={!hideCeilings}
+      >
+        <torusGeometry args={[9.6, 0.28, 12, 8]} />
         <meshStandardMaterial
-          color="#1B2642"
-          roughness={0.42}
-          metalness={0.45}
+          color="#162440"
+          roughness={0.36}
+          metalness={0.6}
+        />
+      </mesh>
+      <mesh
+        position={[0, 6.2, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        visible={!hideCeilings}
+      >
+        <torusGeometry args={[3.2, 0.14, 10, 8]} />
+        <meshStandardMaterial
+          color="#263B5E"
+          roughness={0.32}
+          metalness={0.68}
         />
       </mesh>
 
-      {/* Pilares panorâmicos nas diagonais da Praça Central */}
+      {/* 4 Paredes Diagonais Panorâmicas SÓLIDAS fechando 100% os cantos NE/NW/SE/SW */}
       {[
         Math.PI / 4,
         (3 * Math.PI) / 4,
@@ -1406,99 +1531,149 @@ export function SpaceObservatoryWorldScene({
       ].map((a) => (
         <group
           key={a}
-          position={[Math.cos(a) * 11.1, 0, Math.sin(a) * 11.1]}
+          position={[Math.cos(a) * 9.5, 0, Math.sin(a) * 9.5]}
           rotation={[0, -a, 0]}
         >
-          <mesh position={[0, 2.2, 0]}>
-            <boxGeometry args={[0.65, 4.4, 2.4]} />
+          {/* Rodapé blindado em titânio */}
+          <mesh position={[0, 0.65, 0]}>
+            <boxGeometry args={[0.48, 1.3, 8.8]} />
             <meshStandardMaterial
               map={atlas.wallMap}
-              roughness={0.5}
-              metalness={0.28}
+              roughness={0.42}
+              metalness={0.48}
             />
           </mesh>
-          <mesh position={[0, 0.55, 0]}>
-            <boxGeometry args={[0.78, 1.1, 2.55]} />
+          {/* Verga superior ligando ao anel da cúpula */}
+          <mesh position={[0, 4.15, 0]}>
+            <boxGeometry args={[0.48, 0.9, 8.8]} />
             <meshStandardMaterial
-              color="#1A243E"
-              roughness={0.4}
-              metalness={0.45}
+              map={atlas.wallMap}
+              roughness={0.42}
+              metalness={0.48}
             />
           </mesh>
+          {/* Janela panorâmica pressurizada */}
+          <mesh position={[0, 2.5, 0]}>
+            <boxGeometry args={[0.1, 2.4, 8.4]} />
+            <meshBasicMaterial
+              color="#73BFFF"
+              transparent
+              opacity={0.08}
+              depthWrite={false}
+            />
+          </mesh>
+          {/* Montantes estruturais da janela */}
+          {([-4.1, -1.6, 1.6, 4.1] as const).map((pz) => (
+            <mesh key={pz} position={[0, 2.5, pz]}>
+              <boxGeometry args={[0.56, 2.6, 0.38]} />
+              <meshStandardMaterial
+                color="#1A2A48"
+                roughness={0.34}
+                metalness={0.62}
+              />
+            </mesh>
+          ))}
         </group>
       ))}
 
       {/* ============================================================
-          4 ALAS TEMÁTICAS (PISOS, TETOS, PAREDES & JANELAS PANORÂMICAS)
+          4 ALAS MK-II (DIMENSÕES E PÉ-DIREITO DISTINTOS)
          ============================================================ */}
-      {/* ALA NORTE (z: -11 a -26) */}
+      {/* ALA NORTE — PROPULSÃO & PORTAL DE DOBRA (x: ±5.2, z: -9.4 .. -24.0, teto 4.6) */}
       <group>
-        <mesh position={[0, 0, -18.5]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[14.4, 15.6]} />
+        <mesh position={[0, 0, -16.7]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[10.6, 15.0]} />
           <meshStandardMaterial
             map={atlas.floorMap}
-            roughness={0.48}
-            metalness={0.34}
-          />
-        </mesh>
-        <mesh
-          position={[0, 4.8, -18.5]}
-          rotation={[Math.PI / 2, 0, 0]}
-          visible={!hideCeilings}
-        >
-          <planeGeometry args={[14.4, 15.6]} />
-          <meshStandardMaterial
-            map={atlas.ceilingMap}
-            roughness={0.55}
+            roughness={0.44}
             metalness={0.38}
           />
         </mesh>
-        {/* Parede fundo Norte */}
-        <mesh position={[0, 2.4, -26.2]}>
-          <boxGeometry args={[14.6, 4.8, 0.4]} />
+        <mesh
+          position={[0, 4.6, -16.7]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
+          <planeGeometry args={[10.6, 15.0]} />
           <meshStandardMaterial
-            map={atlas.ribMap}
-            roughness={0.42}
-            metalness={0.46}
+            map={atlas.ceilingMap}
+            roughness={0.5}
+            metalness={0.44}
           />
         </mesh>
-        {/* Paredes estruturais com vigas e janelas panorâmicas fechadas (Ala Norte) */}
-        {([-7.1, 7.1] as const).map((wx) => (
-          <group key={wx} position={[wx, 0, -18.5]}>
+        {/* Parede fundo Norte com janela panorâmica atrás do Portal de Dobra */}
+        <group position={[0, 0, -24.0]}>
+          <mesh position={[0, 0.65, 0]}>
+            <boxGeometry args={[10.8, 1.3, 0.45]} />
+            <meshStandardMaterial
+              map={atlas.ribMap}
+              roughness={0.42}
+              metalness={0.5}
+            />
+          </mesh>
+          <mesh position={[0, 4.15, 0]}>
+            <boxGeometry args={[10.8, 0.9, 0.45]} />
+            <meshStandardMaterial
+              map={atlas.ribMap}
+              roughness={0.42}
+              metalness={0.5}
+            />
+          </mesh>
+          <mesh position={[0, 2.5, 0]}>
+            <boxGeometry args={[10.4, 2.4, 0.1]} />
+            <meshBasicMaterial
+              color="#73BFFF"
+              transparent
+              opacity={0.07}
+              depthWrite={false}
+            />
+          </mesh>
+          {([-5.1, -3.2, 3.2, 5.1] as const).map((px) => (
+            <mesh key={px} position={[px, 2.5, 0]}>
+              <boxGeometry args={[0.5, 2.5, 0.52]} />
+              <meshStandardMaterial
+                color="#121E36"
+                roughness={0.36}
+                metalness={0.6}
+              />
+            </mesh>
+          ))}
+        </group>
+        {/* Paredes laterais Ala Norte */}
+        {([-5.2, 5.2] as const).map((wx) => (
+          <group key={wx} position={[wx, 0, -16.7]}>
             <mesh position={[0, 0.65, 0]}>
-              <boxGeometry args={[0.45, 1.3, 15.4]} />
+              <boxGeometry args={[0.45, 1.3, 14.8]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
+                roughness={0.44}
+                metalness={0.42}
               />
             </mesh>
-            <mesh position={[0, 4.35, 0]}>
-              <boxGeometry args={[0.45, 0.9, 15.4]} />
+            <mesh position={[0, 4.15, 0]}>
+              <boxGeometry args={[0.45, 0.9, 14.8]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
+                roughness={0.44}
+                metalness={0.42}
               />
             </mesh>
-            {/* Vidro panorâmico pressurizado */}
-            <mesh position={[0, 2.6, 0]}>
-              <boxGeometry args={[0.1, 2.6, 15.0]} />
+            <mesh position={[0, 2.5, 0]}>
+              <boxGeometry args={[0.1, 2.4, 14.4]} />
               <meshBasicMaterial
-                color="#7DD3FC"
+                color="#73BFFF"
                 transparent
-                opacity={0.09}
+                opacity={0.08}
                 depthWrite={false}
               />
             </mesh>
-            {/* Colunas estruturais da parede fechando as baías */}
-            {([-7.2, -2.4, 2.4, 7.2] as const).map((pz) => (
-              <mesh key={pz} position={[0, 2.6, pz]}>
-                <boxGeometry args={[0.56, 2.7, 0.52]} />
+            {([-6.8, -2.2, 2.2, 6.8] as const).map((pz) => (
+              <mesh key={pz} position={[0, 2.5, pz]}>
+                <boxGeometry args={[0.54, 2.5, 0.46]} />
                 <meshStandardMaterial
-                  color="#1E2B4A"
-                  roughness={0.38}
-                  metalness={0.48}
+                  color="#1A2A48"
+                  roughness={0.36}
+                  metalness={0.58}
                 />
               </mesh>
             ))}
@@ -1510,171 +1685,301 @@ export function SpaceObservatoryWorldScene({
         />
       </group>
 
-      {/* ALA SUL (z: +11 a +28) */}
+      {/* ALA SUL — OBSERVATÓRIO & QUIZ (x: ±6.0, z: +9.4 .. +26.2, teto 4.6) */}
       <group>
-        <mesh position={[0, 0, 19.6]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[15.2, 17.6]} />
+        <mesh position={[0, 0, 17.8]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[12.2, 17.2]} />
           <meshStandardMaterial
             map={atlas.floorMap}
-            roughness={0.48}
-            metalness={0.34}
-          />
-        </mesh>
-        <mesh
-          position={[0, 4.8, 19.6]}
-          rotation={[Math.PI / 2, 0, 0]}
-          visible={!hideCeilings}
-        >
-          <planeGeometry args={[15.2, 17.6]} />
-          <meshStandardMaterial
-            map={atlas.ceilingMap}
-            roughness={0.55}
+            roughness={0.44}
             metalness={0.38}
           />
         </mesh>
-        <mesh position={[0, 2.4, 28.2]}>
-          <boxGeometry args={[15.4, 4.8, 0.4]} />
+        <mesh
+          position={[0, 4.6, 17.8]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
+          <planeGeometry args={[12.2, 17.2]} />
           <meshStandardMaterial
-            map={atlas.ribMap}
-            roughness={0.42}
+            map={atlas.ceilingMap}
+            roughness={0.5}
+            metalness={0.44}
+          />
+        </mesh>
+        <group position={[0, 0, 26.2]}>
+          <mesh position={[0, 0.65, 0]}>
+            <boxGeometry args={[12.4, 1.3, 0.45]} />
+            <meshStandardMaterial
+              map={atlas.ribMap}
+              roughness={0.42}
+              metalness={0.5}
+            />
+          </mesh>
+          <mesh position={[0, 4.15, 0]}>
+            <boxGeometry args={[12.4, 0.9, 0.45]} />
+            <meshStandardMaterial
+              map={atlas.ribMap}
+              roughness={0.42}
+              metalness={0.5}
+            />
+          </mesh>
+          <mesh position={[0, 2.5, 0]}>
+            <boxGeometry args={[12.0, 2.4, 0.1]} />
+            <meshBasicMaterial
+              color="#73BFFF"
+              transparent
+              opacity={0.07}
+              depthWrite={false}
+            />
+          </mesh>
+          {([-5.8, -2.8, 2.8, 5.8] as const).map((px) => (
+            <mesh key={px} position={[px, 2.5, 0]}>
+              <boxGeometry args={[0.5, 2.5, 0.52]} />
+              <meshStandardMaterial
+                color="#121E36"
+                roughness={0.36}
+                metalness={0.6}
+              />
+            </mesh>
+          ))}
+        </group>
+        {([-6.0, 6.0] as const).map((wx) => (
+          <group key={wx} position={[wx, 0, 17.8]}>
+            <mesh position={[0, 0.65, 0]}>
+              <boxGeometry args={[0.45, 1.3, 17.0]} />
+              <meshStandardMaterial
+                map={atlas.wallMap}
+                roughness={0.44}
+                metalness={0.42}
+              />
+            </mesh>
+            <mesh position={[0, 4.15, 0]}>
+              <boxGeometry args={[0.45, 0.9, 17.0]} />
+              <meshStandardMaterial
+                map={atlas.wallMap}
+                roughness={0.44}
+                metalness={0.42}
+              />
+            </mesh>
+            <mesh position={[0, 2.5, 0]}>
+              <boxGeometry args={[0.1, 2.4, 16.6]} />
+              <meshBasicMaterial
+                color="#73BFFF"
+                transparent
+                opacity={0.08}
+                depthWrite={false}
+              />
+            </mesh>
+            {([-7.8, -2.6, 2.6, 7.8] as const).map((pz) => (
+              <mesh key={pz} position={[0, 2.5, pz]}>
+                <boxGeometry args={[0.54, 2.5, 0.46]} />
+                <meshStandardMaterial
+                  color="#1A2A48"
+                  roughness={0.36}
+                  metalness={0.58}
+                />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+
+      {/* ALA LESTE — LAB CIÊNCIA & TERRA (x: +9.4 .. +27.6, z: ±6.0, teto 4.6) */}
+      <group>
+        <mesh position={[18.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[18.6, 12.2]} />
+          <meshStandardMaterial
+            map={atlas.floorMap}
+            roughness={0.44}
+            metalness={0.38}
+          />
+        </mesh>
+        <mesh
+          position={[18.5, 4.6, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
+          <planeGeometry args={[18.6, 12.2]} />
+          <meshStandardMaterial
+            map={atlas.ceilingMap}
+            roughness={0.5}
+            metalness={0.44}
+          />
+        </mesh>
+        {/* Paredão panorâmico Leste emoldurando Terra & Lua */}
+        <group position={[27.6, 0, 0]}>
+          <mesh position={[0, 0.6, 0]}>
+            <boxGeometry args={[0.45, 1.2, 12.4]} />
+            <meshStandardMaterial
+              map={atlas.wallMap}
+              roughness={0.42}
+              metalness={0.48}
+            />
+          </mesh>
+          <mesh position={[0, 4.15, 0]}>
+            <boxGeometry args={[0.45, 0.9, 12.4]} />
+            <meshStandardMaterial
+              map={atlas.wallMap}
+              roughness={0.42}
+              metalness={0.48}
+            />
+          </mesh>
+          <mesh position={[0, 2.45, 0]}>
+            <boxGeometry args={[0.1, 2.5, 12.0]} />
+            <meshBasicMaterial
+              color="#73BFFF"
+              transparent
+              opacity={0.07}
+              depthWrite={false}
+            />
+          </mesh>
+          {([-5.8, -2.8, 2.8, 5.8] as const).map((pz) => (
+            <mesh key={pz} position={[0, 2.45, pz]}>
+              <boxGeometry args={[0.56, 2.6, 0.48]} />
+              <meshStandardMaterial
+                color="#121E36"
+                roughness={0.36}
+                metalness={0.6}
+              />
+            </mesh>
+          ))}
+        </group>
+        {([-6.0, 6.0] as const).map((wz) => (
+          <group key={wz} position={[18.5, 0, wz]}>
+            <mesh position={[0, 0.65, 0]}>
+              <boxGeometry args={[18.4, 1.3, 0.45]} />
+              <meshStandardMaterial
+                map={atlas.wallMap}
+                roughness={0.44}
+                metalness={0.42}
+              />
+            </mesh>
+            <mesh position={[0, 4.15, 0]}>
+              <boxGeometry args={[18.4, 0.9, 0.45]} />
+              <meshStandardMaterial
+                map={atlas.wallMap}
+                roughness={0.44}
+                metalness={0.42}
+              />
+            </mesh>
+            <mesh position={[0, 2.5, 0]}>
+              <boxGeometry args={[18.0, 2.4, 0.1]} />
+              <meshBasicMaterial
+                color="#73BFFF"
+                transparent
+                opacity={0.08}
+                depthWrite={false}
+              />
+            </mesh>
+            {([-8.5, -2.8, 2.8, 8.5] as const).map((px) => (
+              <mesh key={px} position={[px, 2.5, 0]}>
+                <boxGeometry args={[0.46, 2.5, 0.54]} />
+                <meshStandardMaterial
+                  color="#1A2A48"
+                  roughness={0.36}
+                  metalness={0.58}
+                />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+
+      {/* ALA OESTE — HANGAR NASA 3D ABOBADADO (x: -9.4 .. -28.0, z: ±6.4, teto 5.6!) */}
+      <group>
+        <mesh position={[-18.7, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[19.0, 13.0]} />
+          <meshStandardMaterial
+            map={atlas.floorMap}
+            roughness={0.44}
+            metalness={0.4}
+          />
+        </mesh>
+        <mesh
+          position={[-18.7, 5.6, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
+          <planeGeometry args={[19.0, 13.0]} />
+          <meshStandardMaterial
+            map={atlas.ceilingMap}
+            roughness={0.5}
             metalness={0.46}
           />
         </mesh>
-        {([-7.5, 7.5] as const).map((wx) => (
-          <group key={wx} position={[wx, 0, 19.6]}>
-            <mesh position={[0, 0.65, 0]}>
-              <boxGeometry args={[0.45, 1.3, 17.4]} />
-              <meshStandardMaterial
-                map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
-              />
-            </mesh>
-            <mesh position={[0, 4.35, 0]}>
-              <boxGeometry args={[0.45, 0.9, 17.4]} />
-              <meshStandardMaterial
-                map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
-              />
-            </mesh>
-            <mesh position={[0, 2.6, 0]}>
-              <boxGeometry args={[0.1, 2.6, 17.0]} />
-              <meshBasicMaterial
-                color="#7DD3FC"
-                transparent
-                opacity={0.09}
-                depthWrite={false}
-              />
-            </mesh>
-            {([-8.2, -2.8, 2.8, 8.2] as const).map((pz) => (
-              <mesh key={pz} position={[0, 2.6, pz]}>
-                <boxGeometry args={[0.56, 2.7, 0.52]} />
-                <meshStandardMaterial
-                  color="#1E2B4A"
-                  roughness={0.38}
-                  metalness={0.48}
-                />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
-
-      {/* ALA LESTE (x: +11 a +30) */}
-      <group>
-        <mesh position={[20.4, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[19.6, 15.2]} />
-          <meshStandardMaterial
-            map={atlas.floorMap}
-            roughness={0.48}
-            metalness={0.34}
-          />
-        </mesh>
-        <mesh
-          position={[20.4, 4.8, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-          visible={!hideCeilings}
-        >
-          <planeGeometry args={[19.6, 15.2]} />
-          <meshStandardMaterial
-            map={atlas.ceilingMap}
-            roughness={0.55}
-            metalness={0.38}
-          />
-        </mesh>
-        {/* Parede panorâmica do fundo Leste com vigas e vidro */}
-        <group position={[30.0, 0, 0]}>
+        {/* Parede panorâmica Oeste do Hangar com pé-direito de 5,6m */}
+        <group position={[-28.0, 0, 0]}>
           <mesh position={[0, 0.65, 0]}>
-            <boxGeometry args={[0.45, 1.3, 15.4]} />
+            <boxGeometry args={[0.45, 1.3, 13.2]} />
             <meshStandardMaterial
               map={atlas.wallMap}
-              roughness={0.45}
-              metalness={0.42}
+              roughness={0.42}
+              metalness={0.5}
             />
           </mesh>
-          <mesh position={[0, 4.35, 0]}>
-            <boxGeometry args={[0.45, 0.9, 15.4]} />
+          <mesh position={[0, 5.05, 0]}>
+            <boxGeometry args={[0.45, 1.1, 13.2]} />
             <meshStandardMaterial
               map={atlas.wallMap}
-              roughness={0.45}
-              metalness={0.42}
+              roughness={0.42}
+              metalness={0.5}
             />
           </mesh>
-          <mesh position={[0, 2.6, 0]}>
-            <boxGeometry args={[0.1, 2.6, 15.0]} />
+          <mesh position={[0, 2.9, 0]}>
+            <boxGeometry args={[0.1, 3.2, 12.8]} />
             <meshBasicMaterial
-              color="#7DD3FC"
+              color="#73BFFF"
               transparent
               opacity={0.07}
               depthWrite={false}
             />
           </mesh>
-          {([-7.2, -3.6, 3.6, 7.2] as const).map((pz) => (
-            <mesh key={pz} position={[0, 2.6, pz]}>
-              <boxGeometry args={[0.56, 2.7, 0.56]} />
+          {([-6.2, -3.1, 3.1, 6.2] as const).map((pz) => (
+            <mesh key={pz} position={[0, 2.9, pz]}>
+              <boxGeometry args={[0.58, 3.3, 0.5]} />
               <meshStandardMaterial
                 color="#121E36"
-                roughness={0.36}
-                metalness={0.55}
+                roughness={0.34}
+                metalness={0.62}
               />
             </mesh>
           ))}
         </group>
-        {([-7.5, 7.5] as const).map((wz) => (
-          <group key={wz} position={[20.4, 0, wz]}>
+        {([-6.4, 6.4] as const).map((wz) => (
+          <group key={wz} position={[-18.7, 0, wz]}>
             <mesh position={[0, 0.65, 0]}>
-              <boxGeometry args={[19.4, 1.3, 0.45]} />
+              <boxGeometry args={[18.8, 1.3, 0.45]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
+                roughness={0.44}
+                metalness={0.44}
               />
             </mesh>
-            <mesh position={[0, 4.35, 0]}>
-              <boxGeometry args={[19.4, 0.9, 0.45]} />
+            <mesh position={[0, 5.05, 0]}>
+              <boxGeometry args={[18.8, 1.1, 0.45]} />
               <meshStandardMaterial
                 map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
+                roughness={0.44}
+                metalness={0.44}
               />
             </mesh>
-            <mesh position={[0, 2.6, 0]}>
-              <boxGeometry args={[19.0, 2.6, 0.1]} />
+            <mesh position={[0, 2.9, 0]}>
+              <boxGeometry args={[18.4, 3.2, 0.1]} />
               <meshBasicMaterial
-                color="#7DD3FC"
+                color="#73BFFF"
                 transparent
-                opacity={0.09}
+                opacity={0.08}
                 depthWrite={false}
               />
             </mesh>
-            {([-9.2, -3.2, 3.2, 9.2] as const).map((px) => (
-              <mesh key={px} position={[px, 2.6, 0]}>
-                <boxGeometry args={[0.52, 2.7, 0.56]} />
+            {([-8.8, -3.0, 3.0, 8.8] as const).map((px) => (
+              <mesh key={px} position={[px, 2.9, 0]}>
+                <boxGeometry args={[0.5, 3.3, 0.58]} />
                 <meshStandardMaterial
-                  color="#1E2B4A"
-                  roughness={0.38}
-                  metalness={0.48}
+                  color="#1A2A48"
+                  roughness={0.34}
+                  metalness={0.6}
                 />
               </mesh>
             ))}
@@ -1682,143 +1987,77 @@ export function SpaceObservatoryWorldScene({
         ))}
       </group>
 
-      {/* ALA OESTE — HANGAR NASA 3D (x: -11 a -30) */}
-      <group>
-        <mesh position={[-20.4, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[19.6, 15.2]} />
-          <meshStandardMaterial
-            map={atlas.floorMap}
-            roughness={0.48}
-            metalness={0.34}
-          />
-        </mesh>
-        <mesh
-          position={[-20.4, 4.8, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-          visible={!hideCeilings}
-        >
-          <planeGeometry args={[19.6, 15.2]} />
-          <meshStandardMaterial
-            map={atlas.ceilingMap}
-            roughness={0.55}
-            metalness={0.38}
-          />
-        </mesh>
-        {/* Parede panorâmica do fundo Oeste (Hangar NASA 3D) com vigas e vidro */}
-        <group position={[-30.0, 0, 0]}>
-          <mesh position={[0, 0.65, 0]}>
-            <boxGeometry args={[0.45, 1.3, 15.4]} />
-            <meshStandardMaterial
-              map={atlas.wallMap}
-              roughness={0.45}
-              metalness={0.42}
-            />
-          </mesh>
-          <mesh position={[0, 4.35, 0]}>
-            <boxGeometry args={[0.45, 0.9, 15.4]} />
-            <meshStandardMaterial
-              map={atlas.wallMap}
-              roughness={0.45}
-              metalness={0.42}
-            />
-          </mesh>
-          <mesh position={[0, 2.6, 0]}>
-            <boxGeometry args={[0.1, 2.6, 15.0]} />
-            <meshBasicMaterial
-              color="#7DD3FC"
-              transparent
-              opacity={0.07}
-              depthWrite={false}
-            />
-          </mesh>
-          {([-7.2, -3.6, 3.6, 7.2] as const).map((pz) => (
-            <mesh key={pz} position={[0, 2.6, pz]}>
-              <boxGeometry args={[0.56, 2.7, 0.56]} />
-              <meshStandardMaterial
-                color="#121E36"
-                roughness={0.36}
-                metalness={0.55}
-              />
-            </mesh>
-          ))}
-        </group>
-        {([-7.5, 7.5] as const).map((wz) => (
-          <group key={wz} position={[-20.4, 0, wz]}>
-            <mesh position={[0, 0.65, 0]}>
-              <boxGeometry args={[19.4, 1.3, 0.45]} />
-              <meshStandardMaterial
-                map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
-              />
-            </mesh>
-            <mesh position={[0, 4.35, 0]}>
-              <boxGeometry args={[19.4, 0.9, 0.45]} />
-              <meshStandardMaterial
-                map={atlas.wallMap}
-                roughness={0.5}
-                metalness={0.28}
-              />
-            </mesh>
-            <mesh position={[0, 2.6, 0]}>
-              <boxGeometry args={[19.0, 2.6, 0.1]} />
-              <meshBasicMaterial
-                color="#7DD3FC"
-                transparent
-                opacity={0.09}
-                depthWrite={false}
-              />
-            </mesh>
-            {([-9.2, -3.2, 3.2, 9.2] as const).map((px) => (
-              <mesh key={px} position={[px, 2.6, 0]}>
-                <boxGeometry args={[0.52, 2.7, 0.56]} />
-                <meshStandardMaterial
-                  color="#1E2B4A"
-                  roughness={0.38}
-                  metalness={0.48}
-                />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
-
-      {/* 4 COMPORTAS DESLIZANTES CARTOON NAS ENTRADAS DAS ALAS */}
+      {/* 4 ANTEPARAS ESTANQUES COM COMPORTAS DESLIZANTES SEM FRESTAS (±9.4) */}
       {WING_DOORS.map((door) => {
         const rotY = door.axis === "x" ? Math.PI / 2 : 0;
+        const wingHeight = door.wing === "oeste" ? 5.6 : 4.6;
+        const cheekWidth =
+          door.wing === "norte" ? 3.2 : door.wing === "oeste" ? 4.4 : 4.0;
+        const cheekOffset = 2.4 + cheekWidth / 2;
+        const lintelHeight = Math.max(0.7, wingHeight - 3.85);
         return (
           <group
             key={door.id}
             position={[door.pos[0], 0, door.pos[1]]}
             rotation={[0, rotY, 0]}
           >
-            {/* Moldura colorida da comporta */}
-            <mesh position={[-2.4, 2.0, 0]}>
-              <boxGeometry args={[0.36, 4.0, 0.45]} />
+            {/* Bochechas laterais SÓLIDAS selando 100% a largura da ala até a comporta */}
+            {([-1, 1] as const).map((side) => (
+              <mesh
+                key={side}
+                position={[side * cheekOffset, wingHeight / 2, 0]}
+              >
+                <boxGeometry args={[cheekWidth, wingHeight, 0.42]} />
+                <meshStandardMaterial
+                  map={atlas.wallMap}
+                  roughness={0.42}
+                  metalness={0.5}
+                />
+              </mesh>
+            ))}
+            {/* Verga estanque fechando do vão da porta até o teto */}
+            <mesh position={[0, 3.85 + lintelHeight / 2, 0]}>
+              <boxGeometry args={[5.2, lintelHeight, 0.44]} />
               <meshStandardMaterial
-                color="#1E2B4A"
+                color="#0F182B"
                 roughness={0.38}
-                metalness={0.48}
+                metalness={0.58}
               />
             </mesh>
-            <mesh position={[2.4, 2.0, 0]}>
-              <boxGeometry args={[0.36, 4.0, 0.45]} />
+            {/* Moldura chanfrada da comporta */}
+            <mesh position={[-2.36, 1.95, 0]}>
+              <boxGeometry args={[0.32, 3.9, 0.5]} />
               <meshStandardMaterial
-                color="#1E2B4A"
-                roughness={0.38}
-                metalness={0.48}
+                color="#1E2F4F"
+                roughness={0.34}
+                metalness={0.62}
               />
             </mesh>
-            <mesh position={[0, 3.85, 0]}>
-              <boxGeometry args={[5.16, 0.36, 0.45]} />
+            <mesh position={[2.36, 1.95, 0]}>
+              <boxGeometry args={[0.32, 3.9, 0.5]} />
               <meshStandardMaterial
-                color="#1E2B4A"
-                roughness={0.38}
-                metalness={0.48}
+                color="#1E2F4F"
+                roughness={0.34}
+                metalness={0.62}
               />
             </mesh>
+            <mesh position={[0, 3.82, 0]}>
+              <boxGeometry args={[5.04, 0.28, 0.5]} />
+              <meshStandardMaterial
+                color="#1E2F4F"
+                roughness={0.34}
+                metalness={0.62}
+              />
+            </mesh>
+            {/* Faixas luminosas de status na moldura */}
+            {([-2.36, 2.36] as const).map((bx) => (
+              <mesh key={bx} position={[bx, 2.2, 0.265]}>
+                <boxGeometry args={[0.04, 1.6, 0.02]} />
+                <meshBasicMaterial color={door.accentHex} />
+              </mesh>
+            ))}
 
-            {/* Duas folhas deslizantes cartoon */}
+            {/* Duas folhas deslizantes PBR (retraem para dentro das bochechas laterais!) */}
             <mesh
               ref={(el) => {
                 doorLeftRefs.current[door.id] = el;
@@ -1829,7 +2068,7 @@ export function SpaceObservatoryWorldScene({
               <meshStandardMaterial
                 map={atlas.doorMap}
                 roughness={0.34}
-                metalness={0.52}
+                metalness={0.56}
               />
             </mesh>
             <mesh
@@ -1842,30 +2081,30 @@ export function SpaceObservatoryWorldScene({
               <meshStandardMaterial
                 map={atlas.doorMap}
                 roughness={0.34}
-                metalness={0.52}
+                metalness={0.56}
               />
             </mesh>
 
-            {/* Placa HQ em cima da porta (visível dos dois lados) */}
-            <mesh position={[0, 4.42, 0.25]}>
-              <planeGeometry args={[2.8, 0.68]} />
+            {/* Placa limpa dupla face acima da comporta */}
+            <mesh position={[0, 4.28, 0.28]}>
+              <planeGeometry args={[2.76, 0.64]} />
               <meshBasicMaterial map={plaques[door.id]} />
             </mesh>
-            <mesh position={[0, 4.42, -0.25]} rotation={[0, Math.PI, 0]}>
-              <planeGeometry args={[2.8, 0.68]} />
+            <mesh position={[0, 4.28, -0.28]} rotation={[0, Math.PI, 0]}>
+              <planeGeometry args={[2.76, 0.64]} />
               <meshBasicMaterial map={plaques[door.id]} />
             </mesh>
           </group>
         );
       })}
 
-      {/* 4 PÔSTERES CIENTÍFICOS HQ NAS PAREDES DAS ALAS */}
+      {/* 4 PÔSTERES CIENTÍFICOS NAS PAREDES DAS ALAS MK-II */}
       {(
         [
-          { theme: "cupula", pos: [-6.7, 2.35, -14.2], rotY: Math.PI / 2 },
-          { theme: "mars", pos: [29.6, 2.35, -4.6], rotY: -Math.PI / 2 },
-          { theme: "jwst", pos: [-29.6, 2.35, -4.6], rotY: Math.PI / 2 },
-          { theme: "voyager", pos: [-4.6, 2.35, 27.8], rotY: Math.PI },
+          { theme: "cupula", pos: [-4.9, 2.35, -13.2], rotY: Math.PI / 2 },
+          { theme: "mars", pos: [27.2, 2.35, -4.4], rotY: -Math.PI / 2 },
+          { theme: "jwst", pos: [-27.6, 2.55, -4.6], rotY: Math.PI / 2 },
+          { theme: "voyager", pos: [-4.4, 2.35, 25.8], rotY: Math.PI },
         ] as const
       ).map((p) => (
         <mesh key={p.theme} position={p.pos} rotation={[0, p.rotY, 0]}>
@@ -1899,10 +2138,7 @@ export function SpaceObservatoryWorldScene({
           isNearby={
             nearby?.kind === "station" && nearby.station.id === station.id
           }
-          loadGlb={
-            !liteMode &&
-            (station.wing === "central" || station.wing === activeWing)
-          }
+          loadGlb={station.wing === "central" || station.wing === activeWing}
           atlas={atlas}
           planetTextures={planetTextures}
           plaqueTex={plaques[station.id]}

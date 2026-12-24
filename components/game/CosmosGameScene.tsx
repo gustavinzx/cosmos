@@ -596,11 +596,11 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     };
   }, [planetTextures]);
 
-  // Estado cinemático do Astronauta Jogável (spawn bem no coração da Praça Central, câmera 100% livre!)
+  // Estado cinemático do Astronauta Jogável (spawn limpo na Ponte Central MK-II)
   const playerRef = useRef<PlayerKinematicState>({
     x: 0,
     y: 0,
-    z: 2.6,
+    z: 3.8,
     vy: 0,
     yaw: 0,
     speed: 0,
@@ -925,7 +925,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     prevStarCountRef.current = props.collectedStars.size;
   }, [props.collectedStars.size]);
 
-  const smoothedCamTargetRef = useRef(new THREE.Vector3(0, 1.25, 5.2));
+  const smoothedCamTargetRef = useRef(new THREE.Vector3(0, 1.25, 3.8));
   const lastEmoteNonceRef = useRef(0);
   useEffect(() => {
     if (

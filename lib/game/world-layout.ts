@@ -112,18 +112,23 @@ export const EARTH_CUTAWAY_LAYERS = [
 ] as const;
 
 /**
- * Planta em Cruz (+) do Observatório Estelar Cosmos:
- * - Praça Central Circular: raio caminhável 10.6
- * - 4 Alas temáticas largas conectadas sem gargalos
+ * Planta MK-II da Nave-Observatório Cosmos:
+ * - Ponte Central Octogonal: raio caminhável 9.0
+ * - 4 Vestíbulos estanques nas anteparas (±9.4) garantindo passagem somente pelas portas reais
+ * - 4 Alas temáticas com dimensões distintas (Hangar Oeste mais amplo e alto)
  */
 export const OBSERVATORY_BOUNDS = {
-  plazaRadius: 10.6,
-  north: { minX: -6.4, maxX: 6.4, minZ: -25.2, maxZ: -8.0 },
-  south: { minX: -6.8, maxX: 6.8, minZ: 8.0, maxZ: 27.2 },
-  east: { minX: 8.0, maxX: 28.8, minZ: -6.8, maxZ: 6.8 },
-  west: { minX: -28.8, maxX: -8.0, minZ: -6.8, maxZ: 6.8 },
-  warpGatePos: [0, -23.4] as readonly [number, number],
-  warpGateRadius: 3.1,
+  plazaRadius: 9.0,
+  north: { minX: -4.6, maxX: 4.6, minZ: -23.2, maxZ: -10.1 },
+  south: { minX: -5.4, maxX: 5.4, minZ: 10.1, maxZ: 25.4 },
+  east: { minX: 10.1, maxX: 26.8, minZ: -5.4, maxZ: 5.4 },
+  west: { minX: -27.2, maxX: -10.1, minZ: -5.8, maxZ: 5.8 },
+  northDoor: { minX: -1.9, maxX: 1.9, minZ: -10.4, maxZ: -7.8 },
+  southDoor: { minX: -1.9, maxX: 1.9, minZ: 7.8, maxZ: 10.4 },
+  eastDoor: { minX: 7.8, maxX: 10.4, minZ: -1.9, maxZ: 1.9 },
+  westDoor: { minX: -10.4, maxX: -7.8, minZ: -2.1, maxZ: 2.1 },
+  warpGatePos: [0, -21.8] as readonly [number, number],
+  warpGateRadius: 3.0,
   walkSpeed: 7.4,
   sprintSpeed: 12.2,
   /** Gravidade espacial leve dentro da nave (~0,55g) para sensação autêntica de estação orbital */
@@ -134,6 +139,10 @@ export const OBSERVATORY_BOUNDS = {
   jetpackThrust: 21.0,
   maxJumpHeight: 5.4,
 } as const;
+
+export function worldToRadarSvg(v: number): number {
+  return 60 + (v / 30) * 50;
+}
 
 export interface CircleObstacle {
   x: number;
@@ -146,22 +155,22 @@ export interface CircleObstacle {
  * deslizamento suave sem paredes invisíveis e sem atravessar objetos 3D.
  */
 export const OBSERVATORY_OBSTACLES: readonly CircleObstacle[] = [
-  // Praça Central: console da Ponte em (0, -2.2), alavanca Zero-G e bancada do foguete
-  { x: 0, z: -2.2, radius: 1.65 },
-  { x: 6.4, z: -4.4, radius: 0.62 },
-  { x: -6.4, z: -4.4, radius: 0.72 },
+  // Ponte Central: console holográfico em (0, -1.2), alavanca Zero-G e bancada do foguete
+  { x: 0, z: -1.2, radius: 1.55 },
+  { x: 5.6, z: -5.2, radius: 0.6 },
+  { x: -5.6, z: -5.2, radius: 0.65 },
   // Ala Leste
-  { x: 18.5, z: -4.4, radius: 1.15 },
-  { x: 18.5, z: 4.4, radius: 1.15 },
-  { x: 26.2, z: 0, radius: 1.45 },
-  // Ala Oeste
-  { x: -25.6, z: 0, radius: 1.9 },
-  { x: -18.2, z: -4.4, radius: 1.15 },
-  { x: -18.2, z: 4.4, radius: 1.15 },
+  { x: 16.4, z: -4.0, radius: 1.1 },
+  { x: 16.4, z: 4.0, radius: 1.1 },
+  { x: 24.6, z: 0, radius: 1.4 },
+  // Ala Oeste — Hangar NASA 3D
+  { x: -24.4, z: 0, radius: 2.0 },
+  { x: -16.6, z: -4.2, radius: 1.1 },
+  { x: -16.6, z: 4.2, radius: 1.1 },
   // Ala Sul
-  { x: -4.4, z: 18.4, radius: 1.15 },
-  { x: 4.4, z: 18.4, radius: 1.15 },
-  { x: 0, z: 25.0, radius: 1.25 },
+  { x: -4.0, z: 16.4, radius: 1.1 },
+  { x: 4.0, z: 16.4, radius: 1.1 },
+  { x: 0, z: 23.4, radius: 1.2 },
 ];
 
 /**
@@ -232,32 +241,32 @@ export const WING_DOORS: readonly WingDoorSpec[] = [
     id: "door-norte",
     wing: "norte",
     label: "Portal · Sistema Solar",
-    accentHex: "#FFB830",
-    pos: [0, -10.9],
+    accentHex: "#F5B84B",
+    pos: [0, -9.4],
     axis: "z",
   },
   {
     id: "door-leste",
     wing: "leste",
     label: "Lab Terra & Hoje",
-    accentHex: "#FF7A4D",
-    pos: [10.9, 0],
+    accentHex: "#56B4FF",
+    pos: [9.4, 0],
     axis: "x",
   },
   {
     id: "door-oeste",
     wing: "oeste",
     label: "Hangar NASA 3D",
-    accentHex: "#38BDF8",
-    pos: [-10.9, 0],
+    accentHex: "#42D9E8",
+    pos: [-9.4, 0],
     axis: "x",
   },
   {
     id: "door-sul",
     wing: "sul",
     label: "Observatório & Quiz",
-    accentHex: "#4ADE80",
-    pos: [0, 10.9],
+    accentHex: "#34D399",
+    pos: [0, 9.4],
     axis: "z",
   },
 ];
@@ -271,10 +280,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Ponte",
     subtitle: "Mesa Holográfica · Sonda Voyager NASA",
     route: "/",
-    accentHex: "#FFB830",
-    pos: [0, -2.2],
-    interactRadius: 3.8,
-    spawnPos: [0, 2.6],
+    accentHex: "#F5B84B",
+    pos: [0, -1.2],
+    interactRadius: 3.6,
+    spawnPos: [0, 3.8],
     spawnYaw: 0,
   },
   {
@@ -285,10 +294,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Hoje",
     subtitle: "APOD, NeoWs, Clima Solar + Asteroide Bennu GLB",
     route: "/hoje",
-    accentHex: "#FF7A4D",
-    pos: [18.5, -4.4],
+    accentHex: "#56B4FF",
+    pos: [16.4, -4.0],
     interactRadius: 3.8,
-    spawnPos: [18.5, -1.2],
+    spawnPos: [16.4, -1.2],
     spawnYaw: 0,
   },
   {
@@ -299,10 +308,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Universo",
     subtitle: "46 objetos verificados + Sonda Juno GLB",
     route: "/universo",
-    accentHex: "#FF7A4D",
-    pos: [18.5, 4.4],
+    accentHex: "#56B4FF",
+    pos: [16.4, 4.0],
     interactRadius: 3.8,
-    spawnPos: [18.5, 1.2],
+    spawnPos: [16.4, 1.2],
     spawnYaw: Math.PI,
   },
   {
@@ -313,10 +322,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Orrery",
     subtitle: "Órbitas JPL 1800–2050 + Sonda Cassini GLB",
     route: "/universo/orrery",
-    accentHex: "#FFB830",
-    pos: [26.2, 0],
+    accentHex: "#F5B84B",
+    pos: [24.6, 0],
     interactRadius: 4.0,
-    spawnPos: [22.6, 0],
+    spawnPos: [21.2, 0],
     spawnYaw: -Math.PI / 2,
   },
   {
@@ -327,10 +336,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Hangar NASA",
     subtitle: "JWST, ISS, Saturn V e Apollo LM em 3D real",
     route: "/universo/missoes",
-    accentHex: "#38BDF8",
-    pos: [-25.6, 0],
-    interactRadius: 4.4,
-    spawnPos: [-21.4, 0],
+    accentHex: "#42D9E8",
+    pos: [-24.4, 0],
+    interactRadius: 4.6,
+    spawnPos: [-20.0, 0],
     spawnYaw: Math.PI / 2,
   },
   {
@@ -341,10 +350,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Estrelas",
     subtitle: "Mapa 3D ICRS + Telescópio Hubble GLB",
     route: "/universo/vizinhanca",
-    accentHex: "#38BDF8",
-    pos: [-18.2, -4.4],
+    accentHex: "#42D9E8",
+    pos: [-16.6, -4.2],
     interactRadius: 3.8,
-    spawnPos: [-18.2, -1.2],
+    spawnPos: [-16.6, -1.2],
     spawnYaw: 0,
   },
   {
@@ -355,10 +364,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Galáxias",
     subtitle: "12 galáxias reais + Supernova Cas A GLB",
     route: "/universo/galaxias",
-    accentHex: "#A78BFA",
-    pos: [-18.2, 4.4],
+    accentHex: "#73BFFF",
+    pos: [-16.6, 4.2],
     interactRadius: 3.8,
-    spawnPos: [-18.2, 1.2],
+    spawnPos: [-16.6, 1.2],
     spawnYaw: Math.PI,
   },
   {
@@ -369,10 +378,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Exoplanetas",
     subtitle: "Catálogo NASA 5.896 mundos + TESS GLB",
     route: "/exoplanetas",
-    accentHex: "#4ADE80",
-    pos: [-4.4, 18.4],
+    accentHex: "#34D399",
+    pos: [-4.0, 16.4],
     interactRadius: 3.8,
-    spawnPos: [-1.4, 18.4],
+    spawnPos: [-1.2, 16.4],
     spawnYaw: Math.PI / 2,
   },
   {
@@ -383,10 +392,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Quiz 3D",
     subtitle: "Desafio interativo com ranking Supabase",
     route: "/quiz",
-    accentHex: "#FFB830",
-    pos: [4.4, 18.4],
+    accentHex: "#F5B84B",
+    pos: [4.0, 16.4],
     interactRadius: 3.8,
-    spawnPos: [1.4, 18.4],
+    spawnPos: [1.2, 16.4],
     spawnYaw: -Math.PI / 2,
   },
   {
@@ -397,10 +406,10 @@ export const OBSERVATORY_STATIONS: readonly ObservatoryStationNode[] = [
     shortLabel: "Sobre",
     subtitle: "Traje NASA EMU GLB · Fontes e licenças",
     route: "/sobre",
-    accentHex: "#7DD3FC",
-    pos: [0, 25.0],
+    accentHex: "#42D9E8",
+    pos: [0, 23.4],
     interactRadius: 3.8,
-    spawnPos: [0, 21.6],
+    spawnPos: [0, 20.0],
     spawnYaw: Math.PI,
   },
 ];
@@ -418,8 +427,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Na Estação Espacial Internacional (a 400 km de altitude), a gravidade ainda é ~90% da superfície — astronautas flutuam porque estão em queda livre contínua em órbita!",
     sourceLabel: "NASA ISS Microgravity",
-    pos: [6.4, -4.4],
-    accentHex: "#38BDF8",
+    pos: [5.6, -5.2],
+    accentHex: "#42D9E8",
     interactRadius: 2.8,
   },
   {
@@ -431,8 +440,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Para escapar da gravidade terrestre, um foguete precisa atingir ~11,2 km/s (mais de 40.000 km/h) — a chamada velocidade de escape, usando a 3ª Lei de Newton!",
     sourceLabel: "NASA Rocket Principles",
-    pos: [-6.4, -4.4],
-    accentHex: "#FF7A4D",
+    pos: [-5.6, -5.2],
+    accentHex: "#56B4FF",
     interactRadius: 2.8,
   },
   {
@@ -444,8 +453,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Sua massa nunca muda, mas seu peso depende da gravidade local: alguém de 70 kg na Terra pesaria só 11,6 kg na Lua e incríveis 177 kg nas nuvens de Júpiter!",
     sourceLabel: "NASA Planetary Fact Sheet",
-    pos: [-6.4, 4.4],
-    accentHex: "#FFB830",
+    pos: [-5.6, 5.2],
+    accentHex: "#F5B84B",
     interactRadius: 2.8,
   },
   {
@@ -457,8 +466,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "A bordo da ISS, o experimento Veggie da NASA cultiva alfaces e flores usando LEDs vermelho-azulados (mais eficientes para a fotossíntese sem luz solar direta).",
     sourceLabel: "NASA Veggie Plant Growth",
-    pos: [6.4, 4.4],
-    accentHex: "#4ADE80",
+    pos: [5.6, 5.2],
+    accentHex: "#34D399",
     interactRadius: 2.8,
   },
   {
@@ -470,8 +479,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "A luz viaja a 299.792 km/s — olhar galáxias a bilhões de anos-luz com o James Webb é literalmente observar o passado do Universo quando ele ainda era jovem!",
     sourceLabel: "NASA JWST Science",
-    pos: [4.2, -16.8],
-    accentHex: "#38BDF8",
+    pos: [3.6, -15.4],
+    accentHex: "#42D9E8",
     interactRadius: 2.8,
   },
   {
@@ -483,7 +492,7 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Quando ejeções de massa coronal (CMEs) do Sol atingem a magnetosfera da Terra, partículas carregadas excitam oxigênio e nitrogênio criando as auroras polares!",
     sourceLabel: "NOAA SWPC / NASA DONKI",
-    pos: [14.0, -4.6],
+    pos: [12.4, -4.4],
     accentHex: "#F87171",
     interactRadius: 2.6,
   },
@@ -496,8 +505,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "O núcleo interno sólido da Terra atinge ~5.400 °C — quase a mesma temperatura da fotosfera do Sol — enquanto o núcleo externo líquido cria nosso escudo magnético.",
     sourceLabel: "USGS / NASA Earth Observatory",
-    pos: [22.8, -4.4],
-    accentHex: "#38BDF8",
+    pos: [21.2, -4.4],
+    accentHex: "#42D9E8",
     interactRadius: 2.8,
   },
   {
@@ -509,8 +518,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Em 2022, a missão DART da NASA colidiu de propósito com o asteroide Dimorphos e provou pela primeira vez que podemos desviar a órbita de um corpo celeste!",
     sourceLabel: "NASA Planetary Defense (DART)",
-    pos: [22.8, 4.4],
-    accentHex: "#FF7A4D",
+    pos: [21.2, 4.4],
+    accentHex: "#56B4FF",
     interactRadius: 2.8,
   },
   {
@@ -522,8 +531,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Entre 1969 e 1972, os astronautas das missões Apollo trouxeram 382 kg de rochas e solo lunar — provas decisivas de que a Lua nasceu de um impacto gigante na Terra jovem.",
     sourceLabel: "NASA Lunar Sample Laboratory",
-    pos: [-14.2, -4.4],
-    accentHex: "#7DD3FC",
+    pos: [-12.4, -4.6],
+    accentHex: "#73BFFF",
     interactRadius: 2.8,
   },
   {
@@ -535,8 +544,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "As sondas Voyager 1 e 2 carregam discos de cobre banhados a ouro com saudações em 55 idiomas (incluindo português!), músicas de Bach a Chuck Berry e um mapa de pulsares.",
     sourceLabel: "NASA JPL Voyager Golden Record",
-    pos: [-14.2, 4.4],
-    accentHex: "#FFB830",
+    pos: [-12.4, 4.6],
+    accentHex: "#F5B84B",
     interactRadius: 2.8,
   },
   {
@@ -548,8 +557,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Além do horizonte de eventos de um buraco negro, nem a luz escapa! Em 2019 e 2022, o telescópio EHT fotografou a sombra de M87* e de Sagitário A*, no centro da Via Láctea.",
     sourceLabel: "NASA / Event Horizon Telescope",
-    pos: [-4.4, 23.2],
-    accentHex: "#A78BFA",
+    pos: [-4.2, 21.4],
+    accentHex: "#73BFFF",
     interactRadius: 2.9,
   },
   {
@@ -561,8 +570,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "O espaço é quase vácuo, mas a NASA converte ondas de plasma, campos magnéticos e luz de telescópios (Chandra, Hubble e JWST) em música científica chamada sonificação.",
     sourceLabel: "NASA Chandra Sonification",
-    pos: [0, 14.4],
-    accentHex: "#4ADE80",
+    pos: [-4.2, 12.2],
+    accentHex: "#34D399",
     interactRadius: 2.6,
   },
   {
@@ -574,8 +583,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Em 15 de agosto de 1977, o radiotelescópio Big Ear em Ohio captou um sinal de rádio de 72 segundos tão forte que o astrônomo Jerry Ehman circulou '6EQUJ5' e escreveu 'Wow!' na folha. A origem nunca foi confirmada.",
     sourceLabel: "Ohio State Radio Observatory / SETI",
-    pos: [-4.4, -17.2],
-    accentHex: "#4ADE80",
+    pos: [-3.6, -15.4],
+    accentHex: "#34D399",
     interactRadius: 2.8,
   },
   {
@@ -587,8 +596,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Em 4 de outubro de 1957, o Sputnik 1 inaugurou a Era Espacial emitindo pulsos de rádio captados no mundo inteiro. Um mês depois, a cadelinha Laika tornou-se o primeiro ser vivo terrestre em órbita.",
     sourceLabel: "NASA History — Sputnik",
-    pos: [-23.2, -4.6],
-    accentHex: "#7DD3FC",
+    pos: [-21.2, -4.6],
+    accentHex: "#42D9E8",
     interactRadius: 2.8,
   },
   {
@@ -600,8 +609,8 @@ export const OBSERVATORY_TOYS: readonly ObservatoryToyNode[] = [
     scienceFact:
       "Em microgravidade, líquidos viram esferas flutuantes e não descem de copos comuns. Engenheiros criaram uma xícara com geometria capilar real usada na ISS para que o café suba sozinho até a borda.",
     sourceLabel: "NASA ISS Capillary Beverage",
-    pos: [4.4, 23.2],
-    accentHex: "#FFB830",
+    pos: [4.2, 21.4],
+    accentHex: "#F5B84B",
     interactRadius: 2.8,
   },
 ];
@@ -612,56 +621,56 @@ export const COSMIC_STARS: readonly CosmicStarCollectible[] = [
     location: "ship",
     wingLabel: "Praça Central",
     title: "Estrela da Ponte (use o Jetpack!)",
-    pos: [-5.2, 2.25, -1.6],
+    pos: [-4.2, 2.2, -1.2],
   },
   {
     id: "star-plaza-east",
     location: "ship",
     wingLabel: "Praça Central",
     title: "Estrela do Capitão",
-    pos: [8.4, 1.35, 3.2],
+    pos: [6.4, 1.35, 0.8],
   },
   {
     id: "star-north-gate",
     location: "ship",
     wingLabel: "Ala Norte",
     title: "Estrela do Portal de Dobra",
-    pos: [3.2, 1.85, -17.2],
+    pos: [2.4, 1.85, -18.2],
   },
   {
     id: "star-east-bennu",
     location: "ship",
     wingLabel: "Ala Leste",
     title: "Estrela do Asteroide Bennu",
-    pos: [22.5, 1.5, 0],
+    pos: [20.6, 1.5, 0],
   },
   {
     id: "star-east-orrery",
     location: "ship",
     wingLabel: "Ala Leste",
     title: "Estrela de Cassini (use o Jetpack!)",
-    pos: [26.0, 2.9, 3.6],
+    pos: [24.6, 2.8, 3.2],
   },
   {
     id: "star-west-hangar",
     location: "ship",
     wingLabel: "Ala Oeste",
     title: "Estrela do Hangar James Webb",
-    pos: [-23.4, 2.55, -3.6],
+    pos: [-21.5, 2.8, 3.4],
   },
   {
     id: "star-west-hubble",
     location: "ship",
     wingLabel: "Ala Oeste",
     title: "Estrela do Telescópio Hubble",
-    pos: [-18.0, 2.5, 0],
+    pos: [-16.6, 2.25, -2.8],
   },
   {
     id: "star-south-quiz",
     location: "ship",
     wingLabel: "Ala Sul",
     title: "Estrela da Arena Quiz",
-    pos: [0, 2.4, 20.6],
+    pos: [0, 2.3, 18.8],
   },
   {
     id: "star-space-earth",
@@ -695,13 +704,32 @@ export function clampObservatoryPosition(
   x: number,
   z: number
 ): { x: number; z: number } {
-  const { plazaRadius, north, south, east, west } = OBSERVATORY_BOUNDS;
+  const {
+    plazaRadius,
+    north,
+    south,
+    east,
+    west,
+    northDoor,
+    southDoor,
+    eastDoor,
+    westDoor,
+  } = OBSERVATORY_BOUNDS;
+  const zones = [
+    north,
+    south,
+    east,
+    west,
+    northDoor,
+    southDoor,
+    eastDoor,
+    westDoor,
+  ];
 
   if (x * x + z * z <= plazaRadius * plazaRadius) return { x, z };
-  if (isInsideRect(x, z, north)) return { x, z };
-  if (isInsideRect(x, z, south)) return { x, z };
-  if (isInsideRect(x, z, east)) return { x, z };
-  if (isInsideRect(x, z, west)) return { x, z };
+  for (const rect of zones) {
+    if (isInsideRect(x, z, rect)) return { x, z };
+  }
 
   const candidates: Array<{ x: number; z: number }> = [];
   const dist = Math.hypot(x, z) || 1;
@@ -710,7 +738,7 @@ export function clampObservatoryPosition(
     z: (z / dist) * plazaRadius,
   });
 
-  for (const rect of [north, south, east, west]) {
+  for (const rect of zones) {
     candidates.push({
       x: Math.max(rect.minX, Math.min(rect.maxX, x)),
       z: Math.max(rect.minZ, Math.min(rect.maxZ, z)),
@@ -741,7 +769,7 @@ export function clampAndResolveObservatory(
   playerRadius = 0.48
 ): { x: number; z: number } {
   if (!Number.isFinite(x) || !Number.isFinite(z)) {
-    return { x: 0, z: 5.2 };
+    return { x: 0, z: 3.8 };
   }
   const firstClamp = clampObservatoryPosition(x, z);
   const firstObs = resolveCircleObstacles(
@@ -762,11 +790,15 @@ export function clampAndResolveObservatory(
 
 /**
  * Altura máxima caminhável/voadora (pés do astronauta) abaixo do teto real:
- * - Nas 4 asas (teto físico em y = 4.8): máximo 3.15 m para o capacete não atravessar
- * - Na cúpula central panorâmica: máximo 5.2 m
+ * - Na cúpula central panorâmica: máximo 5.4 m
+ * - No Hangar Oeste abobadado (teto em y = 5.6): máximo 4.2 m
+ * - Nas demais alas (teto físico em y = 4.6): máximo 3.2 m
  */
 export function getObservatoryCeilingHeight(x: number, z: number): number {
-  return detectCurrentWing(x, z) === "central" ? 5.2 : 3.15;
+  const wing = detectCurrentWing(x, z);
+  if (wing === "central") return 5.4;
+  if (wing === "oeste") return 4.2;
+  return 3.2;
 }
 
 /**
@@ -796,7 +828,7 @@ export function clampObservatoryCameraPosition(
     camZ = reClamped.z;
   }
   const wing = detectCurrentWing(camX, camZ);
-  const maxCamY = wing === "central" ? 5.4 : 4.2;
+  const maxCamY = wing === "central" ? 5.6 : wing === "oeste" ? 4.9 : 4.0;
   const minCamY = 0.65;
   const camY = Number.isFinite(rawY)
     ? Math.max(minCamY, Math.min(maxCamY, rawY))
@@ -805,10 +837,10 @@ export function clampObservatoryCameraPosition(
 }
 
 export function detectCurrentWing(x: number, z: number): GameWingId {
-  if (z < -10.8) return "norte";
-  if (z > 10.8) return "sul";
-  if (x > 10.8) return "leste";
-  if (x < -10.8) return "oeste";
+  if (z < -9.4) return "norte";
+  if (z > 9.4) return "sul";
+  if (x > 9.4) return "leste";
+  if (x < -9.4) return "oeste";
   return "central";
 }
 
@@ -855,7 +887,7 @@ export function computeWingDoorOpening(
   playerZ: number
 ): number {
   const dist = Math.hypot(playerX - door.pos[0], playerZ - door.pos[1]);
-  if (dist < 4.6) return 1;
-  if (dist > 6.8) return 0;
-  return 1 - (dist - 4.6) / 2.2;
+  if (dist < 3.6) return 1;
+  if (dist > 5.8) return 0;
+  return 1 - (dist - 3.6) / 2.2;
 }

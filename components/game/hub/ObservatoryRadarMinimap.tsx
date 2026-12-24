@@ -7,11 +7,17 @@ import {
   type RefObject,
 } from "react";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
-import { COSMIC_STARS, OBSERVATORY_STATIONS } from "@/lib/game/world-layout";
+import {
+  COSMIC_STARS,
+  OBSERVATORY_BOUNDS,
+  OBSERVATORY_STATIONS,
+  worldToRadarSvg,
+} from "@/lib/game/world-layout";
 
 /**
- * Minimapa Radar Circular SVG mostrando a planta em cruz do Observatório,
- * todas as estações, estrelas restantes e a seta do jogador ao vivo (0 re-renders!).
+ * Minimapa Radar SVG da Nave Cosmos MK-II:
+ * Ponte octogonal central, 4 vestíbulos de antepara estanque e 4 alas distintas
+ * (Hangar Oeste amplo, Propulsão Norte estreita, Lab Leste e Observatório Sul).
  */
 export function ObservatoryRadarMinimap({
   arrowRef,
@@ -22,7 +28,26 @@ export function ObservatoryRadarMinimap({
   collectedStars: ReadonlySet<string>;
   onOpenMap: () => void;
 }) {
-  const toSvg = (v: number) => 60 + (v / 32) * 50;
+  const { north, south, east, west, warpGatePos } = OBSERVATORY_BOUNDS;
+  const toSvg = worldToRadarSvg;
+  const rectProps = (r: {
+    minX: number;
+    maxX: number;
+    minZ: number;
+    maxZ: number;
+  }) => ({
+    x: toSvg(r.minX),
+    y: toSvg(r.minZ),
+    width: toSvg(r.maxX) - toSvg(r.minX),
+    height: toSvg(r.maxZ) - toSvg(r.minZ),
+  });
+
+  // Octógono da Ponte Central MK-II
+  const octPts = Array.from({ length: 8 }, (_, i) => {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    const r = (OBSERVATORY_BOUNDS.plazaRadius / 30) * 50 * 1.04;
+    return `${(60 + Math.cos(a) * r).toFixed(1)},${(60 + Math.sin(a) * r).toFixed(1)}`;
+  }).join(" ");
 
   return (
     <button
@@ -33,63 +58,70 @@ export function ObservatoryRadarMinimap({
       className="cosmos-toon-panel group relative hidden h-[132px] w-[132px] items-center justify-center overflow-hidden p-1.5 transition-transform hover:scale-105 sm:flex [@media(max-height:480px)]:hidden"
     >
       <svg viewBox="0 0 120 120" className="h-full w-full">
+        {/* Vestíbulos estanques ligando a Ponte às 4 Alas */}
         <rect
-          x="48"
-          y="14"
-          width="24"
-          height="32"
-          rx="4"
-          fill="rgba(18, 30, 54, 0.72)"
-          stroke={COSMOS_COLORS.coldData}
-          strokeOpacity="0.4"
-          strokeWidth="1"
+          {...rectProps(OBSERVATORY_BOUNDS.northDoor)}
+          fill="rgba(26, 42, 74, 0.85)"
         />
         <rect
-          x="48"
-          y="74"
-          width="24"
-          height="34"
-          rx="4"
-          fill="rgba(18, 30, 54, 0.72)"
-          stroke={COSMOS_COLORS.coldData}
-          strokeOpacity="0.3"
-          strokeWidth="1"
+          {...rectProps(OBSERVATORY_BOUNDS.southDoor)}
+          fill="rgba(26, 42, 74, 0.85)"
         />
         <rect
-          x="74"
-          y="48"
-          width="34"
-          height="24"
-          rx="4"
-          fill="rgba(18, 30, 54, 0.72)"
-          stroke={COSMOS_COLORS.coldData}
-          strokeOpacity="0.3"
-          strokeWidth="1"
+          {...rectProps(OBSERVATORY_BOUNDS.eastDoor)}
+          fill="rgba(26, 42, 74, 0.85)"
         />
         <rect
-          x="12"
-          y="48"
-          width="34"
-          height="24"
-          rx="4"
-          fill="rgba(18, 30, 54, 0.72)"
-          stroke={COSMOS_COLORS.coldData}
-          strokeOpacity="0.3"
-          strokeWidth="1"
+          {...rectProps(OBSERVATORY_BOUNDS.westDoor)}
+          fill="rgba(26, 42, 74, 0.85)"
         />
-        <circle
-          cx="60"
-          cy="60"
-          r="19"
-          fill="rgba(11, 19, 36, 0.9)"
+
+        {/* 4 Alas MK-II proporcionais aos bounds reais */}
+        <rect
+          {...rectProps(north)}
+          rx="2.5"
+          fill="rgba(18, 30, 54, 0.82)"
+          stroke={COSMOS_COLORS.sunGold}
+          strokeOpacity="0.45"
+          strokeWidth="0.9"
+        />
+        <rect
+          {...rectProps(south)}
+          rx="2.5"
+          fill="rgba(18, 30, 54, 0.82)"
+          stroke={COSMOS_COLORS.success}
+          strokeOpacity="0.42"
+          strokeWidth="0.9"
+        />
+        <rect
+          {...rectProps(east)}
+          rx="2.5"
+          fill="rgba(18, 30, 54, 0.82)"
+          stroke={COSMOS_COLORS.ignition}
+          strokeOpacity="0.45"
+          strokeWidth="0.9"
+        />
+        <rect
+          {...rectProps(west)}
+          rx="2.5"
+          fill="rgba(18, 30, 54, 0.82)"
           stroke={COSMOS_COLORS.coldData}
-          strokeOpacity="0.55"
+          strokeOpacity="0.52"
+          strokeWidth="0.9"
+        />
+
+        {/* Ponte Central Octogonal */}
+        <polygon
+          points={octPts}
+          fill="rgba(11, 19, 36, 0.94)"
+          stroke={COSMOS_COLORS.coldData}
+          strokeOpacity="0.62"
           strokeWidth="1"
         />
 
         <circle
-          cx={toSvg(0)}
-          cy={toSvg(-23.4)}
+          cx={toSvg(warpGatePos[0])}
+          cy={toSvg(warpGatePos[1])}
           r="3.2"
           fill={COSMOS_COLORS.sunGold}
         />
@@ -99,9 +131,9 @@ export function ObservatoryRadarMinimap({
             key={s.id}
             cx={toSvg(s.pos[0])}
             cy={toSvg(s.pos[1])}
-            r="1.9"
+            r="1.8"
             fill={COSMOS_COLORS.textMuted}
-            opacity="0.7"
+            opacity="0.78"
           />
         ))}
 
@@ -112,12 +144,12 @@ export function ObservatoryRadarMinimap({
             key={st.id}
             cx={toSvg(st.pos[0])}
             cy={toSvg(st.pos[2])}
-            r="2"
+            r="1.8"
             fill={COSMOS_COLORS.coldData}
           />
         ))}
 
-        <g ref={arrowRef} transform="translate(60, 64) rotate(0)">
+        <g ref={arrowRef} transform={`translate(60, ${toSvg(3.8).toFixed(1)}) rotate(0)`}>
           <polygon
             points="0,-5.5 4,4.5 0,2 -4,4.5"
             fill={COSMOS_COLORS.ignition}
@@ -125,7 +157,7 @@ export function ObservatoryRadarMinimap({
         </g>
       </svg>
       <span className="pointer-events-none absolute bottom-1.5 font-mono text-[8px] font-medium tracking-[0.16em] uppercase text-cosmos-text-muted">
-        RADAR
+        RADAR MK-II
       </span>
     </button>
   );

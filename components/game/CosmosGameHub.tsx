@@ -74,6 +74,7 @@ import {
   COSMIC_STARS,
   OBSERVATORY_STATIONS,
   WING_META,
+  worldToRadarSvg,
   type GameCameraMode,
   type GameWingId,
   type NearbyInteractable,
@@ -663,8 +664,8 @@ export function CosmosGameHub({
         speed: t.rocketSpeed,
       });
       if (radarArrowRef.current) {
-        const px = 60 + (t.x / 32) * 50;
-        const pz = 60 + (t.z / 32) * 50;
+        const px = worldToRadarSvg(t.x);
+        const pz = worldToRadarSvg(t.z);
         const rotDeg = (-t.yaw * 180) / Math.PI;
         radarArrowRef.current.setAttribute(
           "transform",
