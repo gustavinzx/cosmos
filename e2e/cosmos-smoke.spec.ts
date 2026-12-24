@@ -431,3 +431,31 @@ test("Acesso direto a /foguete e /academia abre página completa sem painel moda
   );
   expect(hasOverflow).toBe(false);
 });
+
+test("Estágio S2: atalhos de emote do astronauta (B/J) e exterior 3D rodam sem erros", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("cosmos:welcome-seen-v1", "1");
+  });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/");
+  const ship = page.locator("[data-ship-mount-id]");
+  await expect(ship).toBeVisible();
+  await expect(ship).toHaveAttribute("data-ship-mount-id", /^ship-\d+$/);
+
+  await page.keyboard.press("KeyB");
+  await expect(page.getByText(/Astro: acenando/i)).toBeVisible();
+
+  await page.keyboard.press("KeyJ");
+  await expect(page.getByText(/Astro: comemorando/i)).toBeVisible();
+
+  await page.keyboard.press("F8");
+  await expect(
+    page.getByRole("complementary", { name: "Inspetor de cena 3D" })
+  ).toBeVisible();
+
+  expect(pageErrors).toEqual([]);
+});

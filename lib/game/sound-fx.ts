@@ -1,3 +1,4 @@
+import type { FloorMaterialKind } from "./astronaut-fsm.ts";
 import type { RadioStationId } from "./radio-stations.ts";
 
 /**
@@ -363,6 +364,26 @@ class CosmosCartoonSoundEngine {
   playSectorWarp() {
     this.tone(220, 1120, 0.42, "sine", 0.085, 0);
     this.tone(330, 1480, 0.36, "triangle", 0.065, 0.08);
+  }
+
+  playFootstep(surface: FloorMaterialKind, sprinting = false) {
+    const gain = sprinting ? 0.042 : 0.026;
+    if (surface === "planet-regolith") {
+      this.tone(110, 62, 0.075, "triangle", gain * 1.1, 0, "fx");
+    } else if (surface === "greenhouse-grate") {
+      this.tone(310, 165, 0.055, "square", gain * 0.45, 0, "fx");
+    } else if (surface === "hangar-steel") {
+      this.tone(185, 92, 0.065, "sawtooth", gain * 0.42, 0, "fx");
+    } else if (surface === "plaza-ring") {
+      this.tone(260, 150, 0.06, "sine", gain * 0.85, 0, "fx");
+    } else {
+      this.tone(170, 96, 0.052, "triangle", gain * 0.72, 0, "fx");
+    }
+  }
+
+  playEmoteWave() {
+    this.tone(440, 587.33, 0.11, "sine", 0.05, 0, "fx");
+    this.tone(587.33, 783.99, 0.14, "sine", 0.045, 0.09, "fx");
   }
 }
 

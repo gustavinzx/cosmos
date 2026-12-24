@@ -56,7 +56,7 @@ function configureRepeatedTexture(
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 8;
+  tex.anisotropy = 16;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -102,23 +102,6 @@ function drawHalftoneDots(
   }
 }
 
-function drawComicBolts(
-  ctx: CanvasRenderingContext2D,
-  points: readonly [number, number][],
-  fill: string,
-  ink = "#14102B"
-) {
-  for (const [x, y] of points) {
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(x, y, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-}
-
 /**
  * Gera atlas ilustrado em estilo desenho / graphic novel espacial (inspirado em
  * Kurzgesagt + Outer Wilds + Sable): paredes em cerâmica creme-marfim luminosa,
@@ -128,80 +111,65 @@ function drawComicBolts(
 export function createShipToonAtlas(): ShipToonAtlas {
   const S = 512;
 
-  // 1. PISO TITÂNIO-ARDÓSIA DE BAIXA FREQUÊNCIA (sem bolinhas, zero moiré!)
-  const f = makeCanvas(S);
-  f.ctx.fillStyle = "#11192D";
-  f.ctx.fillRect(0, 0, S, S);
+  // 1. PISO TITÂNIO-ARDÓSIA 1024×1024 DE BAIXA FREQUÊNCIA (bordas suaves, AO sutil, ZERO moiré!)
+  const FS = 1024;
+  const f = makeCanvas(FS);
+  f.ctx.fillStyle = "#10182C";
+  f.ctx.fillRect(0, 0, FS, FS);
 
-  for (const gx of [0, 256]) {
-    for (const gy of [0, 256]) {
-      const alt = (gx + gy) % 512 === 0;
-      const base = alt ? "#1A2540" : "#141C30";
-      const bevelHi = alt ? "#2C3E66" : "#243456";
-      const bevelLo = "#0B1120";
-      const inner = alt ? "#18223A" : "#121A2E";
+  for (const gx of [0, 512]) {
+    for (const gy of [0, 512]) {
+      const alt = (gx + gy) % 1024 === 0;
+      const base = alt ? "#19243E" : "#141D34";
+      const bevelHi = alt
+        ? "rgba(125, 211, 252, 0.16)"
+        : "rgba(148, 163, 184, 0.11)";
+      const bevelLo = "rgba(6, 10, 22, 0.72)";
+      const inner = alt ? "#17213A" : "#131B30";
 
-      drawChamferedRectPath(f.ctx, gx + 5, gy + 5, 246, 246, 14);
+      // Junta ampla e suave (evita cintilação/aliasing à distância)
+      drawChamferedRectPath(f.ctx, gx + 14, gy + 14, 484, 484, 28);
       f.ctx.fillStyle = base;
       f.ctx.fill();
       f.ctx.strokeStyle = bevelLo;
-      f.ctx.lineWidth = 5;
+      f.ctx.lineWidth = 10;
       f.ctx.stroke();
 
-      drawChamferedRectPath(f.ctx, gx + 12, gy + 12, 232, 232, 11);
+      // Gradiente suave de oclusão ambiente (AO) simulada por placa
+      const aoGrad = f.ctx.createRadialGradient(
+        gx + 256,
+        gy + 256,
+        80,
+        gx + 256,
+        gy + 256,
+        340
+      );
+      aoGrad.addColorStop(0, "rgba(125, 211, 252, 0.04)");
+      aoGrad.addColorStop(1, "rgba(6, 10, 22, 0.24)");
+      f.ctx.fillStyle = aoGrad;
+      f.ctx.fill();
+
+      drawChamferedRectPath(f.ctx, gx + 28, gy + 28, 456, 456, 22);
       f.ctx.strokeStyle = bevelHi;
-      f.ctx.lineWidth = 1.8;
+      f.ctx.lineWidth = 3;
       f.ctx.stroke();
 
-      drawChamferedRectPath(f.ctx, gx + 34, gy + 34, 188, 188, 10);
+      drawChamferedRectPath(f.ctx, gx + 76, gy + 76, 360, 360, 18);
       f.ctx.fillStyle = inner;
       f.ctx.fill();
-      f.ctx.strokeStyle = "rgba(8, 13, 26, 0.72)";
-      f.ctx.lineWidth = 2;
+      f.ctx.strokeStyle = "rgba(8, 13, 26, 0.55)";
+      f.ctx.lineWidth = 4;
       f.ctx.stroke();
 
-      // Linhas técnicas aeroespaciais discretas (sem ruído visual)
-      f.ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
-      f.ctx.lineWidth = 1.5;
-      f.ctx.beginPath();
-      f.ctx.moveTo(gx + 54, gy + 196);
-      f.ctx.lineTo(gx + 150, gy + 196);
-      f.ctx.stroke();
-
-      if (alt) {
-        f.ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
-        f.ctx.fillRect(gx + 56, gy + 54, 42, 3);
-      } else {
-        f.ctx.fillStyle = "rgba(255, 184, 48, 0.14)";
-        f.ctx.fillRect(gx + 160, gy + 54, 34, 3);
-      }
+      // Faixas foscas discretas de desgaste e orientação
+      f.ctx.fillStyle = alt
+        ? "rgba(56, 189, 248, 0.12)"
+        : "rgba(255, 184, 48, 0.1)";
+      f.ctx.fillRect(gx + 106, gy + 106, 92, 8);
+      f.ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+      f.ctx.fillRect(gx + 106, gy + 236, 280, 40);
     }
   }
-
-  // Rebites discretos nos cantos das chapas
-  drawComicBolts(
-    f.ctx,
-    [
-      [24, 24],
-      [232, 24],
-      [24, 232],
-      [232, 232],
-      [280, 24],
-      [488, 24],
-      [280, 232],
-      [488, 232],
-      [24, 280],
-      [232, 280],
-      [24, 488],
-      [232, 488],
-      [280, 280],
-      [488, 280],
-      [280, 488],
-      [488, 488],
-    ],
-    "#475C85",
-    "rgba(8, 13, 26, 0.85)"
-  );
 
   // 2. PAREDES AEROESPACIAIS (marfim escovado frio + rodapé titânio + friso ciano)
   const w = makeCanvas(S);
@@ -351,7 +319,7 @@ export function createShipToonAtlas(): ShipToonAtlas {
 
   return {
     toonGradient: createToonGradientMap(),
-    floorMap: configureRepeatedTexture(f.canvas, 4, 4),
+    floorMap: configureRepeatedTexture(f.canvas, 3, 3),
     wallMap: configureRepeatedTexture(w.canvas, 6, 1),
     ceilingMap: configureRepeatedTexture(c.canvas, 3, 3),
     doorMap: configureRepeatedTexture(d.canvas, 1, 1),

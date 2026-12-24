@@ -62,6 +62,8 @@ const KEYBOARD_SHORTCUTS: readonly { key: string; label: string }[] = [
   { key: "M", label: "Ligar/mutar som" },
   { key: "H", label: "Mostrar/ocultar dicas" },
   { key: "F8", label: "Inspetor de cena 3D" },
+  { key: "B", label: "Astronauta acenar" },
+  { key: "J", label: "Astronauta comemorar" },
   { key: "Esc", label: "Fechar ou voltar" },
 ];
 

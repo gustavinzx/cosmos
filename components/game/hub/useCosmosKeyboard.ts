@@ -47,6 +47,7 @@ interface UseCosmosKeyboardArgs {
   toggleSound: () => void;
   toggleControlsHint: () => void;
   onToggleInspector?: () => void;
+  onTriggerEmote?: (kind: "wave" | "celebrate") => void;
   onUserMoveHint?: () => void;
   onSelectThrottle?: (tier: number) => void;
 }
@@ -95,6 +96,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     toggleSound,
     toggleControlsHint,
     onToggleInspector,
+    onTriggerEmote,
     onUserMoveHint,
     onSelectThrottle,
   } = args;
@@ -201,6 +203,14 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
       }
       if (code === "KeyH") {
         toggleControlsHint();
+        return;
+      }
+      if (
+        onTriggerEmote &&
+        (viewMode === "hall" || viewMode === "surface") &&
+        (code === "KeyB" || code === "KeyJ")
+      ) {
+        onTriggerEmote(code === "KeyB" ? "wave" : "celebrate");
         return;
       }
       if (
@@ -322,6 +332,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     toggleSound,
     toggleControlsHint,
     onToggleInspector,
+    onTriggerEmote,
     onUserMoveHint,
     onSelectThrottle,
     anyModalOpen,

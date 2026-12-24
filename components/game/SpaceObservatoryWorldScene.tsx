@@ -1280,8 +1280,8 @@ export function SpaceObservatoryWorldScene({
       {/* Iluminação aeroespacial equilibrada (quente no centro, ciano no portal norte) */}
       <hemisphereLight args={["#CFE6FF", "#16203E", 1.15]} />
       <directionalLight
-        position={[12, 22, 14]}
-        intensity={1.75}
+        position={[22, 20, -18]}
+        intensity={1.9}
         color="#FFF6E6"
       />
       {!liteMode && (
@@ -1836,11 +1836,13 @@ export function SpaceObservatoryWorldScene({
         </mesh>
       ))}
 
-      {/* EXTERIOR ESPACIAL PROFUNDO: VIA LÁCTEA, SATURNO ANELADO, TERRA + LUA, BURACO NEGRO, COMETA E SATÉLITE */}
+      {/* EXTERIOR ESPACIAL COERENTE: GLSL + SOL ALINHADO + TERRA/LUA + SATURNO + ESTRUTURAS DA NAVE */}
       <DeepSpaceExteriorVista
         planetTextures={planetTextures}
         toonGradient={atlas.toonGradient}
         effectsReduced={effectsReduced}
+        playerRef={playerRef}
+        liteMode={liteMode}
       />
 
       {/* MOBILIÁRIO ESPACIAL ACOLHEDOR + ARQUITETURA DENSA POR ALA (M2) */}

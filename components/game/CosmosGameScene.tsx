@@ -197,6 +197,10 @@ export interface CosmosGameSceneProps {
     x: number,
     y: number
   ) => void;
+  emoteCommand?: {
+    kind: "wave" | "celebrate" | "interact";
+    nonce: number;
+  } | null;
 }
 
 /**
@@ -919,6 +923,27 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     }
     prevStarCountRef.current = props.collectedStars.size;
   }, [props.collectedStars.size]);
+
+  const smoothedCamTargetRef = useRef(new THREE.Vector3(0, 1.25, 5.2));
+  const lastEmoteNonceRef = useRef(0);
+  useEffect(() => {
+    if (
+      !props.emoteCommand ||
+      props.emoteCommand.nonce === lastEmoteNonceRef.current
+    ) {
+      return;
+    }
+    lastEmoteNonceRef.current = props.emoteCommand.nonce;
+    const nowMs = performance.now();
+    if (props.emoteCommand.kind === "interact") {
+      playerRef.current.interactUntil = nowMs + 650;
+    } else if (props.emoteCommand.kind === "wave") {
+      playerRef.current.emote = "wave";
+      playerRef.current.emoteUntil = nowMs + 1800;
+    } else {
+      playerRef.current.celebrateUntil = nowMs + 1900;
+    }
+  }, [props.emoteCommand]);
 
   const tmpVec = useMemo(() => new THREE.Vector3(), []);
   const tmpCamTarget = useMemo(() => new THREE.Vector3(), []);
@@ -1644,6 +1669,8 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       const nx = dirX / len;
       const nz = dirZ / len;
 
+      const prevX = p.x;
+      const prevZ = p.z;
       const safePos = clampAndResolveObservatory(
         p.x + nx * moveSpeed * inputMag * dt,
         p.z + nz * moveSpeed * inputMag * dt,
@@ -1651,7 +1678,8 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       );
       p.x = safePos.x;
       p.z = safePos.z;
-      p.speed = moveSpeed * inputMag;
+      // Velocidade real deslocada: elimina deslizamento de pés contra paredes/obstáculos
+      p.speed = Math.hypot(p.x - prevX, p.z - prevZ) / Math.max(dt, 0.001);
 
       // Personagem gira suavemente para a direção da caminhada!
       const desiredYaw = Math.atan2(-nx, -nz);
@@ -1660,6 +1688,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       p.speed = 0;
     }
     p.isSprinting = sprinting;
+    p.viewMode = "hall";
 
     // Física de Pulo + Jetpack + Gravidade Zero (respeita teto real da ala!)
     const localMaxY = getObservatoryCeilingHeight(p.x, p.z);
@@ -1739,9 +1768,12 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         p.z
       );
       tmpDesiredCam.set(safeCam.x, safeCam.y, safeCam.z);
-      activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 10));
+      const camAlpha = 1 - Math.exp(-10.5 * dt);
+      const tgtAlpha = 1 - Math.exp(-12.0 * dt);
+      activeCam.position.lerp(tmpDesiredCam, camAlpha);
       tmpCamTarget.set(p.x, p.y + 1.25, p.z);
-      activeCam.lookAt(tmpCamTarget);
+      smoothedCamTargetRef.current.lerp(tmpCamTarget, tgtAlpha);
+      activeCam.lookAt(smoothedCamTargetRef.current);
     }
 
     // Verifica coleta das 8 Estrelas Douradas dentro da Nave!
@@ -1769,8 +1801,20 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       return;
     }
 
-    // Atualiza interativo mais próximo (estação, brinquedo ou portal)
+    // Atualiza interativo mais próximo e alvo do olhar da cabeça
     const nearest = findNearestInteractable(p.x, p.z);
+    if (nearest?.kind === "station") {
+      p.lookTargetPos = nearest.station.pos;
+    } else if (nearest?.kind === "toy") {
+      p.lookTargetPos = nearest.toy.pos;
+    } else if (
+      props.alienActive &&
+      Math.hypot(p.x - ALIEN_VISITOR_POS[0], p.z - ALIEN_VISITOR_POS[1]) < 5.0
+    ) {
+      p.lookTargetPos = ALIEN_VISITOR_POS;
+    } else {
+      p.lookTargetPos = null;
+    }
     const key = nearest
       ? nearest.kind === "station"
         ? `s:${nearest.station.id}`

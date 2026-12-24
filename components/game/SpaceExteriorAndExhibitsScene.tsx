@@ -1,8 +1,12 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
+import {
+  SPACE_BACKDROP_FRAGMENT_SHADER,
+  SPACE_BACKDROP_VERTEX_SHADER,
+} from "@/lib/shaders/spaceBackdropShader";
 import {
   OBSERVATORY_TOYS,
   PLANET_WEIGHT_SAMPLES,
@@ -39,23 +43,29 @@ export function DeepSpaceExteriorVista({
   planetTextures,
   toonGradient,
   effectsReduced,
+  playerRef,
+  liteMode = false,
 }: {
   planetTextures: Record<string, THREE.Texture>;
   toonGradient: THREE.DataTexture;
   effectsReduced: boolean;
+  playerRef?: MutableRefObject<{ x: number; z: number }>;
+  liteMode?: boolean;
 }) {
   const earthCloudsRef = useRef<THREE.Mesh>(null);
   const earthMoonPivotRef = useRef<THREE.Group>(null);
-  const quasarDiskRef = useRef<THREE.Mesh>(null);
   const coloredStarsRef = useRef<THREE.Points>(null);
+  const dsnDishRef = useRef<THREE.Group>(null);
+  const orbSatRef = useRef<THREE.Group>(null);
+  const parallaxGroupRef = useRef<THREE.Group>(null);
 
   const saturnRingGeo = useMemo(
-    () => createRadialRingGeometry(9.2, 16.5, 64),
+    () => createRadialRingGeometry(11.4, 20.5, 64),
     []
   );
   useEffect(() => () => saturnRingGeo.dispose(), [saturnRingGeo]);
 
-  // Estrelas coloridas desenhadas (ouro, ciano, lavanda, coral) em 360°
+  // Estrelas coloridas em duas camadas para paralaxe suave ao caminhar na nave
   const coloredStarsGeo = useMemo(() => {
     const count = 420;
     const pos = new Float32Array(count * 3);
@@ -64,13 +74,12 @@ export function DeepSpaceExteriorVista({
       new THREE.Color("#FFFDF5"),
       new THREE.Color("#7DD3FC"),
       new THREE.Color("#FFB830"),
-      new THREE.Color("#FF7A4D"),
       new THREE.Color("#C4B5FD"),
     ];
     for (let i = 0; i < count; i++) {
       const theta = ((i * 137.5) % 360) * (Math.PI / 180);
       const phi = Math.acos(1 - (2 * ((i * 73) % count)) / count);
-      const r = 82 + (i % 5) * 14;
+      const r = 96 + (i % 5) * 16;
       pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       pos[i * 3 + 1] = r * Math.cos(phi) + 8;
       pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -86,197 +95,332 @@ export function DeepSpaceExteriorVista({
   }, []);
   useEffect(() => () => coloredStarsGeo.dispose(), [coloredStarsGeo]);
 
-  useFrame((_state, delta) => {
-    if (effectsReduced) return;
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
+    const t = state.clock.elapsedTime;
+    if (parallaxGroupRef.current && playerRef) {
+      parallaxGroupRef.current.position.set(
+        playerRef.current.x * 0.14,
+        0,
+        playerRef.current.z * 0.14
+      );
+    }
+    if (effectsReduced) return;
 
-    if (earthCloudsRef.current) earthCloudsRef.current.rotation.y += dt * 0.07;
+    if (earthCloudsRef.current) earthCloudsRef.current.rotation.y += dt * 0.05;
     if (earthMoonPivotRef.current)
-      earthMoonPivotRef.current.rotation.y += dt * 0.35;
-    if (quasarDiskRef.current) quasarDiskRef.current.rotation.z += dt * 0.85;
+      earthMoonPivotRef.current.rotation.y += dt * 0.18;
     if (coloredStarsRef.current)
-      coloredStarsRef.current.rotation.y += dt * 0.004;
+      coloredStarsRef.current.rotation.y += dt * 0.0025;
+    if (dsnDishRef.current)
+      dsnDishRef.current.rotation.y = Math.sin(t * 0.25) * 0.42;
+    if (orbSatRef.current) {
+      const a = t * 0.18;
+      orbSatRef.current.position.set(
+        26 + Math.cos(a) * 10,
+        14 + Math.sin(a * 1.4) * 1.6,
+        -22 + Math.sin(a) * 8
+      );
+      orbSatRef.current.rotation.y = -a;
+    }
   });
 
   return (
     <group>
-      {/* Estrelas coloridas brilhantes em 360° */}
-      <points ref={coloredStarsRef} geometry={coloredStarsGeo}>
-        <pointsMaterial
-          vertexColors
-          size={1.65}
-          sizeAttenuation
-          transparent
-          opacity={0.92}
-        />
-      </points>
-
-      {/* Arco de Nebulosas & Via Láctea Ilustrada em 360° */}
-      {(
-        [
-          { pos: [-75, 36, -90], r: 42, color: "#6D4AFF", op: 0.16 },
-          { pos: [70, 42, -85], r: 46, color: "#38BDF8", op: 0.14 },
-          { pos: [15, 58, -110], r: 52, color: "#C084FC", op: 0.13 },
-          { pos: [-88, 22, 65], r: 48, color: "#FF7A4D", op: 0.12 },
-          { pos: [88, 28, 72], r: 44, color: "#FFB830", op: 0.11 },
-          { pos: [0, 72, 20], r: 54, color: "#4F46E5", op: 0.14 },
-        ] as const
-      ).map((n, idx) => (
-        <mesh key={idx} position={n.pos}>
-          <sphereGeometry args={[n.r, 16, 16]} />
-          <meshBasicMaterial
-            color={n.color}
-            transparent
-            opacity={n.op}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-
-      {/* Faixa inclinada da Via Láctea atravessando a cúpula de vidro */}
-      <mesh position={[0, 46, -20]} rotation={[0.52, 0.3, -0.35]}>
-        <torusGeometry args={[112, 16, 10, 48]} />
-        <meshBasicMaterial
-          color="#818CF8"
-          transparent
-          opacity={0.075}
+      {/* Skybox GLSL único (nebulosa e faixa da Via Láctea sem esferas soltas) */}
+      <mesh scale={[-1, 1, 1]}>
+        <sphereGeometry args={[280, 32, 24]} />
+        <shaderMaterial
+          vertexShader={SPACE_BACKDROP_VERTEX_SHADER}
+          fragmentShader={SPACE_BACKDROP_FRAGMENT_SHADER}
+          side={THREE.BackSide}
           depthWrite={false}
         />
       </mesh>
 
-      {/* 1. TERRA COM NUVENS + LUA ORBITANDO (visível da Ala Leste e Praça Central) */}
-      <group position={[48, 7, -14]}>
-        <mesh rotation={[0.2, 0.8, 0.1]}>
-          <sphereGeometry args={[8.5, 32, 32]} />
-          <meshToonMaterial
-            map={planetTextures["/textures/earth.jpg"]}
-            gradientMap={toonGradient}
-          />
-        </mesh>
-        <mesh ref={earthCloudsRef} scale={1.02}>
-          <sphereGeometry args={[8.5, 24, 24]} />
-          <meshBasicMaterial
-            map={planetTextures["/textures/earth_clouds.jpg"]}
+      <group ref={parallaxGroupRef}>
+        {/* Estrelas coloridas em profundidade com paralaxe */}
+        <points ref={coloredStarsRef} geometry={coloredStarsGeo}>
+          <pointsMaterial
+            vertexColors
+            size={1.45}
+            sizeAttenuation
             transparent
-            opacity={0.42}
-            depthWrite={false}
+            opacity={0.88}
           />
-        </mesh>
-        {/* Halo atmosférico azul */}
-        <mesh scale={1.12}>
-          <sphereGeometry args={[8.5, 22, 22]} />
-          <meshBasicMaterial
-            color="#38BDF8"
-            transparent
-            opacity={0.18}
-            side={THREE.BackSide}
-            depthWrite={false}
-          />
-        </mesh>
-        {/* Lua orbitando a Terra */}
-        <group ref={earthMoonPivotRef}>
-          <mesh position={[14.2, 1.5, 0]}>
-            <sphereGeometry args={[1.9, 18, 18]} />
-            <meshToonMaterial
-              map={planetTextures["/textures/mercury.jpg"]}
-              gradientMap={toonGradient}
+        </points>
+
+        {/* Sol distante alinhado com a luz direcional principal da nave */}
+        <group
+          position={[88, 34, -76]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:sun",
+              name: "Sol (Referência de Iluminação)",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Fonte de luz alinhada com a iluminação interna e externa da nave",
+              animated: false,
+            },
+          }}
+        >
+          <mesh>
+            <sphereGeometry args={[7.5, 24, 24]} />
+            <meshBasicMaterial color="#FFF3B0" />
+          </mesh>
+          <mesh scale={1.85}>
+            <sphereGeometry args={[7.5, 18, 18]} />
+            <meshBasicMaterial
+              color="#FFB830"
+              transparent
+              opacity={0.2}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        </group>
+
+        {/* Terra iluminada pelo Sol + nuvens + atmosfera azul + Lua orbitando */}
+        <group
+          position={[56, 4, -22]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:earth-hero",
+              name: "Planeta Terra & Lua (Exterior)",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Referência orbital visível pela cúpula e pelas janelas da Ala Leste",
+              animated: true,
+            },
+          }}
+        >
+          <mesh rotation={[0.2, 0.8, 0.1]}>
+            <sphereGeometry args={[17, 36, 36]} />
+            <meshStandardMaterial
+              map={planetTextures["/textures/earth.jpg"]}
+              roughness={0.72}
+              metalness={0.05}
+            />
+          </mesh>
+          <mesh ref={earthCloudsRef} scale={1.018}>
+            <sphereGeometry args={[17, 28, 28]} />
+            <meshBasicMaterial
+              map={planetTextures["/textures/earth_clouds.jpg"]}
+              transparent
+              opacity={0.4}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh scale={1.08}>
+            <sphereGeometry args={[17, 24, 24]} />
+            <meshBasicMaterial
+              color="#38BDF8"
+              transparent
+              opacity={0.16}
+              side={THREE.BackSide}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+          <group ref={earthMoonPivotRef}>
+            <mesh position={[28, 3, 0]}>
+              <sphereGeometry args={[3.8, 22, 22]} />
+              <meshStandardMaterial
+                map={planetTextures["/textures/mercury.jpg"]}
+                roughness={0.9}
+              />
+            </mesh>
+          </group>
+        </group>
+
+        {/* Saturno distante ao fundo (escala ilustrativa de profundidade) */}
+        <group
+          position={[-86, 26, -84]}
+          rotation={[0.22, 0.35, -0.32]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:saturn-far",
+              name: "Saturno ao Fundo (Ilustração)",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Composição distante de profundidade astronômica no horizonte noroeste",
+              animated: false,
+            },
+          }}
+        >
+          <mesh>
+            <sphereGeometry args={[9.2, 26, 26]} />
+            <meshStandardMaterial
+              map={planetTextures["/textures/saturn.jpg"]}
+              roughness={0.75}
+            />
+          </mesh>
+          <mesh geometry={saturnRingGeo} rotation={[-Math.PI / 2, 0, 0]}>
+            <meshBasicMaterial
+              map={planetTextures["/textures/saturn_ring_alpha.png"]}
+              transparent
+              alphaTest={0.05}
+              side={THREE.DoubleSide}
             />
           </mesh>
         </group>
       </group>
 
-      {/* 2. SATURNO GIGANTE COM ANÉIS REAIS (visível do Norte-Leste e Cúpula!) */}
-      <group position={[30, 12, -46]} rotation={[0.18, 0.3, -0.32]}>
-        <mesh>
-          <sphereGeometry args={[7.4, 28, 28]} />
-          <meshToonMaterial
-            map={planetTextures["/textures/saturn.jpg"]}
-            gradientMap={toonGradient}
-          />
-        </mesh>
-        <mesh geometry={saturnRingGeo} rotation={[-Math.PI / 2, 0, 0]}>
-          <meshBasicMaterial
-            map={planetTextures["/textures/saturn_ring_alpha.png"]}
-            transparent
-            alphaTest={0.05}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      </group>
+      {/* Painéis solares articulados da Nave Cosmos (Leste e Oeste) */}
+      {([-1, 1] as const).map((side) => (
+        <group
+          key={`solar-array-${side}`}
+          position={[side * 34.5, 2.2, 12.5]}
+          userData={{
+            cosmosInspector: {
+              id: `ext:solar-array-${side > 0 ? "e" : "w"}`,
+              name: "Painéis Solares da Nave Cosmos",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Captação fotovoltaica de energia para os sistemas de suporte à vida",
+              animated: false,
+            },
+          }}
+        >
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.28, 0.28, 12, 10]} />
+            <meshStandardMaterial
+              color="#94A3B8"
+              metalness={0.65}
+              roughness={0.35}
+            />
+          </mesh>
+          {([-2.8, 2.8] as const).map((pz) => (
+            <mesh
+              key={pz}
+              position={[side * 2.5, 0, pz]}
+              rotation={[0.45, 0, 0]}
+            >
+              <boxGeometry args={[9.6, 0.14, 4.2]} />
+              <meshStandardMaterial
+                color="#1D4ED8"
+                roughness={0.28}
+                metalness={0.55}
+              />
+            </mesh>
+          ))}
+        </group>
+      ))}
 
-      {/* 3. JÚPITER GIGANTE (visível do Norte-Oeste e Praça Central) */}
-      <mesh position={[-30, 11, -46]}>
-        <sphereGeometry args={[9.4, 28, 28]} />
-        <meshToonMaterial
-          map={planetTextures["/textures/jupiter.jpg"]}
-          gradientMap={toonGradient}
-        />
-      </mesh>
+      {/* Antena de Alto Ganho DSN (Nordeste-Noroeste) */}
+      {!liteMode && (
+        <group
+          position={[-20, 6.2, -26]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:dsn-antenna",
+              name: "Antena de Alto Ganho DSN",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Comunicação de telemetria com a Terra (Deep Space Network)",
+              animated: true,
+            },
+          }}
+        >
+          <mesh position={[0, -2.5, 0]}>
+            <cylinderGeometry args={[0.32, 0.48, 5, 10]} />
+            <meshStandardMaterial
+              color="#64748B"
+              metalness={0.5}
+              roughness={0.4}
+            />
+          </mesh>
+          <group ref={dsnDishRef}>
+            <mesh rotation={[Math.PI * 0.35, 0, 0]}>
+              <coneGeometry args={[2.8, 1.1, 20, 1, true]} />
+              <meshStandardMaterial
+                color="#E2E8F0"
+                roughness={0.42}
+                metalness={0.28}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            <mesh position={[0, 1.2, 1.1]}>
+              <sphereGeometry args={[0.24, 12, 12]} />
+              <meshBasicMaterial color="#38BDF8" />
+            </mesh>
+          </group>
+        </group>
+      )}
 
-      {/* 4. MARTE GIGANTE (visível do Hangar NASA 3D na Ala Oeste) */}
-      <mesh position={[-50, 6, 0]}>
-        <sphereGeometry args={[8.8, 28, 28]} />
-        <meshToonMaterial
-          map={planetTextures["/textures/mars.jpg"]}
-          gradientMap={toonGradient}
-        />
-      </mesh>
+      {/* Braço de acoplamento orbital e nave de reabastecimento (visível do Hangar Oeste) */}
+      {!liteMode && (
+        <group
+          position={[-35, 1.8, -11.5]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:docking-arm",
+              name: "Braço de Acoplamento e Nave de Carga",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Atraca módulos de reabastecimento junto ao Hangar NASA 3D",
+              animated: false,
+            },
+          }}
+        >
+          <mesh position={[2.2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <boxGeometry args={[0.6, 5.2, 0.6]} />
+            <meshStandardMaterial
+              color="#CBD5E1"
+              metalness={0.4}
+              roughness={0.4}
+            />
+          </mesh>
+          {/* Cápsula de reabastecimento acoplada */}
+          <mesh position={[-2.2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <capsuleGeometry args={[1.25, 2.8, 8, 16]} />
+            <meshToonMaterial color="#F8F3E6" gradientMap={toonGradient} />
+          </mesh>
+          <mesh position={[-0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.92, 1.12, 0.9, 14]} />
+            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+          </mesh>
+        </group>
+      )}
 
-      {/* 5. NETUNO AZUL-PROFUNDO (visível da Ala Sul) */}
-      <mesh position={[16, 8, 52]}>
-        <sphereGeometry args={[7.8, 28, 28]} />
-        <meshToonMaterial
-          map={planetTextures["/textures/neptune.jpg"]}
-          gradientMap={toonGradient}
-        />
-      </mesh>
-
-      {/* 6. BURACO NEGRO / QUASAR DISTANTE COM DISCO DE ACREÇÃO (visível da Ala Sul-Oeste!) */}
-      <group position={[-32, 16, 48]} rotation={[0.35, -0.5, 0.25]}>
-        <mesh>
-          <sphereGeometry args={[4.4, 24, 24]} />
-          <meshBasicMaterial color="#050311" />
-        </mesh>
-        <mesh ref={quasarDiskRef} rotation={[Math.PI / 2.3, 0, 0]}>
-          <ringGeometry args={[5.2, 12.8, 48]} />
-          <meshBasicMaterial
-            color="#FF7A4D"
-            transparent
-            opacity={0.78}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        <mesh rotation={[Math.PI / 2.3, 0, 0]}>
-          <ringGeometry args={[4.8, 8.2, 48]} />
-          <meshBasicMaterial
-            color="#FFF3B0"
-            transparent
-            opacity={0.88}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        {/* Jatos relativísticos polares */}
-        <mesh position={[0, 12, 0]}>
-          <coneGeometry args={[1.6, 20, 14, 1, true]} />
-          <meshBasicMaterial
-            color="#7DD3FC"
-            transparent
-            opacity={0.32}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-        <mesh position={[0, -12, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[1.6, 20, 14, 1, true]} />
-          <meshBasicMaterial
-            color="#7DD3FC"
-            transparent
-            opacity={0.32}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
+      {/* Satélite de Observação Orbital em órbita limpa fora da cúpula */}
+      {!liteMode && (
+        <group
+          ref={orbSatRef}
+          position={[26, 14, -22]}
+          userData={{
+            cosmosInspector: {
+              id: "ext:obs-satellite",
+              name: "Satélite de Observação Orbital",
+              sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+              purpose:
+                "Monitora o casco externo e o clima espacial em torno do observatório",
+              animated: true,
+            },
+          }}
+        >
+          <mesh>
+            <boxGeometry args={[0.95, 0.85, 0.95]} />
+            <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
+          </mesh>
+          <mesh position={[-1.9, 0, 0]}>
+            <boxGeometry args={[2.2, 0.08, 0.72]} />
+            <meshStandardMaterial
+              color="#38BDF8"
+              metalness={0.5}
+              roughness={0.3}
+            />
+          </mesh>
+          <mesh position={[1.9, 0, 0]}>
+            <boxGeometry args={[2.2, 0.08, 0.72]} />
+            <meshStandardMaterial
+              color="#38BDF8"
+              metalness={0.5}
+              roughness={0.3}
+            />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }

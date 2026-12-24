@@ -74,6 +74,112 @@ function CeilingLuminairesInstanced() {
 }
 
 /**
+ * Vigas estruturais instanciadas no teto das 4 alas (ocultas em câmera aérea).
+ */
+function CeilingRibsInstanced() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const ribs = useMemo<readonly [number, number, number, number, number][]>(
+    () => [
+      // Ala Norte (x-span 13.8)
+      [0, 4.62, -13.5, 0, 13.8],
+      [0, 4.62, -17.5, 0, 13.8],
+      [0, 4.62, -21.5, 0, 13.8],
+      [0, 4.62, -25.0, 0, 13.8],
+      // Ala Sul (x-span 14.6)
+      [0, 4.62, 13.8, 0, 14.6],
+      [0, 4.62, 18.2, 0, 14.6],
+      [0, 4.62, 22.8, 0, 14.6],
+      [0, 4.62, 26.8, 0, 14.6],
+      // Ala Leste (z-span 14.6)
+      [14.0, 4.62, 0, Math.PI / 2, 14.6],
+      [19.2, 4.62, 0, Math.PI / 2, 14.6],
+      [24.4, 4.62, 0, Math.PI / 2, 14.6],
+      [28.6, 4.62, 0, Math.PI / 2, 14.6],
+      // Ala Oeste (z-span 14.6)
+      [-14.0, 4.62, 0, Math.PI / 2, 14.6],
+      [-19.2, 4.62, 0, Math.PI / 2, 14.6],
+      [-24.4, 4.62, 0, Math.PI / 2, 14.6],
+      [-28.6, 4.62, 0, Math.PI / 2, 14.6],
+    ],
+    []
+  );
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    ribs.forEach(([x, y, z, ry, len], i) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, ry, 0);
+      dummy.scale.set(len, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [ribs]);
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, ribs.length]}>
+      <boxGeometry args={[1, 0.28, 0.36]} />
+      <meshStandardMaterial color="#18223A" roughness={0.45} metalness={0.48} />
+    </instancedMesh>
+  );
+}
+
+/**
+ * Canaletas técnicas e grades de piso instanciadas nos corredores (quebra grandes planos lisos).
+ */
+function FloorServiceStripsInstanced() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const strips = useMemo<readonly [number, number, number, number][]>(
+    () => [
+      // Corredor Norte
+      [-3.1, 0.014, -14.5, 0],
+      [3.1, 0.014, -14.5, 0],
+      [-3.1, 0.014, -19.5, 0],
+      [3.1, 0.014, -19.5, 0],
+      // Corredor Sul
+      [-3.1, 0.014, 15.0, 0],
+      [3.1, 0.014, 15.0, 0],
+      [-3.1, 0.014, 21.5, 0],
+      [3.1, 0.014, 21.5, 0],
+      // Corredor Leste
+      [15.0, 0.014, -3.1, Math.PI / 2],
+      [15.0, 0.014, 3.1, Math.PI / 2],
+      [21.5, 0.014, -3.1, Math.PI / 2],
+      [21.5, 0.014, 3.1, Math.PI / 2],
+      // Corredor Oeste
+      [-15.0, 0.014, -3.1, Math.PI / 2],
+      [-15.0, 0.014, 3.1, Math.PI / 2],
+      [-21.5, 0.014, -3.1, Math.PI / 2],
+      [-21.5, 0.014, 3.1, Math.PI / 2],
+    ],
+    []
+  );
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    strips.forEach(([x, y, z, ry], i) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, ry, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [strips]);
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, strips.length]}>
+      <boxGeometry args={[0.92, 0.02, 2.2]} />
+      <meshStandardMaterial color="#1F2E50" roughness={0.55} metalness={0.42} />
+    </instancedMesh>
+  );
+}
+
+/**
  * Braçadeiras de tubulação em InstancedMesh ao longo da Ala Norte.
  */
 function NorthPipeFlangesInstanced({
@@ -171,8 +277,10 @@ export function ShipWingArchitectureScene({
 
   return (
     <group>
-      {/* Luminárias de teto instanciadas nas 4 alas (ocultas em câmera aérea) */}
+      {/* Luminárias e vigas estruturais de teto (ocultas em câmera aérea) */}
       {!hideCeilings && <CeilingLuminairesInstanced />}
+      {!hideCeilings && <CeilingRibsInstanced />}
+      <FloorServiceStripsInstanced />
 
       {/* ============================================================
           DECK 00 · PRAÇA CENTRAL: CONDUÍTES, ECLUSAS E ELEVADOR
@@ -312,6 +420,47 @@ export function ShipWingArchitectureScene({
         </group>
       ))}
       {!liteMode && <NorthPipeFlangesInstanced toonGradient={g} />}
+      {/* Tanques gêmeos de refrigeração e manifold na Sala de Máquinas (Ala Norte) */}
+      {!liteMode &&
+        ([-1, 1] as const).map((side) => (
+          <group
+            key={`north-coolant-${side}`}
+            position={[side * 5.9, 0, -23.8]}
+            userData={{
+              cosmosInspector: {
+                id: `prop:north-coolant-${side > 0 ? "e" : "w"}`,
+                name: "Tanque de Refrigeração do Portal",
+                sourceFile: "components/game/ShipWingArchitectureScene.tsx",
+                purpose:
+                  "Equipamento da sala de máquinas para manter os anéis magnéticos estáveis",
+                animated: false,
+              },
+            }}
+          >
+            <mesh position={[0, 1.05, 0]}>
+              <cylinderGeometry args={[0.52, 0.56, 2.1, 16]} />
+              <meshStandardMaterial
+                color="#26385E"
+                roughness={0.38}
+                metalness={0.52}
+              />
+            </mesh>
+            <mesh position={[0, 2.18, 0]}>
+              <sphereGeometry
+                args={[0.52, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]}
+              />
+              <meshStandardMaterial
+                color="#38BDF8"
+                roughness={0.32}
+                metalness={0.4}
+              />
+            </mesh>
+            <mesh position={[0, 1.12, side < 0 ? 0.54 : -0.54]}>
+              <boxGeometry args={[0.26, 0.52, 0.08]} />
+              <meshBasicMaterial color="#7DD3FC" />
+            </mesh>
+          </group>
+        ))}
 
       {/* ============================================================
           ALA LESTE · ESTUFA ORBITAL, O₂/ÁGUA E BANCADAS DE LAB
@@ -347,6 +496,11 @@ export function ShipWingArchitectureScene({
                     <mesh position={[0.32, 1.08, 0]}>
                       <sphereGeometry args={[0.28, 10, 10]} />
                       <meshToonMaterial color="#4ADE80" gradientMap={g} />
+                    </mesh>
+                    {/* Barra de luz de cultivo orbital (grow-light) */}
+                    <mesh position={[0, 1.56, 0]}>
+                      <boxGeometry args={[1.38, 0.06, 0.22]} />
+                      <meshBasicMaterial color="#C4B5FD" />
                     </mesh>
                     <mesh position={[0, 1.08, 0]}>
                       <cylinderGeometry args={[0.72, 0.72, 0.56, 12]} />
@@ -415,6 +569,43 @@ export function ShipWingArchitectureScene({
         <ringGeometry args={[4.4, 4.58, 32]} />
         <meshBasicMaterial color="#FF7A4D" transparent opacity={0.42} />
       </mesh>
+      {/* Carro e gancho da ponte rolante no Hangar Oeste */}
+      {!liteMode && (
+        <group
+          position={[-20.5, 4.02, -1.8]}
+          userData={{
+            cosmosInspector: {
+              id: "prop:hangar-hoist",
+              name: "Guincho da Ponte Rolante",
+              sourceFile: "components/game/ShipWingArchitectureScene.tsx",
+              purpose:
+                "Sistema de içamento de carga e maquetes de missões no Hangar NASA 3D",
+              animated: false,
+            },
+          }}
+        >
+          <mesh>
+            <boxGeometry args={[1.1, 0.28, 0.75]} />
+            <meshStandardMaterial
+              color="#FFB830"
+              roughness={0.35}
+              metalness={0.4}
+            />
+          </mesh>
+          <mesh position={[0, -0.58, 0]}>
+            <cylinderGeometry args={[0.04, 0.04, 0.92, 8]} />
+            <meshStandardMaterial
+              color="#94A3B8"
+              metalness={0.7}
+              roughness={0.3}
+            />
+          </mesh>
+          <mesh position={[0, -1.06, 0]}>
+            <boxGeometry args={[0.38, 0.16, 0.24]} />
+            <meshStandardMaterial color="#FF7A4D" roughness={0.4} />
+          </mesh>
+        </group>
+      )}
 
       {/* ============================================================
           ALA SUL · OBSERVATÓRIO & QUIZ: ESTANTES DE ARQUIVO

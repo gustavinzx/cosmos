@@ -182,6 +182,10 @@ export function CosmosGameHub({
   const [inspectorHover, setInspectorHover] = useState<SceneObjectMeta | null>(
     null
   );
+  const [emoteCommand, setEmoteCommand] = useState<{
+    kind: "wave" | "celebrate" | "interact";
+    nonce: number;
+  } | null>(null);
   const [quizCelebrationNonce, setQuizCelebrationNonce] = useState(0);
   const [teleportCommand, setTeleportCommand] =
     useState<TeleportCommand | null>(null);
@@ -452,6 +456,20 @@ export function CosmosGameHub({
       return next;
     });
   }, [showToast]);
+
+  const handleTriggerEmote = useCallback(
+    (kind: "wave" | "celebrate" | "interact") => {
+      setEmoteCommand({ kind, nonce: Date.now() });
+      if (kind === "wave") {
+        cosmosSound.playEmoteWave();
+        showToast("Astro: acenando!");
+      } else if (kind === "celebrate") {
+        cosmosSound.playSpaceArpeggio();
+        showToast("Astro: comemorando!");
+      }
+    },
+    [showToast]
+  );
 
   const handleInspectorHover = useCallback((meta: SceneObjectMeta | null) => {
     setInspectorHover(meta);
@@ -799,6 +817,7 @@ export function CosmosGameHub({
     else if (nearby.kind === "toy") exhibits.handleActivateToy(nearby.toy.id);
     else if (nearby.kind === "station") {
       cosmosSound.playUiClick();
+      setEmoteCommand({ kind: "interact", nonce: Date.now() });
       if (nearby.station.id === "ponte") {
         setActiveStation("ponte");
         setTerminalOpen(true);
@@ -907,6 +926,7 @@ export function CosmosGameHub({
     toggleSound,
     toggleControlsHint,
     onToggleInspector: handleToggleInspector,
+    onTriggerEmote: handleTriggerEmote,
     onUserMoveHint: handleUserMoveHint,
     onSelectThrottle: (tier) => {
       setThrottleTier(tier);
@@ -1230,6 +1250,7 @@ export function CosmosGameHub({
           onWebglError={() => setWebglFailed(true)}
           inspectorEnabled={inspectorEnabled}
           onInspectorHover={handleInspectorHover}
+          emoteCommand={emoteCommand}
         />
       </div>
 
