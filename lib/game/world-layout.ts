@@ -142,15 +142,28 @@ export interface CircleObstacle {
 }
 
 /**
- * Obstáculos físicos reais (pedestal central da Voyager e mesas centrais) para
- * deslizamento suave sem atravessar objetos 3D dentro do Observatório.
+ * Obstáculos físicos reais (pedestais das 10 estações e consoles centrais) para
+ * deslizamento suave sem paredes invisíveis e sem atravessar objetos 3D.
  */
 export const OBSERVATORY_OBSTACLES: readonly CircleObstacle[] = [
-  { x: 0, z: 0, radius: 1.95 },
-  { x: 5.5, z: -4.8, radius: 1.15 },
-  { x: -5.5, z: -4.8, radius: 1.15 },
-  { x: 5.5, z: 4.8, radius: 1.15 },
-  { x: -5.5, z: 4.8, radius: 1.15 },
+  // Praça Central: console da Ponte em (0, -2.2), alavanca Zero-G e mini-foguete
+  { x: 0, z: -2.2, radius: 1.65 },
+  { x: 6.4, z: -4.4, radius: 0.62 },
+  { x: -6.4, z: -4.4, radius: 0.72 },
+  { x: -3.3, z: 2.8, radius: 0.36 },
+  { x: 3.8, z: 2.4, radius: 0.56 },
+  // Ala Leste
+  { x: 18.5, z: -4.4, radius: 1.15 },
+  { x: 18.5, z: 4.4, radius: 1.15 },
+  { x: 26.2, z: 0, radius: 1.45 },
+  // Ala Oeste
+  { x: -25.6, z: 0, radius: 1.9 },
+  { x: -18.2, z: -4.4, radius: 1.15 },
+  { x: -18.2, z: 4.4, radius: 1.15 },
+  // Ala Sul
+  { x: -4.4, z: 18.4, radius: 1.15 },
+  { x: 4.4, z: 18.4, radius: 1.15 },
+  { x: 0, z: 25.0, radius: 1.25 },
 ];
 
 /**
@@ -718,6 +731,79 @@ export function clampObservatoryPosition(
     }
   }
   return best;
+}
+
+/**
+ * Resolve obstáculos e limites do casco em duas passadas para impedir que um
+ * obstáculo próximo à parede empurre o personagem para fora dos limites.
+ */
+export function clampAndResolveObservatory(
+  x: number,
+  z: number,
+  playerRadius = 0.48
+): { x: number; z: number } {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) {
+    return { x: 0, z: 5.2 };
+  }
+  const firstClamp = clampObservatoryPosition(x, z);
+  const firstObs = resolveCircleObstacles(
+    firstClamp.x,
+    firstClamp.z,
+    OBSERVATORY_OBSTACLES,
+    playerRadius
+  );
+  const secondClamp = clampObservatoryPosition(firstObs.x, firstObs.z);
+  const secondObs = resolveCircleObstacles(
+    secondClamp.x,
+    secondClamp.z,
+    OBSERVATORY_OBSTACLES,
+    playerRadius
+  );
+  return clampObservatoryPosition(secondObs.x, secondObs.z);
+}
+
+/**
+ * Altura máxima caminhável/voadora (pés do astronauta) abaixo do teto real:
+ * - Nas 4 asas (teto físico em y = 4.8): máximo 3.15 m para o capacete não atravessar
+ * - Na cúpula central panorâmica: máximo 5.2 m
+ */
+export function getObservatoryCeilingHeight(x: number, z: number): number {
+  return detectCurrentWing(x, z) === "central" ? 5.2 : 3.15;
+}
+
+/**
+ * Mantém a câmera dentro do casco e abaixo do teto real da ala atual,
+ * evitando atravessar paredes ou tetos em 3ª pessoa e Zero-G.
+ */
+export function clampObservatoryCameraPosition(
+  rawX: number,
+  rawY: number,
+  rawZ: number,
+  _playerX: number,
+  _playerZ: number,
+  wallMargin = 0.35
+): { x: number; y: number; z: number } {
+  const safeXZ = clampObservatoryPosition(rawX, rawZ);
+  // Aplica pequeno recuo radial quando encosta no contorno
+  const dx = safeXZ.x - rawX;
+  const dz = safeXZ.z - rawZ;
+  const dist = Math.hypot(dx, dz);
+  let camX = safeXZ.x;
+  let camZ = safeXZ.z;
+  if (dist > 0.001) {
+    camX += (dx / dist) * wallMargin;
+    camZ += (dz / dist) * wallMargin;
+    const reClamped = clampObservatoryPosition(camX, camZ);
+    camX = reClamped.x;
+    camZ = reClamped.z;
+  }
+  const wing = detectCurrentWing(camX, camZ);
+  const maxCamY = wing === "central" ? 5.4 : 4.2;
+  const minCamY = 0.65;
+  const camY = Number.isFinite(rawY)
+    ? Math.max(minCamY, Math.min(maxCamY, rawY))
+    : 2.2;
+  return { x: camX, y: camY, z: camZ };
 }
 
 export function detectCurrentWing(x: number, z: number): GameWingId {

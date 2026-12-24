@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  clampAndResolveObservatory,
+  clampObservatoryCameraPosition,
   clampObservatoryPosition,
   computeWingDoorOpening,
   COSMIC_STARS,
   detectCurrentWing,
   EARTH_CUTAWAY_LAYERS,
   findNearestInteractable,
+  getObservatoryCeilingHeight,
   OBSERVATORY_BOUNDS,
+  OBSERVATORY_OBSTACLES,
   OBSERVATORY_STATIONS,
   OBSERVATORY_TOYS,
   PLANET_WEIGHT_SAMPLES,
@@ -63,5 +67,42 @@ describe("Cosmos Game Engine — Mapa em Cruz da Nave-Observatório", () => {
     if (hangar?.kind === "station") {
       assert.equal(hangar.station.id, "missoes");
     }
+  });
+
+  it("alinha obstáculos com pedestais reais e mantém todos os spawns livres", () => {
+    // Sem parede invisível antiga em (0,0)
+    const centerObs = OBSERVATORY_OBSTACLES.find((o) => o.x === 0 && o.z === 0);
+    assert.equal(centerObs, undefined);
+    // Console da Ponte em (0, -2.2)
+    const ponteObs = OBSERVATORY_OBSTACLES.find(
+      (o) => o.x === 0 && o.z === -2.2
+    );
+    assert.ok(ponteObs);
+
+    for (const st of OBSERVATORY_STATIONS) {
+      const [sx, sz] = st.spawnPos;
+      for (const obs of OBSERVATORY_OBSTACLES) {
+        const dist = Math.hypot(sx - obs.x, sz - obs.z);
+        assert.ok(
+          dist > obs.radius + 0.48,
+          `spawn de ${st.id} (${sx},${sz}) colide com obstáculo (${obs.x},${obs.z})`
+        );
+      }
+    }
+  });
+
+  it("impede obstáculo perto da parede de empurrar jogador para fora e limita teto/câmera", () => {
+    const safe = clampAndResolveObservatory(26.2, 0, 0.48);
+    assert.deepEqual(clampObservatoryPosition(safe.x, safe.z), safe);
+
+    assert.equal(getObservatoryCeilingHeight(0, 0), 5.2);
+    assert.equal(getObservatoryCeilingHeight(18, 0), 3.15);
+
+    const camWing = clampObservatoryCameraPosition(35, 10, 0, 26, 0);
+    assert.ok(camWing.x <= OBSERVATORY_BOUNDS.east.maxX);
+    assert.ok(camWing.y <= 4.2);
+
+    const camCenter = clampObservatoryCameraPosition(0, 12, 0, 0, 0);
+    assert.ok(camCenter.y <= 5.4);
   });
 });

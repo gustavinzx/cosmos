@@ -45,6 +45,7 @@ interface UseCosmosKeyboardArgs {
   handleToggleZeroG: () => void;
   toggleSound: () => void;
   toggleControlsHint: () => void;
+  onToggleInspector?: () => void;
   onUserMoveHint?: () => void;
   onSelectThrottle?: (tier: number) => void;
 }
@@ -91,9 +92,33 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     handleToggleZeroG,
     toggleSound,
     toggleControlsHint,
+    onToggleInspector,
     onUserMoveHint,
     onSelectThrottle,
   } = args;
+
+  const anyModalOpen =
+    guidedTourStep !== null ||
+    academyOpen ||
+    alienModalOpen ||
+    planetChallengeOpen ||
+    cultureOpen ||
+    Boolean(albumOpen) ||
+    settingsOpen ||
+    terminalOpen ||
+    mapOpen ||
+    simpleModeOpen;
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    inputRef.current.forward = false;
+    inputRef.current.backward = false;
+    inputRef.current.left = false;
+    inputRef.current.right = false;
+    inputRef.current.sprint = false;
+    inputRef.current.jump = false;
+    inputRef.current.descend = false;
+  }, [anyModalOpen, inputRef]);
 
   useEffect(() => {
     const isTypingTarget = (el: EventTarget | null) =>
@@ -121,6 +146,19 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         else if (viewMode === "solar") handleReturnToShip();
         return;
       }
+
+      // Atalho do Inspetor de Cena 3D (F8 ou Shift+I)
+      if (
+        onToggleInspector &&
+        (code === "F8" || (e.shiftKey && code === "KeyI"))
+      ) {
+        e.preventDefault();
+        onToggleInspector();
+        return;
+      }
+
+      // Nenhum atalho de gameplay dispara por trás de modais abertos
+      if (anyModalOpen) return;
 
       if (code === "KeyE") {
         e.preventDefault();
@@ -173,20 +211,6 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
       }
 
       if (
-        guidedTourStep !== null ||
-        academyOpen ||
-        alienModalOpen ||
-        planetChallengeOpen ||
-        cultureOpen ||
-        albumOpen ||
-        settingsOpen ||
-        terminalOpen ||
-        mapOpen ||
-        simpleModeOpen
-      )
-        return;
-
-      if (
         onUserMoveHint &&
         (code === "KeyW" ||
           code === "KeyS" ||
@@ -227,7 +251,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         e.preventDefault();
         inputRef.current.jump = true;
       }
-      if (code === "KeyC" || code === "ControlLeft")
+      if (code === "KeyC" || code === "ControlLeft" || code === "ControlRight")
         inputRef.current.descend = true;
     };
 
@@ -244,7 +268,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
       if (code === "ShiftLeft" || code === "ShiftRight")
         inputRef.current.sprint = false;
       if (code === "Space") inputRef.current.jump = false;
-      if (code === "KeyC" || code === "ControlLeft")
+      if (code === "KeyC" || code === "ControlLeft" || code === "ControlRight")
         inputRef.current.descend = false;
     };
 
@@ -292,7 +316,9 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     handleToggleZeroG,
     toggleSound,
     toggleControlsHint,
+    onToggleInspector,
     onUserMoveHint,
     onSelectThrottle,
+    anyModalOpen,
   ]);
 }

@@ -36,6 +36,7 @@ interface GameSettingsModalProps {
   squadPeerCount: number;
   controlsHintVisible: boolean;
   alienActive: boolean;
+  inspectorEnabled?: boolean;
   onClose: () => void;
   onCycleCamera: () => void;
   onToggleZeroG: () => void;
@@ -47,17 +48,20 @@ interface GameSettingsModalProps {
   onOpenSimpleMode: () => void;
   onToggleControlsHint: () => void;
   onSummonAlien: () => void;
+  onToggleInspector?: () => void;
 }
 
 const KEYBOARD_SHORTCUTS: readonly { key: string; label: string }[] = [
   { key: "WASD", label: "Mover ou pilotar" },
   { key: "Shift", label: "Correr ou acelerar" },
   { key: "Espaço", label: "Pular / Jetpack" },
+  { key: "C / Ctrl", label: "Descer em Zero-G" },
   { key: "E", label: "Interagir / Ficha" },
   { key: "V", label: "Trocar câmera" },
   { key: "G", label: "Alternar Zero-G" },
   { key: "M", label: "Ligar/mutar som" },
   { key: "H", label: "Mostrar/ocultar dicas" },
+  { key: "F8", label: "Inspetor de cena 3D" },
   { key: "Esc", label: "Fechar ou voltar" },
 ];
 
@@ -285,6 +289,25 @@ export function GameSettingsModal(p: GameSettingsModalProps) {
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             <span>Sinal do Visitante Zorg</span>
+          </button>
+        )}
+
+        {p.onToggleInspector && (
+          <button
+            type="button"
+            aria-pressed={Boolean(p.inspectorEnabled)}
+            onClick={p.onToggleInspector}
+            className={`cosmos-toon-btn inline-flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 font-display text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmos-gold ${
+              p.inspectorEnabled
+                ? "bg-cosmos-cold text-cosmos-ink"
+                : "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-cold hover:text-cosmos-ink"
+            }`}
+          >
+            <span>
+              {p.inspectorEnabled
+                ? "Inspetor 3D ativo [F8]"
+                : "Inspetor 3D [F8]"}
+            </span>
           </button>
         )}
       </div>

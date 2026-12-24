@@ -426,23 +426,26 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         dt * 10
       );
     }
-    if (floatPropsRef.current && !effectsReduced) {
+    if (floatPropsRef.current) {
       floatPropsRef.current.children.forEach((child, i) => {
-        const baseY = i === 2 ? 1.35 : 0.34;
-        const targetY = props.zeroG
-          ? baseY + 1.55 + Math.sin(t * 1.9 + i * 2.0) * 0.38
-          : baseY;
-        child.position.y = THREE.MathUtils.lerp(
-          child.position.y,
-          targetY,
-          dt * 4
-        );
-        if (props.zeroG) {
+        const restY = i === 0 ? 0.94 : i === 1 ? 0.91 : 0.92;
+        if (!props.zeroG) {
+          child.position.y = THREE.MathUtils.lerp(
+            child.position.y,
+            restY,
+            effectsReduced ? 1 : dt * 6
+          );
+          child.rotation.x = THREE.MathUtils.lerp(child.rotation.x, 0, dt * 8);
+          child.rotation.z = THREE.MathUtils.lerp(child.rotation.z, 0, dt * 8);
+        } else if (!effectsReduced) {
+          const targetY = restY + 0.85 + Math.sin(t * 1.9 + i * 2.0) * 0.28;
+          child.position.y = THREE.MathUtils.lerp(
+            child.position.y,
+            targetY,
+            dt * 4
+          );
           child.rotation.x += dt * (0.4 + i * 0.14);
           child.rotation.z += dt * (0.35 - i * 0.1);
-        } else {
-          child.rotation.x = THREE.MathUtils.lerp(child.rotation.x, 0, dt * 6);
-          child.rotation.z = THREE.MathUtils.lerp(child.rotation.z, 0, dt * 6);
         }
       });
     }
@@ -679,7 +682,20 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
       })}
 
       {/* 1. ALAVANCA GRAVIDADE ZERO (6.4, -4.4) */}
-      <group position={[6.4, 0, -4.4]}>
+      <group
+        position={[6.4, 0, -4.4]}
+        userData={{
+          cosmosInspector: {
+            id: "toy:toy-zerog",
+            name: "Alavanca Gravidade Zero",
+            sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+            purpose:
+              "Alterna gravidade zero na nave e faz as amostras da bandeja flutuarem",
+            animated: true,
+            linkedStationOrToy: "toy-zerog",
+          },
+        }}
+      >
         <mesh position={[0, 0.55, 0]}>
           <cylinderGeometry args={[0.42, 0.54, 1.1, 16]} />
           <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
@@ -708,27 +724,69 @@ export function TwelveSpaceExhibits3D(props: TwelveSpaceExhibitsProps) {
         </group>
       </group>
 
-      {/* Instrumentos de laboratório que flutuam de verdade quando Gravidade Zero está LIGADA! */}
-      <group ref={floatPropsRef}>
-        {/* Giroscópio orbital ao lado da alavanca Zero-G */}
-        <group position={[7.4, 0.6, -3.5]}>
+      {/* Bandeja física apoiada no piso para os instrumentos de microgravidade */}
+      <group
+        position={[7.5, 0, -4.6]}
+        userData={{
+          cosmosInspector: {
+            id: "prop:zerog-tray",
+            name: "Bandeja de Amostras Zero-G",
+            sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+            purpose:
+              "Apoia o giroscópio, cápsula e octaedro quando a gravidade está ligada",
+            animated: false,
+            linkedStationOrToy: "toy-zerog",
+          },
+        }}
+      >
+        <mesh position={[0, 0.34, 0]}>
+          <cylinderGeometry args={[0.32, 0.42, 0.68, 12]} />
+          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0, 0.72, 0]}>
+          <boxGeometry args={[1.65, 0.08, 1.35]} />
+          <meshToonMaterial color="#EAE3D4" gradientMap={toonGradient} />
+        </mesh>
+        <mesh position={[0, 0.78, 0]}>
+          <boxGeometry args={[1.7, 0.04, 1.4]} />
+          <meshToonMaterial color="#38BDF8" gradientMap={toonGradient} />
+        </mesh>
+      </group>
+
+      {/* Instrumentos de laboratório: repousam na bandeja com gravidade e flutuam em Zero-G */}
+      <group
+        ref={floatPropsRef}
+        userData={{
+          cosmosInspector: {
+            id: "prop:zerog-instruments",
+            name: "Instrumentos de Teste Zero-G",
+            sourceFile: "components/game/SpaceExteriorAndExhibitsScene.tsx",
+            purpose:
+              "Demonstram visualmente a ausência de peso quando Gravidade Zero é ativada",
+            animated: true,
+            linkedStationOrToy: "toy-zerog",
+          },
+        }}
+      >
+        {/* Giroscópio orbital */}
+        <group position={[7.05, 0.94, -4.35]}>
           <mesh>
             <sphereGeometry args={[0.16, 14, 14]} />
             <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
           </mesh>
           <mesh rotation={[Math.PI / 3, 0.4, 0]}>
-            <torusGeometry args={[0.28, 0.03, 8, 22]} />
+            <torusGeometry args={[0.24, 0.026, 8, 22]} />
             <meshBasicMaterial color="#7DD3FC" />
           </mesh>
         </group>
         {/* Cápsula de amostra espacial */}
-        <mesh position={[5.6, 0.45, -5.2]}>
-          <capsuleGeometry args={[0.12, 0.24, 6, 12]} />
+        <mesh position={[7.62, 0.91, -4.92]}>
+          <capsuleGeometry args={[0.11, 0.22, 6, 12]} />
           <meshToonMaterial color="#7DD3FC" gradientMap={toonGradient} />
         </mesh>
-        {/* Esfera magnética de telemetria */}
-        <mesh position={[7.1, 1.25, -5.1]}>
-          <octahedronGeometry args={[0.16, 0]} />
+        {/* Octaedro magnético de telemetria */}
+        <mesh position={[7.95, 0.92, -4.25]}>
+          <octahedronGeometry args={[0.14, 0]} />
           <meshToonMaterial color="#4ADE80" gradientMap={toonGradient} />
         </mesh>
       </group>

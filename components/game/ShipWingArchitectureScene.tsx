@@ -124,9 +124,11 @@ function NorthPipeFlangesInstanced({
 export function ShipWingArchitectureScene({
   atlas,
   liteMode,
+  hideCeilings = false,
 }: {
   atlas: ShipToonAtlas;
   liteMode: boolean;
+  hideCeilings?: boolean;
 }) {
   const signs = useMemo(
     () => ({
@@ -169,8 +171,8 @@ export function ShipWingArchitectureScene({
 
   return (
     <group>
-      {/* Luminárias de teto instanciadas nas 4 alas */}
-      <CeilingLuminairesInstanced />
+      {/* Luminárias de teto instanciadas nas 4 alas (ocultas em câmera aérea) */}
+      {!hideCeilings && <CeilingLuminairesInstanced />}
 
       {/* ============================================================
           DECK 00 · PRAÇA CENTRAL: CONDUÍTES, ECLUSAS E ELEVADOR

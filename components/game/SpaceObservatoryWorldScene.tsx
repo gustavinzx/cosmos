@@ -26,6 +26,7 @@ import {
   COSMIC_STARS,
   OBSERVATORY_STATIONS,
   WING_DOORS,
+  type GameCameraMode,
   type GameWingId,
   type NearbyInteractable,
 } from "@/lib/game/world-layout";
@@ -101,7 +102,20 @@ function NormalizedNasaGlb({
   });
 
   return (
-    <group ref={ref} position={position}>
+    <group
+      ref={ref}
+      position={position}
+      userData={{
+        cosmosInspector: {
+          id: "collectible:star",
+          name: "Estrela Dourada Colecionável",
+          sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+          purpose:
+            "Colecionável da nave: aproxime-se para coletar (+ progresso de exploração)",
+          animated: true,
+        },
+      }}
+    >
       <group position={normalized.offset} scale={normalized.scale}>
         <primitive object={normalized.object} />
       </group>
@@ -140,7 +154,20 @@ function CollectibleStarMesh({
   if (collected) return null;
 
   return (
-    <group ref={ref} position={position}>
+    <group
+      ref={ref}
+      position={position}
+      userData={{
+        cosmosInspector: {
+          id: "collectible:star",
+          name: "Estrela Dourada Colecionável",
+          sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+          purpose:
+            "Colecionável da nave: aproxime-se para coletar (+ progresso de exploração)",
+          animated: true,
+        },
+      }}
+    >
       {/* Núcleo estrela octaédrica dupla estilo Mario Galaxy / Kurzgesagt */}
       <mesh>
         <octahedronGeometry args={[0.38, 0]} />
@@ -189,7 +216,20 @@ function NorthWarpGate({
   });
 
   return (
-    <group position={[0, 0, -24.2]}>
+    <group
+      position={[0, 0, -24.2]}
+      userData={{
+        cosmosInspector: {
+          id: "gate:north-warp",
+          name: "Portal de Dobra (Sistema Solar)",
+          sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+          purpose:
+            "Teleporta para o espaço 3D / Sistema Solar ao atravessar ou apertar [E]",
+          animated: true,
+          linkedStationOrToy: "warp",
+        },
+      }}
+    >
       {/* Base do portal */}
       <mesh position={[0, 0.12, 0]}>
         <cylinderGeometry args={[3.4, 3.8, 0.24, 24]} />
@@ -301,7 +341,19 @@ function StationShowcase({
           : 0;
 
   return (
-    <group position={[sx, 0, sz]}>
+    <group
+      position={[sx, 0, sz]}
+      userData={{
+        cosmosInspector: {
+          id: `station:${station.id}`,
+          name: `Estação ${station.code} — ${station.label}`,
+          sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+          purpose: `${station.subtitle} (aperte [E] para abrir)`,
+          animated: station.id !== "quiz",
+          linkedStationOrToy: station.id,
+        },
+      }}
+    >
       {/* Anel luminoso no chão (acende e pulsa quando o astronauta está perto!) */}
       <mesh
         ref={ringRef}
@@ -354,7 +406,6 @@ function StationShowcase({
             <torusGeometry args={[1.3, 0.036, 8, 8]} />
             <meshBasicMaterial color="#38BDF8" />
           </mesh>
-          <BridgeSolarHologram effectsReduced={effectsReduced} />
         </group>
       ) : station.id === "hoje" ? (
         /* 2. Hoje no Espaço: console meteorológico retangular com antena/sensor */
@@ -784,6 +835,16 @@ function FriendlyAlienVisitor3D({
   return (
     <group
       position={[ALIEN_VISITOR_POS[0], 0, ALIEN_VISITOR_POS[1]]}
+      userData={{
+        cosmosInspector: {
+          id: "npc:zorg",
+          name: "Visitante Alienígena Zorg",
+          sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+          purpose:
+            "Easter egg interativo com desafios de ciência espacial (clique ou [E])",
+          animated: true,
+        },
+      }}
       onClick={(e) => {
         e.stopPropagation();
         onInteract();
@@ -894,84 +955,6 @@ function FriendlyAlienVisitor3D({
 }
 
 /**
- * Mini Sistema Solar holográfico girando sobre o console da Ponte Central.
- */
-function BridgeSolarHologram({ effectsReduced }: { effectsReduced: boolean }) {
-  const orbitGroupRef = useRef<THREE.Group>(null);
-  const innerRef = useRef<THREE.Group>(null);
-  const outerRef = useRef<THREE.Group>(null);
-
-  useFrame((_, delta) => {
-    if (effectsReduced) return;
-    const dt = Math.min(delta, 0.05);
-    if (orbitGroupRef.current) orbitGroupRef.current.rotation.y += dt * 0.45;
-    if (innerRef.current) innerRef.current.rotation.y += dt * 1.1;
-    if (outerRef.current) outerRef.current.rotation.y -= dt * 0.55;
-  });
-
-  return (
-    <group position={[0, 1.92, 0]}>
-      {/* Sol holográfico */}
-      <mesh>
-        <sphereGeometry args={[0.2, 18, 14]} />
-        <meshBasicMaterial color="#FFB830" />
-      </mesh>
-      <mesh>
-        <sphereGeometry args={[0.3, 14, 12]} />
-        <meshBasicMaterial
-          color="#FF7A4D"
-          transparent
-          opacity={0.22}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </mesh>
-
-      {/* Anéis orbitais inclinados */}
-      <group ref={orbitGroupRef}>
-        <mesh rotation={[Math.PI / 2, 0, 0.14]}>
-          <torusGeometry args={[0.52, 0.012, 8, 40]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.68} />
-        </mesh>
-        <mesh rotation={[Math.PI / 2, 0, -0.1]}>
-          <torusGeometry args={[0.84, 0.012, 8, 48]} />
-          <meshBasicMaterial color="#7DD3FC" transparent opacity={0.52} />
-        </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0.22]}>
-          <torusGeometry args={[1.16, 0.012, 8, 56]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.38} />
-        </mesh>
-        <group ref={innerRef}>
-          <mesh position={[0.52, 0.06, 0]}>
-            <sphereGeometry args={[0.055, 10, 10]} />
-            <meshBasicMaterial color="#7DD3FC" />
-          </mesh>
-          <mesh position={[-0.84, -0.04, 0.1]}>
-            <sphereGeometry args={[0.072, 10, 10]} />
-            <meshBasicMaterial color="#FF7A4D" />
-          </mesh>
-        </group>
-        <group ref={outerRef}>
-          <mesh position={[0.25, 0.1, 1.13]}>
-            <sphereGeometry args={[0.095, 12, 10]} />
-            <meshBasicMaterial color="#FFB830" />
-          </mesh>
-          <mesh position={[0.25, 0.1, 1.13]} rotation={[Math.PI / 2.4, 0.2, 0]}>
-            <ringGeometry args={[0.13, 0.19, 20]} />
-            <meshBasicMaterial
-              color="#FDE68A"
-              transparent
-              opacity={0.7}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        </group>
-      </group>
-    </group>
-  );
-}
-
-/**
  * Props secretos leves (M7) na Praça Central:
  * Patinho de Borracha Zero-G, Sinalizador Alarme 1202 (Apollo 11) e Quadro Pálido Ponto Azul.
  */
@@ -990,8 +973,8 @@ function PlazaEasterEggProps3D({
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (duckRef.current && !effectsReduced) {
-      duckRef.current.position.y = 1.45 + Math.sin(t * 2.1) * 0.14;
-      duckRef.current.rotation.y = Math.sin(t * 0.9) * 0.6;
+      duckRef.current.position.y = 1.08 + Math.sin(t * 2.1) * 0.05;
+      duckRef.current.rotation.y = Math.sin(t * 0.9) * 0.35;
     }
     if (beaconMatRef.current) {
       beaconMatRef.current.emissiveIntensity = effectsReduced
@@ -1007,29 +990,58 @@ function PlazaEasterEggProps3D({
 
   return (
     <group>
-      {/* Patinho de borracha flutuando em microgravidade */}
+      {/* Pedestal expositor do Patinho de Borracha (Easter Egg Zero-G) */}
       <group
-        ref={duckRef}
-        position={[2.9, 1.45, -2.5]}
+        position={[2.9, 0, -2.5]}
+        userData={{
+          cosmosInspector: {
+            id: "easter:zero-g-rubber-duck",
+            name: "Patinho Zero-G (Easter Egg)",
+            sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+            purpose:
+              "Referência aos indicadores de gravidade zero em voos tripulados (clique para descobrir)",
+            animated: true,
+          },
+        }}
         onClick={handlePick("zero-g-rubber-duck")}
       >
-        <mesh>
-          <sphereGeometry args={[0.24, 14, 12]} />
-          <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
+        <mesh position={[0, 0.38, 0]}>
+          <cylinderGeometry args={[0.28, 0.38, 0.76, 14]} />
+          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
         </mesh>
-        <mesh position={[0.14, 0.22, 0]}>
-          <sphereGeometry args={[0.15, 14, 12]} />
-          <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
+        <mesh position={[0, 0.8, 0]}>
+          <cylinderGeometry args={[0.32, 0.32, 0.08, 14]} />
+          <meshToonMaterial color="#FFB830" gradientMap={toonGradient} />
         </mesh>
-        <mesh position={[0.29, 0.2, 0]} rotation={[0, 0, -Math.PI / 2]}>
-          <coneGeometry args={[0.055, 0.12, 8]} />
-          <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
-        </mesh>
+        <group ref={duckRef} position={[0, 1.08, 0]}>
+          <mesh>
+            <sphereGeometry args={[0.24, 14, 12]} />
+            <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
+          </mesh>
+          <mesh position={[0.14, 0.22, 0]}>
+            <sphereGeometry args={[0.15, 14, 12]} />
+            <meshToonMaterial color="#FFD644" gradientMap={toonGradient} />
+          </mesh>
+          <mesh position={[0.29, 0.2, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <coneGeometry args={[0.055, 0.12, 8]} />
+            <meshToonMaterial color="#FF7A4D" gradientMap={toonGradient} />
+          </mesh>
+        </group>
       </group>
 
       {/* Sinalizador Alarme 1202 (Apollo 11) */}
       <group
         position={[-3.3, 0, 2.8]}
+        userData={{
+          cosmosInspector: {
+            id: "easter:apollo-1202-alarm",
+            name: "Sinalizador Alarme 1202 (Apollo 11)",
+            sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+            purpose:
+              "Homenagem ao alarme de sobrecarga do computador de bordo da Apollo 11 (clique para descobrir)",
+            animated: true,
+          },
+        }}
         onClick={handlePick("apollo-1202-alarm")}
       >
         <mesh position={[0, 0.42, 0]}>
@@ -1047,28 +1059,58 @@ function PlazaEasterEggProps3D({
         </mesh>
       </group>
 
-      {/* Quadro Pálido Ponto Azul */}
+      {/* Quadro Pálido Ponto Azul apoiado em cavalete metálico até o piso */}
       <group
-        position={[3.8, 1.65, 2.4]}
+        position={[3.8, 0, 2.4]}
         rotation={[0, -Math.PI * 0.72, 0]}
+        userData={{
+          cosmosInspector: {
+            id: "easter:pale-blue-dot",
+            name: "Quadro Pálido Ponto Azul",
+            sourceFile: "components/game/SpaceObservatoryWorldScene.tsx",
+            purpose:
+              "Tributo à foto da Terra tirada pela Voyager 1 a ~40 UA em 1990 (clique para descobrir)",
+            animated: false,
+          },
+        }}
         onClick={handlePick("pale-blue-dot")}
       >
-        <mesh>
-          <boxGeometry args={[0.92, 0.68, 0.08]} />
-          <meshToonMaterial color="#18223C" gradientMap={toonGradient} />
+        {/* Base e haste do cavalete até y = 0 */}
+        <mesh position={[0, 0.04, 0]}>
+          <boxGeometry args={[0.78, 0.08, 0.44]} />
+          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
         </mesh>
-        <mesh position={[0, 0, 0.045]}>
-          <planeGeometry args={[0.78, 0.54]} />
-          <meshBasicMaterial color="#090F22" />
+        <mesh position={[0, 0.72, -0.02]}>
+          <boxGeometry args={[0.08, 1.32, 0.08]} />
+          <meshToonMaterial color="#3B4D78" gradientMap={toonGradient} />
         </mesh>
-        <mesh position={[0.12, 0.05, 0.05]}>
-          <planeGeometry args={[0.74, 0.04]} />
-          <meshBasicMaterial color="#D99B52" transparent opacity={0.35} />
+        <mesh position={[-0.22, 0.7, -0.08]} rotation={[0.12, 0, -0.14]}>
+          <boxGeometry args={[0.05, 1.28, 0.05]} />
+          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
         </mesh>
-        <mesh position={[0.1, 0.05, 0.055]}>
-          <sphereGeometry args={[0.025, 10, 10]} />
-          <meshBasicMaterial color="#7DD3FC" />
+        <mesh position={[0.22, 0.7, -0.08]} rotation={[0.12, 0, 0.14]}>
+          <boxGeometry args={[0.05, 1.28, 0.05]} />
+          <meshToonMaterial color="#253257" gradientMap={toonGradient} />
         </mesh>
+        {/* Moldura */}
+        <group position={[0, 1.52, 0]}>
+          <mesh>
+            <boxGeometry args={[0.92, 0.68, 0.08]} />
+            <meshToonMaterial color="#18223C" gradientMap={toonGradient} />
+          </mesh>
+          <mesh position={[0, 0, 0.045]}>
+            <planeGeometry args={[0.78, 0.54]} />
+            <meshBasicMaterial color="#090F22" />
+          </mesh>
+          <mesh position={[0.12, 0.05, 0.05]}>
+            <planeGeometry args={[0.74, 0.04]} />
+            <meshBasicMaterial color="#D99B52" transparent opacity={0.35} />
+          </mesh>
+          <mesh position={[0.1, 0.05, 0.055]}>
+            <sphereGeometry args={[0.025, 10, 10]} />
+            <meshBasicMaterial color="#7DD3FC" />
+          </mesh>
+        </group>
       </group>
     </group>
   );
@@ -1092,6 +1134,7 @@ export interface SpaceObservatoryWorldSceneProps {
   atlas: ReturnType<typeof createShipToonAtlas>;
   planetTextures: Record<string, THREE.Texture>;
   effectsReduced: boolean;
+  cameraMode?: GameCameraMode;
 }
 
 export function SpaceObservatoryWorldScene({
@@ -1112,7 +1155,9 @@ export function SpaceObservatoryWorldScene({
   atlas,
   planetTextures,
   effectsReduced,
+  cameraMode = "third-person",
 }: SpaceObservatoryWorldSceneProps) {
+  const hideCeilings = cameraMode === "top-down";
   const doorLeftRefs = useRef<Record<string, THREE.Mesh | null>>({});
   const doorRightRefs = useRef<Record<string, THREE.Mesh | null>>({});
 
@@ -1364,7 +1409,11 @@ export function SpaceObservatoryWorldScene({
             metalness={0.34}
           />
         </mesh>
-        <mesh position={[0, 4.8, -18.5]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh
+          position={[0, 4.8, -18.5]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
           <planeGeometry args={[14.4, 15.6]} />
           <meshStandardMaterial
             map={atlas.ceilingMap}
@@ -1439,7 +1488,11 @@ export function SpaceObservatoryWorldScene({
             metalness={0.34}
           />
         </mesh>
-        <mesh position={[0, 4.8, 19.6]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh
+          position={[0, 4.8, 19.6]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
           <planeGeometry args={[15.2, 17.6]} />
           <meshStandardMaterial
             map={atlas.ceilingMap}
@@ -1506,7 +1559,11 @@ export function SpaceObservatoryWorldScene({
             metalness={0.34}
           />
         </mesh>
-        <mesh position={[20.4, 4.8, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh
+          position={[20.4, 4.8, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
           <planeGeometry args={[19.6, 15.2]} />
           <meshStandardMaterial
             map={atlas.ceilingMap}
@@ -1600,7 +1657,11 @@ export function SpaceObservatoryWorldScene({
             metalness={0.34}
           />
         </mesh>
-        <mesh position={[-20.4, 4.8, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh
+          position={[-20.4, 4.8, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          visible={!hideCeilings}
+        >
           <planeGeometry args={[19.6, 15.2]} />
           <meshStandardMaterial
             map={atlas.ceilingMap}
@@ -1784,7 +1845,11 @@ export function SpaceObservatoryWorldScene({
 
       {/* MOBILIÁRIO ESPACIAL ACOLHEDOR + ARQUITETURA DENSA POR ALA (M2) */}
       <InteriorSpaceFurniture toonGradient={atlas.toonGradient} />
-      <ShipWingArchitectureScene atlas={atlas} liteMode={liteMode} />
+      <ShipWingArchitectureScene
+        atlas={atlas}
+        liteMode={liteMode}
+        hideCeilings={hideCeilings}
+      />
 
       {/* TODAS AS 10 ESTAÇÕES INTERATIVAS (GLBs montados apenas na ala atual para 60 FPS!) */}
       {OBSERVATORY_STATIONS.map((station) => (

@@ -49,12 +49,17 @@ import {
   type CosmicSectorId,
 } from "@/lib/game/universe-destinations";
 import {
-  clampObservatoryPosition,
+  getSceneInspectorMeta,
+  type SceneObjectMeta,
+} from "@/lib/game/scene-inspector";
+import {
+  clampAndResolveObservatory,
+  clampObservatoryCameraPosition,
   COSMIC_STARS,
   detectCurrentWing,
   findNearestInteractable,
+  getObservatoryCeilingHeight,
   OBSERVATORY_BOUNDS,
-  OBSERVATORY_OBSTACLES,
   resolveCircleObstacles,
   SURFACE_OBSTACLES,
   type GameCameraMode,
@@ -186,6 +191,93 @@ export interface CosmosGameSceneProps {
   onCollectSurfaceSample: (index: number) => void;
   onSoftwareWebglDetected?: (rendererName: string) => void;
   onWebglError: () => void;
+  inspectorEnabled?: boolean;
+  onInspectorHover?: (
+    meta: SceneObjectMeta | null,
+    x: number,
+    y: number
+  ) => void;
+}
+
+/**
+ * Raycaster leve para o Inspetor de Cena 3D (S0): roda somente quando ativado
+ * (F8 / Shift+I ou ?inspector=1), com throttling ~10 Hz para não derrubar o FPS.
+ */
+function SceneInspectorRaycaster({
+  enabled,
+  onHover,
+}: {
+  enabled: boolean;
+  onHover?: (meta: SceneObjectMeta | null, x: number, y: number) => void;
+}) {
+  const ptrRef = useRef({ nx: 0, ny: 0, cx: 0, cy: 0, active: false });
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const vecRef = useRef(new THREE.Vector2());
+  const accumRef = useRef(0);
+  const lastIdRef = useRef<string | null>(null);
+  const gl = useThree((s) => s.gl);
+
+  useEffect(() => {
+    if (!enabled) {
+      ptrRef.current.active = false;
+      if (lastIdRef.current !== null) {
+        lastIdRef.current = null;
+        onHover?.(null, 0, 0);
+      }
+      return;
+    }
+    const el = gl.domElement;
+    const onMove = (e: PointerEvent) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      ptrRef.current.nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ptrRef.current.ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ptrRef.current.cx = e.clientX;
+      ptrRef.current.cy = e.clientY;
+      ptrRef.current.active = true;
+    };
+    const onLeave = () => {
+      ptrRef.current.active = false;
+      lastIdRef.current = null;
+      onHover?.(null, 0, 0);
+    };
+    el.addEventListener("pointermove", onMove, { passive: true });
+    el.addEventListener("pointerleave", onLeave);
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+    };
+  }, [enabled, gl, onHover]);
+
+  useFrame((state, delta) => {
+    if (!enabled || !onHover || !ptrRef.current.active) return;
+    accumRef.current += delta;
+    if (accumRef.current < 0.1) return;
+    accumRef.current = 0;
+
+    vecRef.current.set(ptrRef.current.nx, ptrRef.current.ny);
+    raycasterRef.current.setFromCamera(vecRef.current, state.camera);
+    const hits = raycasterRef.current.intersectObjects(
+      state.scene.children,
+      true
+    );
+    let found: SceneObjectMeta | null = null;
+    for (const h of hits) {
+      if (!h.object.visible) continue;
+      const meta = getSceneInspectorMeta(h.object);
+      if (meta && !meta.id.startsWith("unnamed:")) {
+        found = meta;
+        break;
+      }
+    }
+    const nextId = found?.id ?? null;
+    if (nextId !== lastIdRef.current) {
+      lastIdRef.current = nextId;
+      onHover(found, ptrRef.current.cx, ptrRef.current.cy);
+    }
+  });
+
+  return null;
 }
 
 /**
@@ -1552,18 +1644,13 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       const nx = dirX / len;
       const nz = dirZ / len;
 
-      const clamped = clampObservatoryPosition(
+      const safePos = clampAndResolveObservatory(
         p.x + nx * moveSpeed * inputMag * dt,
-        p.z + nz * moveSpeed * inputMag * dt
-      );
-      const noObstacle = resolveCircleObstacles(
-        clamped.x,
-        clamped.z,
-        OBSERVATORY_OBSTACLES,
+        p.z + nz * moveSpeed * inputMag * dt,
         0.48
       );
-      p.x = noObstacle.x;
-      p.z = noObstacle.z;
+      p.x = safePos.x;
+      p.z = safePos.z;
       p.speed = moveSpeed * inputMag;
 
       // Personagem gira suavemente para a direção da caminhada!
@@ -1574,7 +1661,8 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
     }
     p.isSprinting = sprinting;
 
-    // Física de Pulo + Jetpack + Gravidade Zero!
+    // Física de Pulo + Jetpack + Gravidade Zero (respeita teto real da ala!)
+    const localMaxY = getObservatoryCeilingHeight(p.x, p.z);
     const justPressedJump = input.jump && !prevJumpPressedRef.current;
     prevJumpPressedRef.current = input.jump;
 
@@ -1590,12 +1678,10 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       props.onJumpTriggered();
     }
 
-    if (
-      input.jump &&
-      !p.isGrounded &&
-      p.vy < 4.5 &&
-      p.y < OBSERVATORY_BOUNDS.maxJumpHeight
-    ) {
+    if (props.exhibitState.zeroG && input.descend && !p.isGrounded) {
+      p.vy = Math.max(-5.2, p.vy - OBSERVATORY_BOUNDS.jetpackThrust * dt);
+      p.isJetpacking = false;
+    } else if (input.jump && !p.isGrounded && p.vy < 4.5 && p.y < localMaxY) {
       p.vy += OBSERVATORY_BOUNDS.jetpackThrust * dt;
       p.isJetpacking = true;
     } else {
@@ -1610,8 +1696,8 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       p.vy = 0;
       p.isGrounded = true;
       p.isJetpacking = false;
-    } else if (p.y > OBSERVATORY_BOUNDS.maxJumpHeight) {
-      p.y = OBSERVATORY_BOUNDS.maxJumpHeight;
+    } else if (p.y > localMaxY) {
+      p.y = localMaxY;
       if (p.vy > 0) p.vy = 0;
     }
 
@@ -1634,19 +1720,25 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
       activeCam.lookAt(lookX, lookY, lookZ);
     } else if (props.cameraMode === "top-down") {
       applyFov(activeCam, 52);
-      tmpDesiredCam.set(p.x, 22, p.z + 10);
+      tmpDesiredCam.set(p.x, 16.5, p.z + 8.5);
       activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 7));
       activeCam.lookAt(p.x, 0.8, p.z);
     } else {
-      // 3ª PESSOA ESTILO JOGO (spring-follow suave + anti-colisão com comportas)
+      // 3ª PESSOA ESTILO JOGO (spring-follow suave + anti-clipping de parede e teto)
       applyFov(activeCam, sprinting ? 65 : 60);
       const dist = camZoomDistRef.current;
       const hDist = Math.cos(camOrbitPitchRef.current) * dist;
       const vDist = Math.sin(camOrbitPitchRef.current) * dist + 1.65;
       const rawCamX = p.x + Math.sin(camOrbitYawRef.current) * hDist;
       const rawCamZ = p.z + Math.cos(camOrbitYawRef.current) * hDist;
-      const safeCamXZ = clampObservatoryPosition(rawCamX, rawCamZ);
-      tmpDesiredCam.set(safeCamXZ.x, Math.min(p.y + vDist, 4.15), safeCamXZ.z);
+      const safeCam = clampObservatoryCameraPosition(
+        rawCamX,
+        p.y + vDist,
+        rawCamZ,
+        p.x,
+        p.z
+      );
+      tmpDesiredCam.set(safeCam.x, safeCam.y, safeCam.z);
       activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 10));
       tmpCamTarget.set(p.x, p.y + 1.25, p.z);
       activeCam.lookAt(tmpCamTarget);
@@ -1739,6 +1831,11 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         ]}
       />
 
+      <SceneInspectorRaycaster
+        enabled={Boolean(props.inspectorEnabled)}
+        onHover={props.onInspectorHover}
+      />
+
       {/* MUNDO 1: OBSERVATÓRIO EM CRUZ (montado SOMENTE quando na nave — enorme ganho de GPU/RAM!) */}
       {(props.viewMode === "hall" || props.viewMode === "warp") && (
         <SpaceObservatoryWorldScene
@@ -1749,6 +1846,7 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
               : props.activeWing
           }
           liteMode={effectiveLite}
+          cameraMode={props.cameraMode}
           playerRef={playerRef}
           nearby={props.nearby}
           collectedStars={props.collectedStars}

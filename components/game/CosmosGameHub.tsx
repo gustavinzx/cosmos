@@ -43,6 +43,7 @@ import {
   formatRocketTelemetry,
   ROCKET_THROTTLE_TIERS,
 } from "@/lib/game/rocket-telemetry";
+import type { SceneObjectMeta } from "@/lib/game/scene-inspector";
 import {
   formatProbeLightTime,
   type NasaSpaceProbeSpec,
@@ -163,6 +164,10 @@ export function CosmosGameHub({
   );
   const [autoLiteTriggered, setAutoLiteTriggered] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [inspectorEnabled, setInspectorEnabled] = useState(false);
+  const [inspectorHover, setInspectorHover] = useState<SceneObjectMeta | null>(
+    null
+  );
   const [quizCelebrationNonce, setQuizCelebrationNonce] = useState(0);
   const [teleportCommand, setTeleportCommand] =
     useState<TeleportCommand | null>(null);
@@ -304,6 +309,11 @@ export function CosmosGameHub({
       if (!orreryDateHydratedRef.current) {
         orreryDateHydratedRef.current = true;
         setOrreryDateIso(getDefaultOrreryIsoDate());
+        setSoundOn(cosmosSound.isEnabled());
+        const initParams = new URLSearchParams(window.location.search);
+        if (initParams.get("inspector") === "1") {
+          setInspectorEnabled(true);
+        }
       }
       if (initialView === "solar") {
         const params = new URLSearchParams(window.location.search);
@@ -390,6 +400,35 @@ export function CosmosGameHub({
     }, 16000);
     return () => window.clearTimeout(timer);
   }, [viewMode, guidedTourStep, alienActive, showToast]);
+
+  const handleToggleLiteMode = useCallback(() => {
+    cosmosSound.playUiClick();
+    if (autoLiteTriggered) {
+      setAutoLiteTriggered(false);
+      if (liteMode) toggleLiteMode();
+      showToast("Modo Leve automático desligado");
+      return;
+    }
+    toggleLiteMode();
+  }, [autoLiteTriggered, liteMode, toggleLiteMode, showToast]);
+
+  const handleToggleInspector = useCallback(() => {
+    cosmosSound.playUiClick();
+    setInspectorEnabled((prev) => {
+      const next = !prev;
+      if (!next) setInspectorHover(null);
+      showToast(
+        next
+          ? "Inspetor de cena 3D ativo (passe o mouse nos objetos)"
+          : "Inspetor de cena 3D fechado"
+      );
+      return next;
+    });
+  }, [showToast]);
+
+  const handleInspectorHover = useCallback((meta: SceneObjectMeta | null) => {
+    setInspectorHover(meta);
+  }, []);
 
   const toggleSound = useCallback(() => {
     setSoundOn((prev) => {
@@ -830,6 +869,7 @@ export function CosmosGameHub({
     handleToggleZeroG: exhibits.handleToggleZeroG,
     toggleSound,
     toggleControlsHint,
+    onToggleInspector: handleToggleInspector,
     onUserMoveHint: handleUserMoveHint,
     onSelectThrottle: (tier) => {
       setThrottleTier(tier);
@@ -1149,8 +1189,53 @@ export function CosmosGameHub({
             setAutoLiteTriggered(true);
           }}
           onWebglError={() => setWebglFailed(true)}
+          inspectorEnabled={inspectorEnabled}
+          onInspectorHover={handleInspectorHover}
         />
       </div>
+
+      {inspectorEnabled && (
+        <aside
+          aria-live="polite"
+          aria-label="Inspetor de cena 3D"
+          className="pointer-events-none fixed left-4 top-20 z-40 w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-cosmos-cold bg-cosmos-canvas/95 p-3.5 text-cosmos-text shadow-lg"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-cosmos-ink pb-1.5">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-cosmos-cold">
+              Inspetor 3D · F8 / Shift+I
+            </span>
+            {inspectorHover && (
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                  inspectorHover.animated
+                    ? "bg-cosmos-gold text-cosmos-ink"
+                    : "bg-cosmos-elevated text-cosmos-text-muted"
+                }`}
+              >
+                {inspectorHover.animated ? "Animado" : "Estático"}
+              </span>
+            )}
+          </div>
+          {inspectorHover ? (
+            <div className="mt-2 space-y-1 text-xs">
+              <p className="font-display text-sm font-bold text-cosmos-text">
+                {inspectorHover.name}
+              </p>
+              <p className="text-[11px] leading-snug text-cosmos-text-muted">
+                {inspectorHover.purpose}
+              </p>
+              <p className="break-all font-mono text-[10px] text-cosmos-cold">
+                {inspectorHover.sourceFile}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-[11px] text-cosmos-text-muted">
+              Passe o cursor sobre qualquer estação, experimento ou easter egg
+              para ver nome, função e arquivo de origem.
+            </p>
+          )}
+        </aside>
+      )}
 
       {viewMode === "warp" && (
         <div
@@ -1505,11 +1590,13 @@ export function CosmosGameHub({
           squadPeerCount={squad.squadPeers.length}
           controlsHintVisible={controlsHintVisible}
           alienActive={alienActive}
+          inspectorEnabled={inspectorEnabled}
           onClose={() => setSettingsOpen(false)}
           onCycleCamera={cycleCameraMode}
           onToggleZeroG={exhibits.handleToggleZeroG}
           onToggleSound={toggleSound}
-          onToggleLite={toggleLiteMode}
+          onToggleLite={handleToggleLiteMode}
+          onToggleInspector={handleToggleInspector}
           onToggleRealScale={() => {
             cosmosSound.playUiClick();
             setRealScaleMode((p) => !p);

@@ -278,3 +278,75 @@ test("Dashboard /hoje renderiza cabeçalho e seções sem erros", async ({
   ).toBeVisible({ timeout: 15000 });
   expect(pageErrors).toEqual([]);
 });
+
+test("Configurações da Nave bloqueia atalhos de gameplay e Inspetor 3D abre via F8", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("cosmos:welcome-seen-v1", "1");
+  });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Configurações da Nave" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Configurações da Nave" })
+  ).toBeVisible();
+
+  const zeroGBtn = page.getByRole("button", { name: /Gravidade Zero/i });
+  const initialZeroG = await zeroGBtn.getAttribute("aria-pressed");
+  // Pressionar G com modal aberto NÃO deve alterar Zero-G
+  await page.keyboard.press("KeyG");
+  await expect(zeroGBtn).toHaveAttribute(
+    "aria-pressed",
+    initialZeroG ?? "false"
+  );
+
+  // Fechar com Escape
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("heading", { name: "Configurações da Nave" })
+  ).toBeHidden();
+
+  // Atalho F8 abre o Inspetor de Cena 3D
+  await page.keyboard.press("F8");
+  await expect(
+    page.getByRole("complementary", { name: "Inspetor de cena 3D" })
+  ).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test("Sala de Testes de Movimento /teste-movimento executa rampa, Zero-G e resgate anti-void", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/teste-movimento");
+  await expect(
+    page.getByRole("heading", { name: "Sala de Testes de Movimento" })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Subir Rampa" }).click();
+  await page.getByRole("button", { name: "Alternar Zero-G" }).click();
+  await expect(
+    page.getByRole("button", { name: "Alternar Zero-G" })
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Alternar Zero-G" }).click();
+
+  await page
+    .getByRole("button", { name: /Testar Queda \/ Resgate Anti-Void/i })
+    .click();
+  await expect
+    .poll(
+      async () =>
+        Number(
+          (await page.getByTestId("sandbox-rescued-count").textContent()) ?? "0"
+        ),
+      { timeout: 6000 }
+    )
+    .toBeGreaterThanOrEqual(1);
+
+  expect(pageErrors).toEqual([]);
+});
