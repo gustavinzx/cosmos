@@ -18,6 +18,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/hoje`, changeFrequency: "hourly", priority: 0.9 },
     { url: `${SITE_URL}/universo`, changeFrequency: "weekly", priority: 0.9 },
     {
+      url: `${SITE_URL}/mapa-universo`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
       url: `${SITE_URL}/universo/comparador`,
       changeFrequency: "monthly",
       priority: 0.85,

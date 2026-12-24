@@ -459,3 +459,98 @@ test("Estágio S2: atalhos de emote do astronauta (B/J) e exterior 3D rodam sem 
 
   expect(pageErrors).toEqual([]);
 });
+
+test("Estágio S3: Mapa Galáctico 2D abre no painel sobreposto, viaja simulado e alterna lista acessível", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("cosmos:welcome-seen-v1", "1");
+  });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/");
+  const ship = page.locator("[data-ship-mount-id]");
+  await expect(ship).toBeVisible();
+  await expect(ship).toHaveAttribute("data-ship-mount-id", /^ship-\d+$/);
+  const initialMount = await ship.getAttribute("data-ship-mount-id");
+
+  await page.getByRole("button", { name: /Mapa da Nave/i }).click();
+  await page.getByRole("button", { name: /Abrir Mapa Galáctico 2D/i }).click();
+
+  await expect(page).toHaveURL(/\/mapa-universo$/);
+  await expect(page.getByTestId("inworld-panel-dialog")).toBeVisible();
+  await expect(page.getByTestId("map-scale-bar")).toBeVisible();
+  await expect(ship).toHaveAttribute("data-ship-mount-id", initialMount ?? "");
+
+  // Troca faixa semântica e busca Andrômeda
+  await page.getByRole("button", { name: /5\. Grupo Local/i }).click();
+  await page
+    .getByRole("searchbox", { name: /Buscar objeto no Mapa do Universo 2D/i })
+    .fill("Andrômeda");
+  await page.getByRole("button", { name: "Andrômeda (M31)" }).first().click();
+
+  // Viagem simulada
+  await page
+    .getByRole("button", { name: /Viajar até aqui \(Simulado\)/i })
+    .click();
+  await expect(
+    page.getByText(/registrado no Códice|Chegada simulada/i)
+  ).toBeVisible({
+    timeout: 6000,
+  });
+
+  // Lista acessível por teclado
+  await page.getByRole("tab", { name: /Lista acessível/i }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("Estágio S3: Kit de Mini-Jogos 2D cumpre contrato e valida pontuação no servidor", async ({
+  page,
+  request,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("cosmos:welcome-seen-v1", "1");
+  });
+
+  // API rejeita payload adulterado (acertos > total)
+  const badRes = await request.post("/api/minigames/score", {
+    data: {
+      gameId: "qual-e-maior",
+      acertos: 10,
+      total: 6,
+      durationSec: 20,
+    },
+  });
+  expect(badRes.status()).toBe(400);
+
+  let scoreApiStatus = 0;
+  page.on("response", (res) => {
+    if (res.url().includes("/api/minigames/score")) {
+      scoreApiStatus = res.status();
+    }
+  });
+
+  await page.goto("/academia?tab=minijogos&jogo=qual-e-maior");
+  await page.getByTestId("minigame-start-btn").click();
+
+  // Testa Pausar e Retomar
+  await page.getByRole("button", { name: /^Pausar$/i }).click();
+  await expect(page.getByText("Jogo pausado")).toBeVisible();
+  await page
+    .getByRole("status")
+    .getByRole("button", { name: /^Retomar$/i })
+    .click();
+
+  // Completa as 6 duplas
+  for (let i = 0; i < 6; i++) {
+    await page.getByTestId("size-choice-left").click();
+    await page.getByTestId("size-next-btn").click();
+  }
+
+  await expect(page.getByTestId("minigame-result")).toBeVisible();
+  await expect(page.getByText(/O que você aprendeu:/i)).toBeVisible();
+  await expect.poll(() => scoreApiStatus, { timeout: 5000 }).toBe(200);
+});

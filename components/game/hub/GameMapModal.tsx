@@ -25,6 +25,7 @@ interface GameMapModalProps {
   onTeleportStation: (id: NaveStationId) => void;
   onJumpSector: (sec: CosmicSectorId) => void;
   onTeleportToy: (toy: (typeof OBSERVATORY_TOYS)[number]) => void;
+  onOpenGalacticMap?: () => void;
 }
 
 export function GameMapModal({
@@ -34,6 +35,7 @@ export function GameMapModal({
   onTeleportStation,
   onJumpSector,
   onTeleportToy,
+  onOpenGalacticMap,
 }: GameMapModalProps) {
   const [coordInput, setCoordInput] = useState("");
   const [coordFeedback, setCoordFeedback] = useState<string | null>(null);
@@ -96,6 +98,27 @@ export function GameMapModal({
           Fechar [Esc]
         </button>
       </div>
+
+      {onOpenGalacticMap && (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={onOpenGalacticMap}
+            className="cosmos-btn-primary flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          >
+            <div>
+              <span className="block font-display text-sm font-bold sm:text-base">
+                Abrir Mapa Galáctico 2D (Escala Cósmica)
+              </span>
+              <span className="block font-mono text-[10px] opacity-85">
+                Zoom em 7 escalas: Sistema Solar → Via Láctea → Galáxias →
+                Universo Observável
+              </span>
+            </div>
+            <Compass className="h-5 w-5 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {OBSERVATORY_STATIONS.map((s) => (

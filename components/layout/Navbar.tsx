@@ -292,6 +292,7 @@ export function Navbar({ customLogoSrc }: NavbarProps) {
                 <ul className="flex flex-col gap-2">
                   {[
                     ...NAV_ITEMS,
+                    { label: "Mapa Galáctico 2D", href: "/mapa-universo" },
                     { label: "Expedições", href: "/expedicoes" },
                     { label: "Construa seu Foguete", href: "/foguete" },
                     { label: "Zoom Hubble & Webb", href: "/universo/zoom" },

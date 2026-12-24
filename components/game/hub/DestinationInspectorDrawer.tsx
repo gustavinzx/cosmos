@@ -1,11 +1,15 @@
 "use client";
 
-import { ArrowDownToLine, Compass, Rocket } from "lucide-react";
+import { ArrowDownToLine, Compass, Gamepad2, Rocket } from "lucide-react";
 import Link from "next/link";
 import type { GameViewMode } from "@/components/game/CosmosGameScene";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
 import type { getCupolaMoonMetadata } from "@/lib/nave/ship-graph";
+import {
+  getMinigameMetadata,
+  getRecommendedMinigameForDestination,
+} from "@/lib/study/minigame-contract";
 
 interface DestinationInspectorDrawerProps {
   viewMode: GameViewMode;
@@ -199,6 +203,20 @@ export function DestinationInspectorDrawer({
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2">
+        <Link
+          href={`/academia?tab=minijogos&jogo=${getRecommendedMinigameForDestination(destination.id)}`}
+          className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-cold px-3.5 py-2 font-display text-xs font-bold text-cosmos-ink"
+        >
+          <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>
+            Mini-jogo:{" "}
+            {
+              getMinigameMetadata(
+                getRecommendedMinigameForDestination(destination.id)
+              ).shortTitle
+            }
+          </span>
+        </Link>
         <Link
           href={destination.encyclopediaHref}
           className="cosmos-toon-btn bg-cosmos-gold px-4 py-2 font-display text-xs font-bold text-cosmos-ink"

@@ -26,6 +26,13 @@ const STATIC_PANEL_ROUTES: Record<string, PanelRouteMeta> = {
       { label: "Universo", href: "/universo" },
     ],
   },
+  "/mapa-universo": {
+    title: "Mapa Galáctico 2D",
+    breadcrumbs: [
+      { label: "Nave", href: "/" },
+      { label: "Mapa Galáctico 2D", href: "/mapa-universo" },
+    ],
+  },
   "/universo/missoes": {
     title: "Missões em 3D",
     breadcrumbs: [

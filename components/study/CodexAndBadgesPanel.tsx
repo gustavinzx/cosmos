@@ -1,6 +1,13 @@
 "use client";
 
-import { CheckCircle2, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  Compass,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { COSMOS_COLORS } from "@/lib/design/tokens";
 import {
@@ -15,6 +22,11 @@ import {
   type SuitUnlockSpec,
 } from "@/lib/study/codex";
 import type { CosmosAcademyProgress } from "@/lib/study/cosmos-academy";
+import {
+  MAP_VISITED_EVENT,
+  MAP_VISITED_STORAGE_KEY,
+  UNIVERSE_MAP_NODES,
+} from "@/lib/universe/map-2d-data";
 
 const SUIT_STORAGE_KEY = "cosmos:suit-theme-v1";
 
@@ -124,9 +136,20 @@ export function CodexAndBadgesPanel({
   });
   const [activeSuit, setActiveSuit] = useState<SuitUnlockSpec["id"]>("classic");
   const [discoveredEggIds, setDiscoveredEggIds] = useState<string[]>([]);
+  const [visitedMapCount, setVisitedMapCount] = useState(0);
 
   useEffect(() => {
     const syncEggs = () => setDiscoveredEggIds(loadDiscoveredEasterEggs());
+    const syncMap = () => {
+      try {
+        const raw = window.localStorage.getItem(MAP_VISITED_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setVisitedMapCount(parsed.length);
+      } catch {
+        // ignora
+      }
+    };
     const raf = window.requestAnimationFrame(() => {
       try {
         const readLen = (key: string): number => {
@@ -147,6 +170,7 @@ export function CodexAndBadgesPanel({
           photosCount: readLen("cosmos:telescope-album-v1"),
         });
         syncEggs();
+        syncMap();
         const savedSuit = window.localStorage.getItem(SUIT_STORAGE_KEY) as
           SuitUnlockSpec["id"] | null;
         if (savedSuit) setActiveSuit(savedSuit);
@@ -155,9 +179,11 @@ export function CodexAndBadgesPanel({
       }
     });
     window.addEventListener(EASTER_EGG_FOUND_EVENT, syncEggs);
+    window.addEventListener(MAP_VISITED_EVENT, syncMap);
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener(EASTER_EGG_FOUND_EVENT, syncEggs);
+      window.removeEventListener(MAP_VISITED_EVENT, syncMap);
     };
   }, []);
 
@@ -297,6 +323,21 @@ export function CodexAndBadgesPanel({
 
       {/* Trajes desbloqueáveis apenas por aprendizado */}
       <div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg/90 p-3">
+          <div className="flex items-center gap-2 text-xs">
+            <Compass className="h-4 w-4 text-cosmos-cold" aria-hidden="true" />
+            <span className="font-bold text-cosmos-text">
+              Mapa Galáctico 2D: {visitedMapCount}/{UNIVERSE_MAP_NODES.length}{" "}
+              destinos visitados
+            </span>
+          </div>
+          <Link
+            href="/mapa-universo"
+            className="cosmos-toon-btn bg-cosmos-cold px-3 py-1 font-mono text-[11px] font-bold text-cosmos-ink"
+          >
+            Abrir Mapa 2D →
+          </Link>
+        </div>
         <h4 className="mb-2.5 font-display text-lg font-bold text-cosmos-text">
           Trajes por aprendizado (sem compras ou sorteios)
         </h4>

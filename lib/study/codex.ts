@@ -40,7 +40,7 @@ export const CODEX_TOTALS = {
   conqueredPlanets: 13,
   classified: 30,
   enigmas: 5,
-  minigames: 4,
+  minigames: 10,
   photos: 12,
   easterEggs: 20,
 } as const;

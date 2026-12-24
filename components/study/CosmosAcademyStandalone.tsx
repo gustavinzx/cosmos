@@ -9,6 +9,10 @@ import {
   type CosmosAcademyProgress,
   type StudyTrackId,
 } from "@/lib/study/cosmos-academy";
+import {
+  isS3MinigameId,
+  type S3MinigameId,
+} from "@/lib/study/minigame-contract";
 
 const ACADEMY_STORAGE_KEY = "cosmos:academy-v1";
 
@@ -17,9 +21,41 @@ export function CosmosAcademyStandalone() {
   const [progress, setProgress] = useState<CosmosAcademyProgress>(
     DEFAULT_ACADEMY_PROGRESS
   );
+  const [initialTab, setInitialTab] = useState<
+    | "diario"
+    | "codice"
+    | "minijogos"
+    | "meuceu"
+    | "trilhas"
+    | "kahoot"
+    | "conquistas"
+  >("diario");
+  const [initialGameId, setInitialGameId] = useState<S3MinigameId | null>(null);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = params.get("tab");
+        if (
+          tabParam === "diario" ||
+          tabParam === "codice" ||
+          tabParam === "minijogos" ||
+          tabParam === "meuceu" ||
+          tabParam === "trilhas" ||
+          tabParam === "kahoot" ||
+          tabParam === "conquistas"
+        ) {
+          setInitialTab(tabParam);
+        }
+        const gameParam = params.get("jogo");
+        if (gameParam && isS3MinigameId(gameParam)) {
+          setInitialGameId(gameParam);
+          setInitialTab("minijogos");
+        }
+      } catch {
+        // ignora query inválida
+      }
       try {
         const raw = window.localStorage.getItem(ACADEMY_STORAGE_KEY);
         if (!raw) return;
@@ -77,6 +113,8 @@ export function CosmosAcademyStandalone() {
       <CosmosAcademyHub
         progress={progress}
         onGainXp={handleGainXp}
+        initialTab={initialTab}
+        initialMinigameId={initialGameId}
         onJumpToSpace={() => router.push("/sistema-solar")}
       />
     </div>

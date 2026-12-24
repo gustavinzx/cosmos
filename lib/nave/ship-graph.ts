@@ -583,6 +583,13 @@ export const SIMPLE_MODE_LINKS: readonly SimpleModeRouteLink[] = [
     stationNumber: "10",
   },
   {
+    href: "/mapa-universo",
+    label: "Mapa Galáctico 2D",
+    description:
+      "Escala contínua do Sistema Solar ao universo observável com viagem simulada e lista acessível.",
+    stationNumber: "02B",
+  },
+  {
     href: "/sistema-solar?modo=orbital",
     label: "Sistema Solar · Visão Orbital",
     description:

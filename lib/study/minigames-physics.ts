@@ -169,3 +169,182 @@ export function evaluateRadioTuning(freqMhz: number, targetFreqMhz: number) {
     strengthPct: Math.max(0, Math.min(100, Math.round(100 - delta * 6.5))),
   };
 }
+
+// 5. Pouso Lunar 2D (Estágio S3: empuxo vetorizado + inclinação)
+export interface LunarLander2DState {
+  xM: number; // -40..+40 m
+  altitudeM: number; // 0..100 m
+  vxMs: number;
+  vyMs: number;
+  tiltDeg: number; // -45..+45°
+  fuelPct: number;
+  padCenterM: number;
+  padHalfWidthM: number;
+  status: "flying" | "landed" | "crashed";
+  failReason: string | null;
+}
+
+export interface LunarLander2DInput {
+  thrustOn: boolean;
+  /** -1 inclina esquerda, 0 mantém, +1 inclina direita */
+  tiltInput: -1 | 0 | 1;
+}
+
+export function createInitialLander2DState(): LunarLander2DState {
+  return {
+    xM: -10,
+    altitudeM: 58,
+    vxMs: 1.0,
+    vyMs: -1.8,
+    tiltDeg: 0,
+    fuelPct: 100,
+    padCenterM: 0,
+    padHalfWidthM: 12,
+    status: "flying",
+    failReason: null,
+  };
+}
+
+export function stepLunarLander2D(
+  state: LunarLander2DState,
+  input: LunarLander2DInput,
+  dtSec: number
+): LunarLander2DState {
+  if (state.status !== "flying") return state;
+  const dt = Math.min(Math.max(dtSec, 0), 0.15);
+  const nextTilt = Math.max(
+    -45,
+    Math.min(45, state.tiltDeg + input.tiltInput * 52 * dt)
+  );
+  const rad = (nextTilt * Math.PI) / 180;
+  const canThrust = input.thrustOn && state.fuelPct > 0;
+  const thrustAccel = canThrust ? 4.4 : 0;
+  const nextFuel = canThrust
+    ? Math.max(0, state.fuelPct - dt * 19)
+    : state.fuelPct;
+
+  const ax = thrustAccel * Math.sin(rad);
+  const ay = thrustAccel * Math.cos(rad) - MOON_GRAVITY_MS2;
+
+  const nextVx = Math.max(-20, Math.min(20, state.vxMs + ax * dt));
+  const nextVy = state.vyMs + ay * dt;
+  const nextX = Math.max(-42, Math.min(42, state.xM + nextVx * dt));
+  const nextAlt = state.altitudeM + nextVy * dt;
+
+  if (nextAlt <= 0) {
+    const insidePad = Math.abs(nextX - state.padCenterM) <= state.padHalfWidthM;
+    const verticalOk = Math.abs(nextVy) <= 3.2;
+    const horizontalOk = Math.abs(nextVx) <= 2.2;
+    const tiltOk = Math.abs(nextTilt) <= 15;
+
+    if (insidePad && verticalOk && horizontalOk && tiltOk) {
+      return {
+        ...state,
+        xM: nextX,
+        altitudeM: 0,
+        vxMs: nextVx,
+        vyMs: nextVy,
+        tiltDeg: nextTilt,
+        fuelPct: nextFuel,
+        status: "landed",
+        failReason: null,
+      };
+    }
+
+    let failReason = "Impacto vertical forte demais (> 3,2 m/s).";
+    if (!tiltOk) failReason = "Módulo inclinado demais (> 15°) no toque.";
+    else if (!horizontalOk)
+      failReason = "Velocidade lateral alta demais (> 2,2 m/s).";
+    else if (!insidePad)
+      failReason = "Pousou fora da área segura da base lunar.";
+
+    return {
+      ...state,
+      xM: nextX,
+      altitudeM: 0,
+      vxMs: nextVx,
+      vyMs: nextVy,
+      tiltDeg: nextTilt,
+      fuelPct: nextFuel,
+      status: "crashed",
+      failReason,
+    };
+  }
+
+  return {
+    ...state,
+    xM: nextX,
+    altitudeM: Math.min(100, nextAlt),
+    vxMs: nextVx,
+    vyMs: nextVy,
+    tiltDeg: nextTilt,
+    fuelPct: nextFuel,
+    status: "flying",
+    failReason: null,
+  };
+}
+
+// 6. Satélite em Órbita (GM da Terra real)
+export const EARTH_RADIUS_KM = 6371;
+export const EARTH_GM_KM3_S2 = 398600.4418;
+
+export type SatelliteOrbitOutcome =
+  "reentry" | "closed-orbit" | "elliptical-high" | "escape";
+
+export interface SatelliteOrbitEval {
+  altitudeKm: number;
+  speedKms: number;
+  circularSpeedKms: number;
+  escapeSpeedKms: number;
+  ratioToCircular: number;
+  outcome: SatelliteOrbitOutcome;
+  labelPt: string;
+  explanationPt: string;
+  isSuccess: boolean;
+}
+
+export function evaluateSatelliteOrbit(
+  altitudeKm: number,
+  speedKms: number
+): SatelliteOrbitEval {
+  const safeAlt = Math.max(150, Math.min(36000, altitudeKm));
+  const safeSpeed = Math.max(3, Math.min(14, speedKms));
+  const rKm = EARTH_RADIUS_KM + safeAlt;
+  const circularSpeedKms = Math.sqrt(EARTH_GM_KM3_S2 / rKm);
+  const escapeSpeedKms = Math.SQRT2 * circularSpeedKms;
+  const ratioToCircular = safeSpeed / circularSpeedKms;
+
+  let outcome: SatelliteOrbitOutcome = "closed-orbit";
+  let labelPt = "Órbita fechada estável";
+  let explanationPt = `Excelente! Perto de ${circularSpeedKms.toFixed(2).replace(".", ",")} km/s a gravidade curva a trajetória na medida exata para uma órbita estável.`;
+  let isSuccess = true;
+
+  if (ratioToCircular < 0.94) {
+    outcome = "reentry";
+    labelPt = "Reentrada atmosférica";
+    explanationPt = `Velocidade baixa demais para ${safeAlt} km: a gravidade puxa o satélite de volta à atmosfera (precisa de ~${circularSpeedKms.toFixed(2).replace(".", ",")} km/s).`;
+    isSuccess = false;
+  } else if (safeSpeed >= escapeSpeedKms) {
+    outcome = "escape";
+    labelPt = "Escape gravitacional";
+    explanationPt = `Acima de ${escapeSpeedKms.toFixed(2).replace(".", ",")} km/s (velocidade de escape), o satélite deixa de orbitar a Terra e parte para o espaço interplanetário.`;
+    isSuccess = false;
+  } else if (ratioToCircular > 1.07) {
+    outcome = "elliptical-high";
+    labelPt = "Órbita muito elíptica";
+    explanationPt = `Acima da velocidade circular (${circularSpeedKms.toFixed(2).replace(".", ",")} km/s): o satélite entra em elipse alongada. Reduza um pouco para estabilizar.`;
+    isSuccess = false;
+  }
+
+  return {
+    altitudeKm: safeAlt,
+    speedKms: safeSpeed,
+    circularSpeedKms,
+    escapeSpeedKms,
+    ratioToCircular,
+    outcome,
+    labelPt,
+    explanationPt,
+    isSuccess,
+  };
+}

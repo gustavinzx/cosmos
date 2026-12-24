@@ -19,11 +19,13 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { AcademyMixedExercises } from "@/components/study/AcademyMixedExercises";
 import { BirthdaySkyPanel } from "@/components/study/BirthdaySkyPanel";
 import { CodexAndBadgesPanel } from "@/components/study/CodexAndBadgesPanel";
 import { LiveKahootPanel } from "@/components/study/LiveKahootPanel";
 import { SpaceMinigamesPanel } from "@/components/study/SpaceMinigamesPanel";
 import { cosmosSound } from "@/lib/game/sound-fx";
+import type { S3MinigameId } from "@/lib/study/minigame-contract";
 import {
   ALIEN_EASTER_EGG_MISSIONS,
   buildKahootDeck,
@@ -51,6 +53,8 @@ export interface CosmosAcademyHubProps {
   onClose?: () => void;
   onJumpToSpace?: () => void;
   onSummonAlien?: () => void;
+  initialTab?: AcademyTabId;
+  initialMinigameId?: S3MinigameId | null;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
@@ -61,8 +65,21 @@ export function CosmosAcademyHub({
   onClose,
   onJumpToSpace,
   onSummonAlien,
+  initialTab = "diario",
+  initialMinigameId = null,
 }: CosmosAcademyHubProps) {
-  const [activeTab, setActiveTab] = useState<AcademyTabId>("diario");
+  const [activeTabOverride, setActiveTabOverride] =
+    useState<AcademyTabId | null>(null);
+  const [targetMinigameOverride, setTargetMinigameOverride] = useState<
+    S3MinigameId | null | undefined
+  >(undefined);
+  const activeTab = activeTabOverride ?? initialTab;
+  const targetMinigameId =
+    targetMinigameOverride !== undefined
+      ? targetMinigameOverride
+      : initialMinigameId;
+  const setActiveTab = setActiveTabOverride;
+  const setTargetMinigameId = setTargetMinigameOverride;
   const [todayKey, setTodayKey] = useState("2026-01-01");
   const dailyDeck = useMemo(
     () => buildKahootDeck(`DIA-${todayKey}`, "misto").slice(0, 3),
@@ -383,60 +400,69 @@ export function CosmosAcademyHub({
       )}
 
       {activeTab === "trilhas" && !activeTrack && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {STUDY_TRACKS.map((track) => {
-            const done = progress.completedTracks.includes(track.id);
-            return (
-              <div
-                key={track.id}
-                className="flex flex-col justify-between rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full border-2 border-cosmos-ink bg-cosmos-cold px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-cosmos-ink">
-                      {track.badge}
-                    </span>
-                    <span className="font-mono text-[11px] font-bold text-cosmos-gold">
-                      +{track.xpReward} XP
-                    </span>
+        <div className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            {STUDY_TRACKS.map((track) => {
+              const done = progress.completedTracks.includes(track.id);
+              return (
+                <div
+                  key={track.id}
+                  className="flex flex-col justify-between rounded-2xl border-2 border-cosmos-ink bg-cosmos-bg p-4 shadow-ink-sm"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full border-2 border-cosmos-ink bg-cosmos-cold px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-cosmos-ink">
+                        {track.badge}
+                      </span>
+                      <span className="font-mono text-[11px] font-bold text-cosmos-gold">
+                        +{track.xpReward} XP
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-display text-lg font-black text-cosmos-text">
+                      {track.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-cosmos-text-muted">
+                      {track.subtitle}
+                    </p>
                   </div>
-                  <h3 className="mt-2 font-display text-lg font-black text-cosmos-text">
-                    {track.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-cosmos-text-muted">
-                    {track.subtitle}
-                  </p>
-                </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-cosmos-text-muted">
-                    {track.questions.length} lições rápidas
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => startTrack(track)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border-2 border-cosmos-ink px-4 py-1.5 font-mono text-xs font-extrabold shadow-ink-xs transition active:translate-y-0.5 ${
-                      done
-                        ? "bg-cosmos-success text-cosmos-ink"
-                        : "bg-cosmos-accent text-cosmos-ink hover:brightness-110"
-                    }`}
-                  >
-                    {done ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Revisar Trilha
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-3.5 w-3.5" />
-                        Iniciar Lição
-                      </>
-                    )}
-                  </button>
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] text-cosmos-text-muted">
+                      {track.questions.length} lições rápidas
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startTrack(track)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-cosmos-ink px-4 py-1.5 font-mono text-xs font-extrabold shadow-ink-xs transition active:translate-y-0.5 ${
+                        done
+                          ? "bg-cosmos-success text-cosmos-ink"
+                          : "bg-cosmos-accent text-cosmos-ink hover:brightness-110"
+                      }`}
+                    >
+                      {done ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Revisar Trilha
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5" />
+                          Iniciar Lição
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          <AcademyMixedExercises
+            onGainXp={(xp) => onGainXp(xp)}
+            onOpenMinigame={(gid) => {
+              setTargetMinigameId(gid);
+              setActiveTab("minijogos");
+            }}
+          />
         </div>
       )}
 
@@ -694,7 +720,10 @@ export function CosmosAcademyHub({
       {activeTab === "codice" && <CodexAndBadgesPanel progress={progress} />}
 
       {activeTab === "minijogos" && (
-        <SpaceMinigamesPanel onGainXp={(xp) => onGainXp(xp)} />
+        <SpaceMinigamesPanel
+          initialGameId={targetMinigameId}
+          onGainXp={(xp) => onGainXp(xp)}
+        />
       )}
 
       {activeTab === "meuceu" && <BirthdaySkyPanel />}

@@ -1719,6 +1719,11 @@ export function CosmosGameHub({
           collectedStars={collectedStars}
           discoveredToys={exhibits.discoveredToys}
           onClose={() => setMapOpen(false)}
+          onOpenGalacticMap={() => {
+            cosmosSound.playUiClick();
+            setMapOpen(false);
+            router.push("/mapa-universo");
+          }}
           onTeleportStation={handleTeleportToStation}
           onJumpSector={(sec) => {
             setMapOpen(false);

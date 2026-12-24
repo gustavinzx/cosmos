@@ -16,7 +16,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SpaceNewsArticle } from "@/app/api/space-news/route";
 import { ClassifiedFilesPanel } from "@/components/culture/ClassifiedFilesPanel";
+import { MinigameRunnerShell } from "@/components/study/MinigameRunnerShell";
+import { SwipeFactOrFakeGame } from "@/components/study/minigames/MemoryAndSwipeGames";
 import { CLASSIFIED_FILES } from "@/lib/culture/classified-files";
+import { getMinigameMetadata } from "@/lib/study/minigame-contract";
 import {
   ALIEN_ENIGMAS,
   COSMIC_BOOKS,
@@ -42,6 +45,7 @@ export function CosmicCultureHub({
   onJumpToSpace,
 }: CosmicCultureHubProps = {}) {
   const [activeTab, setActiveTab] = useState<CultureTabId>("mitos");
+  const [mitosMode, setMitosMode] = useState<"dossies" | "deslize">("dossies");
   const [classifiedCount, setClassifiedCount] = useState(0);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => new Set());
   const [selectedAnswers, setSelectedAnswers] = useState<
@@ -534,7 +538,44 @@ export function CosmicCultureHub({
           ABA 5: NOTÍCIAS REAIS DO ESPAÇO (SPACEFLIGHT NEWS API V4)
          ============================================================ */}
       {activeTab === "mitos" && (
-        <ClassifiedFilesPanel onProgressChange={setClassifiedCount} />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={mitosMode === "dossies"}
+              onClick={() => setMitosMode("dossies")}
+              className={`cosmos-toon-btn px-3.5 py-2 text-xs font-bold ${
+                mitosMode === "dossies"
+                  ? "bg-cosmos-gold text-cosmos-ink"
+                  : "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
+              }`}
+            >
+              Lista de Dossiês ({CLASSIFIED_FILES.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={mitosMode === "deslize"}
+              onClick={() => setMitosMode("deslize")}
+              className={`cosmos-toon-btn px-3.5 py-2 text-xs font-bold ${
+                mitosMode === "deslize"
+                  ? "bg-cosmos-gold text-cosmos-ink"
+                  : "bg-cosmos-surface text-cosmos-text hover:bg-cosmos-elevated"
+              }`}
+            >
+              Jogo: Fato ou Fake em Deslize
+            </button>
+          </div>
+          {mitosMode === "dossies" ? (
+            <ClassifiedFilesPanel onProgressChange={setClassifiedCount} />
+          ) : (
+            <MinigameRunnerShell
+              meta={getMinigameMetadata("fato-ou-fake")}
+              onComplete={() => {}}
+            >
+              {(ctrl) => <SwipeFactOrFakeGame {...ctrl} />}
+            </MinigameRunnerShell>
+          )}
+        </div>
       )}
 
       {activeTab === "noticias" && (
