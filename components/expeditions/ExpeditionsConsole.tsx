@@ -6,18 +6,21 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  Compass,
   ExternalLink,
   Eye,
   Navigation,
   Pause,
   Play,
   Radio,
+  Rocket,
   RotateCcw,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RadioDeck } from "@/components/game/RadioDeck";
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
@@ -698,6 +701,35 @@ export function ExpeditionsConsole() {
 
   return (
     <div className="space-y-6">
+      {/* Atalho integrado S5: Cabine 3D (Sistema Solar) e Mapa 2D (Além do Sistema Solar) */}
+      <div className="cosmos-toon-panel flex flex-wrap items-center justify-between gap-3 bg-cosmos-surface/95 p-4">
+        <div className="space-y-0.5">
+          <p className="font-mono text-[10px] font-bold uppercase text-cosmos-cold">
+            Expedições 2.0 integradas
+          </p>
+          <p className="text-xs text-cosmos-text-muted sm:text-sm">
+            Voe esta expedição dentro do foguete 3D ou salte além da Heliopausa
+            no Mapa do Universo 2D (viagem simulada).
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/sistema-solar?modo=foguete&expedicao=${expedition.id}`}
+            className="cosmos-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold"
+          >
+            <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Pilotar esta expedição na Cabine 3D</span>
+          </Link>
+          <Link
+            href="/mapa-universo?destino=proxima-centauri&salto=1"
+            className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-cold px-3.5 py-2 font-mono text-xs font-bold text-cosmos-ink"
+          >
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Além do Sistema Solar (Mapa 2D · Simulado)</span>
+          </Link>
+        </div>
+      </div>
+
       {/* Barra de salvar/retomar progresso local */}
       {savedBanner && savedExpMeta && (
         <div

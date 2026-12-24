@@ -11,6 +11,7 @@ import type {
   RocketJumpCommand,
   TeleportCommand,
 } from "@/components/game/CosmosGameScene";
+import { RocketExpeditionOverlay } from "@/components/expeditions/RocketExpeditionOverlay";
 import { CosmosWelcomeIntro } from "@/components/game/CosmosWelcomeIntro";
 import { DestinationInspectorDrawer } from "@/components/game/hub/DestinationInspectorDrawer";
 import { GameBottomHud } from "@/components/game/hub/GameBottomHud";
@@ -37,6 +38,10 @@ import { useCosmosSquad } from "@/components/game/hub/useCosmosSquad";
 import { NaveStationTerminal } from "@/components/nave/NaveStationTerminal";
 import { useShipPanel } from "@/components/nave/ShipPanelProvider";
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
+import {
+  mapLiveTelemetryToLiveSpaceInput,
+  parseExpeditionQueryParam,
+} from "@/lib/expeditions/engine";
 import {
   detectBrowserPerformanceProfile,
   type PerformanceProfile,
@@ -147,6 +152,9 @@ export function CosmosGameHub({
   const [mapOpen, setMapOpen] = useState(false);
   const [simpleModeOpen, setSimpleModeOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [expeditionOpen, setExpeditionOpen] = useState(false);
+  const [activeExpeditionId, setActiveExpeditionId] = useState("terra-lua");
+  const [rocketCockpitView, setRocketCockpitView] = useState(true);
   const [albumOpen, setAlbumOpen] = useState(false);
   const [throttleTier, setThrottleTier] = useState(1);
   const [galaxyTourIndex, setGalaxyTourIndex] = useState<number | null>(null);
@@ -350,8 +358,17 @@ export function CosmosGameHub({
       if (initialView === "solar") {
         const params = new URLSearchParams(window.location.search);
         const mode = parseSolarModeParam(params.get("modo"));
-        setSolarMode(mode);
-        setRocketFlightMode(mode === "foguete");
+        const expParam = parseExpeditionQueryParam(params.get("expedicao"));
+        if (expParam) {
+          setSolarMode("foguete");
+          setRocketFlightMode(true);
+          setActiveExpeditionId(expParam);
+          setExpeditionOpen(true);
+          setRocketCockpitView(true);
+        } else {
+          setSolarMode(mode);
+          setRocketFlightMode(mode === "foguete");
+        }
       }
       try {
         const saved = window.localStorage.getItem(STARS_STORAGE_KEY);
@@ -893,6 +910,7 @@ export function CosmosGameHub({
     cultureOpen,
     simpleModeOpen,
     settingsOpen,
+    expeditionOpen,
     albumOpen,
     mapOpen,
     terminalOpen,
@@ -907,6 +925,7 @@ export function CosmosGameHub({
     setCultureOpen,
     setSimpleModeOpen,
     setSettingsOpen,
+    setExpeditionOpen,
     setAlbumOpen,
     setMapOpen,
     setTerminalOpen,
@@ -990,31 +1009,42 @@ export function CosmosGameHub({
     nearby,
   ]);
 
-  const handleStartGalaxyTour = useCallback(() => {
-    const firstGal = GALAXY_DESTINATIONS[0];
-    if (!firstGal) return;
-    cosmosSound.playSectorWarp();
+  const expeditionLiveInput = useMemo(
+    () => mapLiveTelemetryToLiveSpaceInput(live.spaceWeather, live.asteroids),
+    [live.spaceWeather, live.asteroids]
+  );
+
+  const handleToggleExpeditionOverlay = useCallback(() => {
+    cosmosSound.playUiClick();
+    setMapOpen(false);
+    setSettingsOpen(false);
+    setSimpleModeOpen(false);
     setSelectedDestinationId(null);
-    setViewMode("solar");
-    setSolarMode("foguete");
-    setRocketFlightMode(true);
-    setThrottleTier(4);
-    setActiveSpaceSector("galaxias");
-    setGalaxyTourIndex(0);
-    setAutopilotTargetId(firstGal.id);
-    setRocketJumpCommand({
-      pos: [
-        firstGal.spacePos[0] * 0.65,
-        firstGal.spacePos[1] + 8,
-        firstGal.spacePos[2] * 0.65,
-      ],
-      yaw: Math.atan2(-firstGal.spacePos[0], -firstGal.spacePos[2]),
-      nonce: Date.now(),
+    setExpeditionOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setViewMode("solar");
+        setSolarMode("foguete");
+        setRocketFlightMode(true);
+      }
+      return next;
     });
-    showToast(
-      `Passeio Galáctico (1/${GALAXY_DESTINATIONS.length}): indo para ${firstGal.namePt} — viagem simulada`
-    );
-  }, [showToast]);
+  }, []);
+
+  const handleOpenDeepSpaceMap = useCallback(
+    (nodeId?: string, autoJump = true) => {
+      cosmosSound.playSectorWarp();
+      setExpeditionOpen(false);
+      setMapOpen(false);
+      setSettingsOpen(false);
+      setSimpleModeOpen(false);
+      const url = nodeId
+        ? `/mapa-universo?destino=${encodeURIComponent(nodeId)}${autoJump ? "&salto=1" : ""}`
+        : "/mapa-universo";
+      router.push(url);
+    },
+    [router]
+  );
 
   const handleNextGalaxyInTour = useCallback(() => {
     if (galaxyTourIndex === null) return;
@@ -1175,6 +1205,13 @@ export function CosmosGameHub({
           guidedTourStep={guidedTourStep}
           autopilotTargetId={autopilotTargetId}
           rocketFlightMode={rocketFlightMode}
+          rocketCockpitView={
+            viewMode === "solar" &&
+            solarMode === "foguete" &&
+            expeditionOpen &&
+            rocketCockpitView &&
+            !selectedDestinationId
+          }
           cameraMode={cameraMode}
           selectedDestinationId={selectedDestinationId}
           surfaceDestination={surfaceDestination}
@@ -1369,6 +1406,7 @@ export function CosmosGameHub({
           academyOpen={academyOpen}
           cultureOpen={cultureOpen}
           settingsOpen={settingsOpen}
+          expeditionOpen={expeditionOpen}
           academyProgress={exhibits.academyProgress}
           liteMode={liteMode}
           autoLiteTriggered={autoLiteTriggered}
@@ -1431,6 +1469,8 @@ export function CosmosGameHub({
             setSimpleModeOpen((prev) => !prev);
           }}
           onJumpToSector={handleJumpToSector}
+          onToggleExpeditionOverlay={handleToggleExpeditionOverlay}
+          onOpenDeepSpaceMap={handleOpenDeepSpaceMap}
           onOpenPlanetChallenge={() => {
             cosmosSound.playUiClick();
             setPlanetChallengePicked(null);
@@ -1461,6 +1501,7 @@ export function CosmosGameHub({
         guidedTourStep={guidedTourStep}
         terminalOpen={terminalOpen}
         externalPanelOpen={isPanelOpen}
+        expeditionOpen={expeditionOpen}
         mapOpen={mapOpen}
         simpleModeOpen={simpleModeOpen}
         settingsOpen={settingsOpen}
@@ -1497,8 +1538,7 @@ export function CosmosGameHub({
           cosmosSound.playUiClick();
           showToast(`Manete: ${ROCKET_THROTTLE_TIERS[tier]?.label ?? "1×"}`);
         }}
-        onStartGalaxyTour={handleStartGalaxyTour}
-        onStopGalaxyTour={handleStopGalaxyTour}
+        onOpenDeepSpaceMap={handleOpenDeepSpaceMap}
         onCapturePhoto={handleCaptureTelescopePhoto}
         onOpenAlbum={() => setAlbumOpen(true)}
         onJoystickChange={(x, y) => {
@@ -1524,6 +1564,37 @@ export function CosmosGameHub({
           setSurfaceDetailsOpen(true);
         }}
       />
+
+      {viewMode === "solar" &&
+        expeditionOpen &&
+        !mapOpen &&
+        !settingsOpen &&
+        !simpleModeOpen && (
+          <RocketExpeditionOverlay
+            initialExpeditionId={activeExpeditionId}
+            liveInput={expeditionLiveInput}
+            cockpitCamera={rocketCockpitView}
+            reducedMotion={reducedMotion}
+            liteMode={liteMode || autoLiteTriggered}
+            onToggleCockpitCamera={() => setRocketCockpitView((prev) => !prev)}
+            onSyncRocketFlight={(targetBodyId, tier) => {
+              setSelectedDestinationId(null);
+              setActiveSpaceSector("sistema-solar");
+              setSolarMode("foguete");
+              setRocketFlightMode(true);
+              setThrottleTier(tier);
+              setAutopilotTargetId(targetBodyId);
+            }}
+            onInspectBody={(bodyId) => {
+              setExpeditionOpen(false);
+              setSelectedDestinationId(bodyId);
+            }}
+            onLaunch2DMapJump={(mapNodeId) =>
+              handleOpenDeepSpaceMap(mapNodeId, true)
+            }
+            onClose={() => setExpeditionOpen(false)}
+          />
+        )}
 
       {(viewMode === "solar" || viewMode === "surface") &&
         focusedDestination && (

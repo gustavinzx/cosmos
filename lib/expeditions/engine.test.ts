@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { UNIVERSE_MAP_NODES } from "../universe/map-2d-data.ts";
 import {
   COSMOS_EXPEDITIONS,
+  DEEP_SPACE_2D_EXPEDITIONS,
   advanceFlightState,
   buildLiveMissionEvents,
   computeOneWayLightDelaySec,
@@ -11,6 +13,9 @@ import {
   computeRoundTripLightDelaySec,
   formatRadioDelay,
   interpolateExpeditionDistanceKm,
+  mapLiveTelemetryToLiveSpaceInput,
+  parseExpeditionQueryParam,
+  resolveExpeditionRocketTarget,
 } from "./engine.ts";
 import { parseExpeditionProgress } from "./storage.ts";
 
@@ -141,5 +146,79 @@ describe("Expedições Cinematográficas 2.0 (lib/expeditions)", () => {
     assert.ok(
       fallback.every((ev) => /Evento simulado/i.test(ev.sourceLabelPt))
     );
+  });
+
+  it("resolve alvo de foguete 3D e handoff 2D na Heliopausa", () => {
+    const moon = resolveExpeditionRocketTarget("terra-lua", 0);
+    assert.equal(moon.targetBodyId, "terra");
+    assert.equal(moon.throttleTier, 1);
+    assert.equal(moon.suggest2DMapHandoff, false);
+    assert.equal(moon.mapNodeId, null);
+
+    const mars = resolveExpeditionRocketTarget("marte-hohmann", 2);
+    assert.equal(mars.targetBodyId, "marte");
+    assert.equal(mars.throttleTier, 2);
+    assert.equal(mars.suggest2DMapHandoff, false);
+
+    const europa = resolveExpeditionRocketTarget("europa-clipper", 1);
+    assert.equal(europa.targetBodyId, "jupiter");
+    assert.equal(europa.throttleTier, 2);
+
+    const saturn = resolveExpeditionRocketTarget("saturno-cassini", 0);
+    assert.equal(saturn.targetBodyId, "saturno");
+    assert.equal(saturn.throttleTier, 2);
+
+    const voyagerMid = resolveExpeditionRocketTarget("heliopausa-voyager", 1);
+    assert.equal(voyagerMid.targetBodyId, "netuno");
+    assert.equal(voyagerMid.throttleTier, 3);
+    assert.equal(voyagerMid.suggest2DMapHandoff, false);
+    assert.equal(voyagerMid.mapNodeId, "heliopausa-voyager-1");
+
+    const voyagerEnd = resolveExpeditionRocketTarget("heliopausa-voyager", 2);
+    assert.equal(voyagerEnd.suggest2DMapHandoff, true);
+    assert.equal(voyagerEnd.mapNodeId, "heliopausa-voyager-1");
+  });
+
+  it("valida query param ?expedicao= e converte telemetria viva", () => {
+    assert.equal(parseExpeditionQueryParam("marte-hohmann"), "marte-hohmann");
+    assert.equal(
+      parseExpeditionQueryParam("  HELIOpausa-voyager  "),
+      "heliopausa-voyager"
+    );
+    assert.equal(parseExpeditionQueryParam("invalida"), null);
+    assert.equal(parseExpeditionQueryParam(null), null);
+
+    const offline = mapLiveTelemetryToLiveSpaceInput(null, null);
+    assert.equal(offline.liveDataAvailable, false);
+    assert.equal(offline.cmeCount, 0);
+
+    const online = mapLiveTelemetryToLiveSpaceInput(
+      { cmes: [{}, {}], flares: [{ classType: "M1.4" }] },
+      { closestAsteroid: { name: "(2026 XY)", missDistanceLunar: 7.2 } }
+    );
+    assert.equal(online.liveDataAvailable, true);
+    assert.equal(online.cmeCount, 2);
+    assert.equal(online.maxFlareClass, "M1.4");
+    assert.equal(online.closestAsteroidName, "(2026 XY)");
+    assert.equal(online.closestAsteroidLd, 7.2);
+  });
+
+  it("garante destinos além do Sistema Solar como simulados e ligados ao Mapa 2D", () => {
+    assert.equal(DEEP_SPACE_2D_EXPEDITIONS.length, 4);
+    const mapIds = new Set(UNIVERSE_MAP_NODES.map((n) => n.id));
+    for (const dest of DEEP_SPACE_2D_EXPEDITIONS) {
+      assert.equal(dest.isSimulated, true);
+      assert.ok(dest.source.url.startsWith("https://"));
+      assert.ok(
+        mapIds.has(dest.mapNodeId),
+        `mapNodeId ausente em UNIVERSE_MAP_NODES: ${dest.mapNodeId}`
+      );
+      assert.ok(dest.distanceLy > 0);
+    }
+    const voyager = COSMOS_EXPEDITIONS.find(
+      (e) => e.id === "heliopausa-voyager"
+    )!;
+    assert.ok(voyager.beyondSolarHandoff);
+    assert.ok(mapIds.has(voyager.beyondSolarHandoff.mapNodeId));
   });
 });

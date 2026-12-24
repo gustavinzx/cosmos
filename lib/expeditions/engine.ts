@@ -13,18 +13,42 @@ export interface ExpeditionLeg {
   sceneTheme: "earthrise" | "mars" | "europa" | "saturn" | "pale-blue-dot";
 }
 
+export interface ExpeditionBeyondSolarHandoff {
+  mapNodeId: string;
+  mapBandId:
+    "heliopausa-oort" | "estrelas-proximas" | "via-lactea" | "grupo-local";
+  labelPt: string;
+  notePt: string;
+}
+
 export interface ExpeditionDefinition {
   id: string;
   titlePt: string;
   subtitlePt: string;
   targetNamePt: string;
+  solarTargetId: "terra" | "marte" | "jupiter" | "saturno" | "netuno";
   missionRefPt: string;
   spacecraftModelPath: string;
   spacecraftLabelPt: string;
   accentToken: string;
   secondaryToken: string;
   maxDistanceKm: number;
+  beyondSolarHandoff?: ExpeditionBeyondSolarHandoff;
   legs: readonly ExpeditionLeg[];
+  source: {
+    name: string;
+    url: string;
+  };
+}
+
+export interface DeepSpace2DExpedition {
+  id: string;
+  mapNodeId: string;
+  titlePt: string;
+  subtitlePt: string;
+  distanceLy: number;
+  oneWayLightLabel: string;
+  isSimulated: true;
   source: {
     name: string;
     url: string;
@@ -87,6 +111,7 @@ export const COSMOS_EXPEDITIONS: readonly ExpeditionDefinition[] = [
     titlePt: "Operação Nascer da Terra",
     subtitlePt: "Órbita terrestre → inserção lunar",
     targetNamePt: "Lua",
+    solarTargetId: "terra",
     missionRefPt: "Referência histórica: Apollo 8 (1968)",
     spacecraftModelPath: "/models/nasa-apollo-lm.glb",
     spacecraftLabelPt: "Módulo Lunar Apollo (modelo NASA 3D)",
@@ -147,6 +172,7 @@ export const COSMOS_EXPEDITIONS: readonly ExpeditionDefinition[] = [
     titlePt: "Transferência Hohmann até Marte",
     subtitlePt: "Janela sinódica → Cratera Jezero",
     targetNamePt: "Marte",
+    solarTargetId: "marte",
     missionRefPt: "Referência: NASA Mars Exploration Program",
     spacecraftModelPath: "/models/nasa-mars-rover.glb",
     spacecraftLabelPt: "Conjunto Marte (modelo NASA 3D)",
@@ -207,6 +233,7 @@ export const COSMOS_EXPEDITIONS: readonly ExpeditionDefinition[] = [
     titlePt: "Sobrevoo de Europa (Júpiter)",
     subtitlePt: "Além do cinturão → lua oceânica",
     targetNamePt: "Europa",
+    solarTargetId: "jupiter",
     missionRefPt: "Referência: NASA Europa Clipper / Juno",
     spacecraftModelPath: "/models/nasa-juno.glb",
     spacecraftLabelPt: "Sonda Joviana Juno (modelo NASA 3D)",
@@ -267,6 +294,7 @@ export const COSMOS_EXPEDITIONS: readonly ExpeditionDefinition[] = [
     titlePt: "Grande Finale nos Anéis de Saturno",
     subtitlePt: "9,5 UA → mergulho entre os anéis",
     targetNamePt: "Saturno",
+    solarTargetId: "saturno",
     missionRefPt: "Referência: NASA/ESA/ASI Cassini-Huygens",
     spacecraftModelPath: "/models/nasa-cassini.glb",
     spacecraftLabelPt: "Sonda Cassini-Huygens (modelo NASA 3D)",
@@ -327,12 +355,20 @@ export const COSMOS_EXPEDITIONS: readonly ExpeditionDefinition[] = [
     titlePt: "Heliopausa & Pálido Ponto Azul",
     subtitlePt: "40 UA → 122 UA (meio interestelar)",
     targetNamePt: "Espaço Interestelar",
+    solarTargetId: "netuno",
     missionRefPt: "Referência: NASA/JPL Voyager 1",
     spacecraftModelPath: "/models/nasa-voyager.glb",
     spacecraftLabelPt: "Sonda Voyager 1 (modelo NASA 3D)",
     accentToken: COSMOS_COLORS.coldData,
     secondaryToken: COSMOS_COLORS.lineStrong,
     maxDistanceKm: 18_250_000_000,
+    beyondSolarHandoff: {
+      mapNodeId: "heliopausa-voyager-1",
+      mapBandId: "heliopausa-oort",
+      labelPt: "Continuar além da Heliopausa no Mapa 2D (Viagem simulada)",
+      notePt:
+        "Acima de 122 UA, a jornada interestelar segue no Mapa do Universo 2D em escala logarítmica.",
+    },
     source: {
       name: "NASA Science — Voyager Interstellar Mission",
       url: "https://science.nasa.gov/mission/voyager/",
@@ -383,6 +419,141 @@ export const COSMOS_EXPEDITIONS: readonly ExpeditionDefinition[] = [
     ],
   },
 ];
+
+export const DEEP_SPACE_2D_EXPEDITIONS: readonly DeepSpace2DExpedition[] = [
+  {
+    id: "proxima-centauri-2d",
+    mapNodeId: "proxima-centauri",
+    titlePt: "Salto a Proxima Centauri",
+    subtitlePt: "Estrela mais próxima do Sol · Proxima b",
+    distanceLy: 4.24,
+    oneWayLightLabel: "4,24 anos",
+    isSimulated: true,
+    source: {
+      name: "NASA Exoplanet Catalog",
+      url: "https://science.nasa.gov/exoplanet-catalog/proxima-centauri-b/",
+    },
+  },
+  {
+    id: "trappist-1-2d",
+    mapNodeId: "trappist-1",
+    titlePt: "Sistema TRAPPIST-1",
+    subtitlePt: "7 planetas rochosos ao redor de anã ultrafria",
+    distanceLy: 40.7,
+    oneWayLightLabel: "40,7 anos",
+    isSimulated: true,
+    source: {
+      name: "NASA Science — TRAPPIST-1",
+      url: "https://science.nasa.gov/exoplanet-catalog/trappist-1-e/",
+    },
+  },
+  {
+    id: "centro-galactico-2d",
+    mapNodeId: "sagitario-a",
+    titlePt: "Centro da Via Láctea · Sagitário A*",
+    subtitlePt: "Buraco negro supermassivo no núcleo galáctico",
+    distanceLy: 26_000,
+    oneWayLightLabel: "~26.000 anos",
+    isSimulated: true,
+    source: {
+      name: "Event Horizon Telescope / ESO",
+      url: "https://www.eso.org/public/news/eso2208-eht-mw/",
+    },
+  },
+  {
+    id: "andromeda-2d",
+    mapNodeId: "andromeda",
+    titlePt: "Galáxia de Andrômeda (M31)",
+    subtitlePt:
+      "Vizinha espiral do Grupo Local · Sem planetas confirmados fora da Via Láctea",
+    distanceLy: 2_537_000,
+    oneWayLightLabel: "~2,54 milhões de anos",
+    isSimulated: true,
+    source: {
+      name: "NASA Science — Andromeda",
+      url: "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/",
+    },
+  },
+];
+
+export interface ExpeditionRocketTarget {
+  targetBodyId: ExpeditionDefinition["solarTargetId"];
+  throttleTier: number;
+  suggest2DMapHandoff: boolean;
+  mapNodeId: string | null;
+}
+
+export function resolveExpeditionRocketTarget(
+  expeditionId: string,
+  legIdx: number
+): ExpeditionRocketTarget {
+  const exp = getExpeditionById(expeditionId) ?? COSMOS_EXPEDITIONS[0];
+  const safeLeg = Math.max(0, Math.min(exp.legs.length - 1, legIdx));
+  const throttleTier =
+    exp.id === "terra-lua" ? 1 : exp.id === "heliopausa-voyager" ? 3 : 2;
+  const handoff = exp.beyondSolarHandoff;
+  return {
+    targetBodyId: exp.solarTargetId,
+    throttleTier,
+    suggest2DMapHandoff: Boolean(handoff) && safeLeg >= exp.legs.length - 1,
+    mapNodeId: handoff?.mapNodeId ?? null,
+  };
+}
+
+export function parseExpeditionQueryParam(
+  raw: string | null | undefined
+): string | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase();
+  const match = COSMOS_EXPEDITIONS.find((e) => e.id === normalized);
+  return match ? match.id : null;
+}
+
+export function mapLiveTelemetryToLiveSpaceInput(
+  weather:
+    | {
+        cmes?: unknown[];
+        flares?: Array<{ classType?: string }>;
+      }
+    | null
+    | undefined,
+  asteroids:
+    | {
+        closestAsteroid?: {
+          name?: string;
+          missDistanceLunar?: number;
+        } | null;
+        asteroids?: Array<{
+          name?: string;
+          missDistanceLunar?: number;
+        }>;
+      }
+    | null
+    | undefined
+): LiveSpaceInput {
+  const hasWeather = Boolean(weather);
+  const firstAst = asteroids?.closestAsteroid ?? asteroids?.asteroids?.[0];
+  const hasAst = Boolean(firstAst);
+  if (!hasWeather && !hasAst) {
+    return {
+      cmeCount: 0,
+      maxFlareClass: null,
+      closestAsteroidName: null,
+      closestAsteroidLd: null,
+      liveDataAvailable: false,
+    };
+  }
+  return {
+    cmeCount: weather?.cmes?.length ?? 0,
+    maxFlareClass: weather?.flares?.[0]?.classType ?? null,
+    closestAsteroidName: firstAst?.name ?? null,
+    closestAsteroidLd:
+      typeof firstAst?.missDistanceLunar === "number"
+        ? firstAst.missDistanceLunar
+        : null,
+    liveDataAvailable: true,
+  };
+}
 
 export function getExpeditionById(id: string): ExpeditionDefinition | null {
   return COSMOS_EXPEDITIONS.find((e) => e.id === id) ?? null;

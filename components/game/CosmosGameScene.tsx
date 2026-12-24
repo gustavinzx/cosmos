@@ -138,6 +138,7 @@ export interface CosmosGameSceneProps {
   guidedTourStep: number | null;
   autopilotTargetId: string | null;
   rocketFlightMode: boolean;
+  rocketCockpitView?: boolean;
   cameraMode: GameCameraMode;
   selectedDestinationId: string | null;
   surfaceDestination: CosmicDestinationSpec | null;
@@ -1413,21 +1414,43 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
         }
 
         const spdAbs = Math.abs(rocketSpeedRef.current);
-        const targetFov =
-          spdAbs > 90 ? 72 : input.sprint && thrustInput > 0 ? 66 : 56;
+        const targetFov = props.rocketCockpitView
+          ? spdAbs > 90
+            ? 74
+            : 62
+          : spdAbs > 90
+            ? 72
+            : input.sprint && thrustInput > 0
+              ? 66
+              : 56;
         applyFov(activeCam, targetFov);
-        tmpDesiredCam.set(
-          rocketPosRef.current.x - fwdX * 11.2,
-          rocketPosRef.current.y + 4.4,
-          rocketPosRef.current.z - fwdZ * 11.2
-        );
-        activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 6.5));
-        tmpCamTarget.set(
-          rocketPosRef.current.x + fwdX * 7,
-          rocketPosRef.current.y + 0.6,
-          rocketPosRef.current.z + fwdZ * 7
-        );
-        activeCam.lookAt(tmpCamTarget);
+        if (props.rocketCockpitView) {
+          tmpDesiredCam.set(
+            rocketPosRef.current.x + fwdX * 1.45,
+            rocketPosRef.current.y + 0.55,
+            rocketPosRef.current.z + fwdZ * 1.45
+          );
+          tmpCamTarget.set(
+            rocketPosRef.current.x + fwdX * 26,
+            rocketPosRef.current.y + 0.25 + rocketPitchRef.current * 14,
+            rocketPosRef.current.z + fwdZ * 26
+          );
+          activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 10));
+          activeCam.lookAt(tmpCamTarget);
+        } else {
+          tmpDesiredCam.set(
+            rocketPosRef.current.x - fwdX * 11.2,
+            rocketPosRef.current.y + 4.4,
+            rocketPosRef.current.z - fwdZ * 11.2
+          );
+          activeCam.position.lerp(tmpDesiredCam, Math.min(1, dt * 6.5));
+          tmpCamTarget.set(
+            rocketPosRef.current.x + fwdX * 7,
+            rocketPosRef.current.y + 0.6,
+            rocketPosRef.current.z + fwdZ * 7
+          );
+          activeCam.lookAt(tmpCamTarget);
+        }
 
         // Radar de proximidade em TODOS os 19 destinos (Sistema Solar, Exoplanetas e Galáxias!)
         let closestDestId: string | null = null;
@@ -2308,7 +2331,11 @@ function CosmosGameStage(props: CosmosGameSceneProps) {
             rocketRef={rocketGroupRef}
             flameRef={rocketFlameRef}
             toonGradient={atlas.toonGradient}
-            visible={props.rocketFlightMode && !props.selectedDestinationId}
+            visible={
+              props.rocketFlightMode &&
+              !props.selectedDestinationId &&
+              !props.rocketCockpitView
+            }
           />
 
           {/* SETORES 2 (EXOPLANETAS) E 3 (OUTRAS GALÁXIAS) + RASTRO DO FOGUETE! */}

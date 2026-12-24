@@ -120,6 +120,14 @@ export function GameMapModal({
           </button>
           <div className="flex flex-wrap gap-2">
             <Link
+              href="/sistema-solar?modo=foguete&expedicao=terra-lua"
+              onClick={onClose}
+              className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-gold px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-ink hover:bg-cosmos-cream"
+            >
+              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Expedições 2.0 no Foguete 3D</span>
+            </Link>
+            <Link
               href="/universo/lua"
               onClick={onClose}
               className="cosmos-toon-btn bg-cosmos-elevated px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-gold hover:bg-cosmos-gold hover:text-cosmos-ink"

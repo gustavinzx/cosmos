@@ -6,6 +6,7 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  Compass,
   Flame,
   FlaskConical,
   Globe2,
@@ -59,6 +60,7 @@ interface GameTopHudProps {
   academyOpen: boolean;
   cultureOpen: boolean;
   settingsOpen: boolean;
+  expeditionOpen?: boolean;
   academyProgress: CosmosAcademyProgress;
   liteMode: boolean;
   autoLiteTriggered: boolean;
@@ -81,6 +83,8 @@ interface GameTopHudProps {
   onToggleSimpleMode: () => void;
   onJumpToSector: (sec: CosmicSectorId) => void;
   onOpenPlanetChallenge: () => void;
+  onToggleExpeditionOverlay?: () => void;
+  onOpenDeepSpaceMap?: (nodeId?: string, autoJump?: boolean) => void;
 }
 
 /**
@@ -396,7 +400,11 @@ export function GameTopHud(p: GameTopHudProps) {
         !p.mapOpen &&
         !p.simpleModeOpen &&
         !p.settingsOpen && (
-          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          <div
+            className={`flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 ${
+              p.expeditionOpen ? "sm:justify-start sm:pr-[412px]" : ""
+            }`}
+          >
             {!p.selectedDestinationId && (
               <div
                 role="tablist"
@@ -474,6 +482,41 @@ export function GameTopHud(p: GameTopHudProps) {
                   className="rounded-lg border border-cosmos-ink bg-cosmos-surface px-1.5 py-0.5 font-mono text-[11px] text-cosmos-text"
                 />
               </label>
+            )}
+
+            {p.onToggleExpeditionOverlay && (
+              <button
+                type="button"
+                aria-pressed={Boolean(p.expeditionOpen)}
+                onClick={p.onToggleExpeditionOverlay}
+                className={`cosmos-toon-btn pointer-events-auto inline-flex items-center gap-1 rounded-tag px-2.5 py-1 font-display text-[11px] font-bold sm:text-xs ${
+                  p.expeditionOpen
+                    ? "bg-cosmos-gold text-cosmos-ink"
+                    : "bg-cosmos-surface/95 text-cosmos-gold hover:bg-cosmos-elevated"
+                }`}
+              >
+                <Rocket className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Expedições 2.0</span>
+              </button>
+            )}
+
+            {p.onOpenDeepSpaceMap && (
+              <button
+                type="button"
+                onClick={() =>
+                  p.onOpenDeepSpaceMap?.("proxima-centauri", false)
+                }
+                title="Viagens além do Sistema Solar usam o Mapa do Universo 2D (simuladas)"
+                className="cosmos-toon-btn pointer-events-auto inline-flex items-center gap-1 rounded-tag bg-cosmos-surface/95 px-2.5 py-1 font-display text-[11px] font-bold text-cosmos-cold hover:bg-cosmos-elevated sm:text-xs"
+              >
+                <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden md:inline">
+                  {p.expeditionOpen
+                    ? "Mapa 2D · Além do Sol"
+                    : "Além do Sistema Solar · Mapa 2D"}
+                </span>
+                <span className="md:hidden">Mapa 2D</span>
+              </button>
             )}
           </div>
         )}

@@ -35,6 +35,7 @@ interface GameBottomHudProps {
   guidedTourStep: number | null;
   terminalOpen: boolean;
   externalPanelOpen?: boolean;
+  expeditionOpen?: boolean;
   mapOpen: boolean;
   simpleModeOpen: boolean;
   settingsOpen: boolean;
@@ -55,8 +56,7 @@ interface GameBottomHudProps {
   galaxyTourActive: boolean;
   albumCount: number;
   onChangeThrottle: (tier: number) => void;
-  onStartGalaxyTour: () => void;
-  onStopGalaxyTour: () => void;
+  onOpenDeepSpaceMap?: (nodeId?: string, autoJump?: boolean) => void;
   onCapturePhoto: () => void;
   onOpenAlbum: () => void;
   onJoystickChange: (x: number, y: number) => void;
@@ -77,6 +77,7 @@ export function GameBottomHud({
   guidedTourStep,
   terminalOpen,
   externalPanelOpen = false,
+  expeditionOpen = false,
   mapOpen,
   simpleModeOpen,
   settingsOpen,
@@ -94,11 +95,9 @@ export function GameBottomHud({
   radarArrowRef,
   speedTextRef,
   throttleTier,
-  galaxyTourActive,
   albumCount,
   onChangeThrottle,
-  onStartGalaxyTour,
-  onStopGalaxyTour,
+  onOpenDeepSpaceMap,
   onCapturePhoto,
   onOpenAlbum,
   onJoystickChange,
@@ -115,6 +114,7 @@ export function GameBottomHud({
   const anyOverlayOpen =
     terminalOpen ||
     externalPanelOpen ||
+    expeditionOpen ||
     mapOpen ||
     simpleModeOpen ||
     settingsOpen;
@@ -233,7 +233,7 @@ export function GameBottomHud({
         </div>
       )}
 
-      {guidedTourStep === null && (
+      {guidedTourStep === null && !(viewMode === "solar" && expeditionOpen) && (
         <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2 sm:gap-3 sm:px-4 sm:pb-4">
           {viewMode === "hall" ? (
             <>
@@ -374,25 +374,17 @@ export function GameBottomHud({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-1.5 sm:justify-end">
-                {/* Passeio Guiado por todas as 12 galáxias + Sagitário A* */}
-                <button
-                  type="button"
-                  onClick={
-                    galaxyTourActive ? onStopGalaxyTour : onStartGalaxyTour
-                  }
-                  className={`cosmos-toon-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap px-2.5 py-1 font-display text-[11px] font-bold sm:text-xs ${
-                    galaxyTourActive
-                      ? "bg-cosmos-gold text-cosmos-ink"
-                      : "bg-cosmos-ignition text-cosmos-ink hover:bg-cosmos-gold"
-                  }`}
-                >
-                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {galaxyTourActive
-                      ? "Encerrar Passeio"
-                      : "Passeio Galáctico"}
-                  </span>
-                </button>
+                {/* Além do Sistema Solar usa Mapa 2D (viagem simulada) */}
+                {onOpenDeepSpaceMap && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenDeepSpaceMap("andromeda", true)}
+                    className="cosmos-toon-btn inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap bg-cosmos-cold px-2.5 py-1 font-display text-[11px] font-bold text-cosmos-ink hover:bg-cosmos-gold sm:text-xs"
+                  >
+                    <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Mapa 2D · Galáxias (Simulado)</span>
+                  </button>
+                )}
 
                 {/* Câmera & Álbum do Telescópio de Bordo */}
                 <button

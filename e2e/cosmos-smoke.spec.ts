@@ -621,3 +621,79 @@ test("Estágio S4: luas (Titã) e planetas (Marte) rodam sem overflow em 390px e
 
   expect(pageErrors).toEqual([]);
 });
+
+test("Estágio S5: Expedições 2.0 integradas ao voo de foguete 3D (cabine, voo, rádio, salvar/retomar)", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/sistema-solar?modo=foguete&expedicao=marte-hohmann");
+  const overlay = page.getByTestId("rocket-expedition-overlay");
+  await expect(overlay).toBeVisible();
+  await expect(page.getByTestId("expedition-cinematic-banner")).toBeVisible();
+
+  await overlay.getByRole("button", { name: "4×", exact: true }).click();
+  await overlay.getByRole("button", { name: /Iniciar voo/i }).click();
+  await page.waitForTimeout(600);
+  await overlay.getByRole("button", { name: /Pausar voo/i }).click();
+
+  await overlay
+    .getByRole("button", { name: /Enviar ping de rádio à Terra/i })
+    .click();
+  await expect(overlay.getByText(/ACK recebido/i)).toBeVisible({
+    timeout: 5000,
+  });
+
+  const camToggle = overlay.getByRole("button", {
+    name: /Foguete 3ª pessoa|Cabine 1ª pessoa/i,
+  });
+  await expect(camToggle).toBeVisible();
+  await camToggle.click();
+
+  await page.reload();
+  const reloadedOverlay = page.getByTestId("rocket-expedition-overlay");
+  await expect(reloadedOverlay.getByText(/Progresso salvo/i)).toBeVisible({
+    timeout: 5000,
+  });
+  await reloadedOverlay.getByRole("button", { name: /^Retomar$/i }).click();
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("Estágio S5: viagem além do Sistema Solar abre Mapa 2D com salto simulado e sem overflow em 390px", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/sistema-solar?modo=foguete&expedicao=terra-lua");
+  const overlay = page.getByTestId("rocket-expedition-overlay");
+  await expect(overlay).toBeVisible();
+
+  await overlay
+    .getByRole("tab", { name: /Além do Sistema Solar \(Mapa 2D\)/i })
+    .click();
+  await overlay
+    .getByTestId("deep-exp-proxima-centauri-2d")
+    .getByRole("button", { name: /Saltar no Mapa 2D \(Simulado\)/i })
+    .click();
+
+  await expect(page).toHaveURL(
+    /\/mapa-universo\?destino=proxima-centauri&salto=1/
+  );
+  await expect(page.getByTestId("map-scale-bar")).toBeVisible();
+  await expect(
+    page.getByText(/registrado no Códice|Chegada simulada|Viagem simulada/i)
+  ).toBeVisible({ timeout: 6000 });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/sistema-solar?modo=foguete&expedicao=terra-lua");
+  await expect(page.getByTestId("rocket-expedition-overlay")).toBeVisible();
+  const hasOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1
+  );
+  expect(hasOverflow).toBe(false);
+
+  expect(pageErrors).toEqual([]);
+});

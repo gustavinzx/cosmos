@@ -17,6 +17,7 @@ interface UseCosmosKeyboardArgs {
   cultureOpen: boolean;
   simpleModeOpen: boolean;
   settingsOpen: boolean;
+  expeditionOpen?: boolean;
   albumOpen?: boolean;
   mapOpen: boolean;
   terminalOpen: boolean;
@@ -31,6 +32,7 @@ interface UseCosmosKeyboardArgs {
   setCultureOpen: (v: boolean) => void;
   setSimpleModeOpen: (v: boolean) => void;
   setSettingsOpen: (v: boolean) => void;
+  setExpeditionOpen?: (v: boolean) => void;
   setAlbumOpen?: (v: boolean) => void;
   setMapOpen: (v: boolean) => void;
   setTerminalOpen: (v: boolean) => void;
@@ -66,6 +68,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     cultureOpen,
     simpleModeOpen,
     settingsOpen,
+    expeditionOpen = false,
     albumOpen,
     mapOpen,
     terminalOpen,
@@ -80,6 +83,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     setCultureOpen,
     setSimpleModeOpen,
     setSettingsOpen,
+    setExpeditionOpen,
     setAlbumOpen,
     setMapOpen,
     setTerminalOpen,
@@ -143,6 +147,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
         else if (cultureOpen) setCultureOpen(false);
         else if (albumOpen && setAlbumOpen) setAlbumOpen(false);
         else if (settingsOpen) setSettingsOpen(false);
+        else if (expeditionOpen && setExpeditionOpen) setExpeditionOpen(false);
         else if (simpleModeOpen) setSimpleModeOpen(false);
         else if (mapOpen) setMapOpen(false);
         else if (terminalOpen) setTerminalOpen(false);
@@ -302,6 +307,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     cultureOpen,
     simpleModeOpen,
     settingsOpen,
+    expeditionOpen,
     albumOpen,
     mapOpen,
     terminalOpen,
@@ -316,6 +322,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     setCultureOpen,
     setSimpleModeOpen,
     setSettingsOpen,
+    setExpeditionOpen,
     setAlbumOpen,
     setMapOpen,
     setTerminalOpen,

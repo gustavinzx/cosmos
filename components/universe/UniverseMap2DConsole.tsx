@@ -134,6 +134,9 @@ export function UniverseMap2DConsole() {
     isNewVisit: boolean;
   } | null>(null);
   const [arrivalNotice, setArrivalNotice] = useState<string | null>(null);
+  const [pendingAutoJumpId, setPendingAutoJumpId] = useState<string | null>(
+    null
+  );
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{
@@ -156,11 +159,27 @@ export function UniverseMap2DConsole() {
   );
   const pinchDistRef = useRef<number | null>(null);
   const jumpTimerRef = useRef<number | null>(null);
+  const autoJumpDoneRef = useRef(false);
 
-  // Hidrata destinos visitados sem mismatch de SSR
+  // Hidrata destinos visitados e parâmetros ?destino=&salto= sem mismatch de SSR
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
       setVisitedIds(loadVisitedIds());
+      const params = new URLSearchParams(window.location.search);
+      const destId = params.get("destino");
+      if (destId) {
+        const target = UNIVERSE_MAP_NODES.find((n) => n.id === destId);
+        if (target) {
+          setSelectedId(target.id);
+          setZoomLog(getScaleBandById(target.band).focusLog);
+          setPanX(0);
+          setPanY(0);
+          if (params.get("salto") === "1" && !autoJumpDoneRef.current) {
+            autoJumpDoneRef.current = true;
+            setPendingAutoJumpId(target.id);
+          }
+        }
+      }
     });
     return () => window.cancelAnimationFrame(raf);
   }, []);
@@ -339,6 +358,18 @@ export function UniverseMap2DConsole() {
     [prefersReducedMotion, selectedNode, visitedIds]
   );
 
+  // Dispara salto 2D simulado quando aberto a partir do voo de foguete 3D (?destino=...&salto=1)
+  useEffect(() => {
+    if (!pendingAutoJumpId) return;
+    const target = nodes.find((n) => n.id === pendingAutoJumpId);
+    if (!target) return;
+    const timer = window.setTimeout(() => {
+      setPendingAutoJumpId(null);
+      triggerSimulatedJump(target);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [pendingAutoJumpId, nodes, triggerSimulatedJump]);
+
   const handleWheel = (e: ReactWheelEvent<SVGSVGElement>) => {
     e.preventDefault();
     const rect = svgRef.current?.getBoundingClientRect();
@@ -466,6 +497,13 @@ export function UniverseMap2DConsole() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/sistema-solar?modo=foguete&expedicao=terra-lua"
+              className="cosmos-toon-btn inline-flex items-center gap-1.5 bg-cosmos-surface px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-gold hover:bg-cosmos-gold hover:text-cosmos-ink"
+            >
+              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cabine 3D (Sistema Solar)</span>
+            </Link>
             <span className="cosmos-toon-chip bg-cosmos-elevated px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-cold">
               {exploration.visitedCount}/{exploration.total} no Códice (
               {exploration.pct}%)
