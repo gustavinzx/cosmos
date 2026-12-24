@@ -224,6 +224,36 @@ export function NaveStationTerminal({
             ★ · Salto de dobra até a Cúpula (Sol + 8 planetas + Lua)
           </button>
         </div>
+
+        <div className="border-t border-cosmos-border pt-3">
+          <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-cosmos-gold">
+            Abrir direto no painel (sem sair da nave)
+          </p>
+          <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+            {[
+              { href: "/hoje", label: "Hoje na NASA" },
+              { href: "/universo", label: "Universo" },
+              { href: "/exoplanetas", label: "Exoplanetas" },
+              { href: "/universo/missoes", label: "Missões 3D" },
+              { href: "/universo/zoom", label: "Zoom Profundo" },
+              { href: "/universo/calendario", label: "Calendário" },
+              { href: "/meu-ceu", label: "Meu Céu Agora" },
+              { href: "/academia", label: "Academia" },
+              { href: "/cultura", label: "Cultura & Enigmas" },
+              { href: "/foguete", label: "Construa Foguete" },
+              { href: "/expedicoes", label: "Expedições" },
+              { href: "/quiz", label: "Quiz 3D" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="cosmos-toon-btn bg-cosmos-bg px-2.5 py-1.5 text-center font-bold text-cosmos-text hover:bg-cosmos-gold hover:text-cosmos-ink"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

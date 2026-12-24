@@ -130,8 +130,8 @@ export function MovementSandbox() {
         </div>
       )}
 
-      {/* Cabeçalho e controles de regressão (abaixo da navbar fixa) */}
-      <header className="pointer-events-none fixed inset-x-0 top-20 z-20 flex flex-wrap items-start justify-between gap-3 px-4">
+      {/* Cabeçalho e controles de regressão (tela cheia sem navbar global) */}
+      <header className="pointer-events-none fixed inset-x-0 top-4 z-20 flex flex-wrap items-start justify-between gap-3 px-4">
         <div className="pointer-events-auto rounded-2xl border-2 border-cosmos-ink bg-cosmos-canvas/90 px-4 py-3">
           <Link
             href="/"

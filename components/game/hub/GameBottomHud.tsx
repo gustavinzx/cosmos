@@ -19,6 +19,7 @@ import {
 import { ROCKET_THROTTLE_TIERS } from "@/lib/game/rocket-telemetry";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
+import type { StationPreviewSpec } from "@/lib/nave/station-previews";
 
 export interface ActiveDiscoveryState {
   title: string;
@@ -33,11 +34,14 @@ interface GameBottomHudProps {
   rocketFlightMode: boolean;
   guidedTourStep: number | null;
   terminalOpen: boolean;
+  externalPanelOpen?: boolean;
   mapOpen: boolean;
   simpleModeOpen: boolean;
   settingsOpen: boolean;
   showControlsHint: boolean;
   promptLabel: string | null;
+  nearbyStationPreview?: StationPreviewSpec | null;
+  onOpenQuickTerminal?: () => void;
   nearbyDestination: CosmicDestinationSpec | null;
   focusedDestination: CosmicDestinationSpec | null;
   surfaceDestination: CosmicDestinationSpec | null;
@@ -72,11 +76,14 @@ export function GameBottomHud({
   rocketFlightMode,
   guidedTourStep,
   terminalOpen,
+  externalPanelOpen = false,
   mapOpen,
   simpleModeOpen,
   settingsOpen,
   showControlsHint,
   promptLabel,
+  nearbyStationPreview = null,
+  onOpenQuickTerminal,
   nearbyDestination,
   focusedDestination,
   surfaceDestination,
@@ -106,7 +113,11 @@ export function GameBottomHud({
   onOpenSurfaceDetails,
 }: GameBottomHudProps) {
   const anyOverlayOpen =
-    terminalOpen || mapOpen || simpleModeOpen || settingsOpen;
+    terminalOpen ||
+    externalPanelOpen ||
+    mapOpen ||
+    simpleModeOpen ||
+    settingsOpen;
 
   return (
     <>
@@ -142,6 +153,54 @@ export function GameBottomHud({
           <p className="mt-2 font-mono text-[10px] font-bold text-cosmos-gold">
             Fonte: {activeDiscovery.source}
           </p>
+        </aside>
+      )}
+
+      {/* Prévia contextual da estação no mundo 3D antes de abrir o painel sobreposto */}
+      {viewMode === "hall" && nearbyStationPreview && !anyOverlayOpen && (
+        <aside
+          data-testid="station-preview-card"
+          aria-label={`Prévia da estação ${nearbyStationPreview.title}`}
+          className="cosmos-toon-panel fixed bottom-36 right-3 z-30 w-[calc(100%-1.5rem)] max-w-[350px] p-3.5 sm:bottom-24 sm:right-5"
+        >
+          <span className="cosmos-toon-chip bg-cosmos-cold px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-cosmos-ink">
+            Estação próxima
+          </span>
+          <h3 className="mt-1.5 font-display text-base font-bold text-cosmos-text">
+            {nearbyStationPreview.title}
+          </h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-cosmos-text-muted">
+            {nearbyStationPreview.fact}
+          </p>
+          <p className="mt-1 font-mono text-[10px] text-cosmos-gold">
+            Fonte: {nearbyStationPreview.sourceLabel}
+          </p>
+          <p className="mt-2 border-t border-cosmos-ink/50 pt-1.5 text-[11px] text-cosmos-text">
+            <strong className="font-mono text-[10px] uppercase text-cosmos-cold">
+              Aqui você pode:{" "}
+            </strong>
+            {nearbyStationPreview.activity}
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={onInteract}
+              className="cosmos-toon-btn flex-1 bg-cosmos-gold px-2.5 py-1.5 font-mono text-[11px] font-bold text-cosmos-ink"
+            >
+              [E] {nearbyStationPreview.actionLabel}
+            </button>
+            {onOpenQuickTerminal &&
+              nearbyStationPreview.id !== "ponte" &&
+              nearbyStationPreview.id !== "orrery" && (
+                <button
+                  type="button"
+                  onClick={onOpenQuickTerminal}
+                  className="cosmos-toon-btn bg-cosmos-elevated px-2.5 py-1.5 font-mono text-[10px] font-bold text-cosmos-text hover:bg-cosmos-surface"
+                >
+                  Resumo
+                </button>
+              )}
+          </div>
         </aside>
       )}
 

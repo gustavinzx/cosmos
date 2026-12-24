@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito, Space_Mono } from "next/font/google";
+import { Suspense } from "react";
 import { AccessibilityProvider } from "@/components/accessibility/AccessibilityProvider";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { NaveAwareChrome } from "@/components/layout/NaveAwareChrome";
@@ -88,7 +89,9 @@ export default function RootLayout({
           Pular para o conteúdo principal
         </a>
 
-        <Starfield />
+        <Suspense fallback={null}>
+          <Starfield />
+        </Suspense>
 
         <AccessibilityProvider>
           <MotionProvider>

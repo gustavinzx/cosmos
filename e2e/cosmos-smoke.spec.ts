@@ -350,3 +350,84 @@ test("Sala de Testes de Movimento /teste-movimento executa rampa, Zero-G e resga
 
   expect(pageErrors).toEqual([]);
 });
+
+test("Painel sobreposto S1 mantém a nave 3D montada, navega internamente com migalhas e fecha com Esc", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("cosmos:welcome-seen-v1", "1");
+  });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/");
+  const ship = page.locator("[data-ship-mount-id]");
+  await expect(ship).toBeVisible();
+  await expect(ship).toHaveAttribute("data-ship-mount-id", /^ship-\d+$/);
+  const initialMountId = await ship.getAttribute("data-ship-mount-id");
+  expect(initialMountId).toBeTruthy();
+  await expect(ship).toHaveAttribute("data-ship-paused", "false");
+
+  // Abre Academia via topo da nave (intercepta /academia sem desmontar o 3D)
+  await page.getByRole("button", { name: /Academia/i }).click();
+  await expect(page).toHaveURL(/\/academia$/);
+  const dialog = page.getByTestId("inworld-panel-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(ship).toHaveAttribute("data-ship-mount-id", initialMountId!);
+  await expect(ship).toHaveAttribute("data-ship-paused", "true");
+
+  // Fecha com Escape e confirma retorno à nave montada e retomada
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(ship).toHaveAttribute("data-ship-mount-id", initialMountId!);
+  await expect(ship).toHaveAttribute("data-ship-paused", "false");
+
+  // Navega via terminal da Ponte -> /universo -> /foguete e volta com Voltar do navegador
+  await page.keyboard.press("KeyE");
+  await page.getByRole("link", { name: "Universo", exact: true }).click();
+  await expect(page).toHaveURL(/\/universo$/);
+  await expect(dialog).toBeVisible();
+  await expect(ship).toHaveAttribute("data-ship-mount-id", initialMountId!);
+
+  await dialog.getByRole("link", { name: /Construa seu Foguete/i }).click();
+  await expect(page).toHaveURL(/\/foguete$/);
+  await expect(
+    dialog.getByRole("navigation", { name: "Caminho no painel" })
+  ).toContainText("Foguete");
+  await expect(ship).toHaveAttribute("data-ship-mount-id", initialMountId!);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/universo$/);
+  await expect(ship).toHaveAttribute("data-ship-mount-id", initialMountId!);
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("Acesso direto a /foguete e /academia abre página completa sem painel modal; mobile usa folha inferior", async ({
+  page,
+}) => {
+  await page.goto("/foguete");
+  await expect(
+    page.getByRole("heading", { name: "Construa seu Foguete" })
+  ).toBeVisible();
+  await expect(page.getByTestId("inworld-panel-dialog")).toHaveCount(0);
+
+  await page.goto("/academia");
+  await expect(page.getByTestId("inworld-panel-dialog")).toHaveCount(0);
+  await expect(page.getByText(/Academia|Trilhas/i).first()).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("cosmos:welcome-seen-v1", "1");
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Cultura/i }).click();
+  await expect(page).toHaveURL(/\/cultura$/);
+  await expect(page.getByTestId("inworld-panel-dialog")).toBeVisible();
+
+  const hasOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1
+  );
+  expect(hasOverflow).toBe(false);
+});

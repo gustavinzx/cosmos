@@ -1,42 +1,63 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSelectedLayoutSegment } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { ObservationReticle } from "@/components/signature/ObservationReticle";
 
+function isFullscreenSegment(segment: string | null): boolean {
+  return (
+    segment === null ||
+    segment === "(nave)" ||
+    segment === "sistema-solar" ||
+    segment === "teste-movimento"
+  );
+}
+
+function ChromeHeader() {
+  const segment = useSelectedLayoutSegment();
+  if (isFullscreenSegment(segment)) return null;
+  return (
+    <>
+      <Navbar />
+      <div className="h-[68px] shrink-0" aria-hidden="true" />
+    </>
+  );
+}
+
+function ChromeFooter() {
+  const segment = useSelectedLayoutSegment();
+  if (isFullscreenSegment(segment)) return null;
+  return (
+    <>
+      <Footer />
+      <ObservationReticle />
+    </>
+  );
+}
+
 /**
- * Em "/" e "/sistema-solar", o usuário já está dentro da experiência imersiva da Nave Cosmos
- * com seu próprio HUD compacto; nas demais rotas clássicas preservamos Navbar, main com pt-[68px] e Footer.
+ * Na rota agrupada `(nave)` (`/` e painéis interceptados `@panel`), em `/sistema-solar`
+ * e em `/teste-movimento`, o visitante usa o HUD fullscreen sem Navbar/Footer globais.
+ * `useSelectedLayoutSegment()` fica isolado em irmãos `<Suspense fallback={null}>`
+ * para que `{children}` NUNCA seja suspenso nem duplicado durante o prerender.
  */
 export function NaveAwareChrome({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const isNaveFullscreenRoute =
-    pathname === "/" || pathname === "/sistema-solar";
-
-  if (isNaveFullscreenRoute) {
-    return (
+  return (
+    <>
+      <Suspense fallback={null}>
+        <ChromeHeader />
+      </Suspense>
       <main
         id="conteudo-principal"
         className="relative z-10 flex flex-1 flex-col"
       >
         {children}
       </main>
-    );
-  }
-
-  return (
-    <>
-      <Navbar />
-      <main
-        id="conteudo-principal"
-        className="relative z-10 flex flex-1 flex-col pt-[68px]"
-      >
-        {children}
-      </main>
-      <Footer />
-      <ObservationReticle />
+      <Suspense fallback={null}>
+        <ChromeFooter />
+      </Suspense>
     </>
   );
 }

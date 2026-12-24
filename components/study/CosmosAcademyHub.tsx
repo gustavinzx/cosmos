@@ -63,7 +63,7 @@ export function CosmosAcademyHub({
   onSummonAlien,
 }: CosmosAcademyHubProps) {
   const [activeTab, setActiveTab] = useState<AcademyTabId>("diario");
-  const todayKey = getTodayDateKey();
+  const [todayKey, setTodayKey] = useState("2026-01-01");
   const dailyDeck = useMemo(
     () => buildKahootDeck(`DIA-${todayKey}`, "misto").slice(0, 3),
     [todayKey]
@@ -75,6 +75,7 @@ export function CosmosAcademyHub({
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
+      setTodayKey(getTodayDateKey());
       try {
         setDailyDoneDate(window.localStorage.getItem(DAILY_STORAGE_KEY));
       } catch {

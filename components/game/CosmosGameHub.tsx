@@ -2,6 +2,7 @@
 
 import { Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   GameInputState,
@@ -34,6 +35,7 @@ import { useCosmosKeyboard } from "@/components/game/hub/useCosmosKeyboard";
 import { useCosmosLiveTelemetry } from "@/components/game/hub/useCosmosLiveTelemetry";
 import { useCosmosSquad } from "@/components/game/hub/useCosmosSquad";
 import { NaveStationTerminal } from "@/components/nave/NaveStationTerminal";
+import { useShipPanel } from "@/components/nave/ShipPanelProvider";
 import { useObservatory } from "@/components/signature/ObservatoryProvider";
 import {
   detectBrowserPerformanceProfile,
@@ -76,6 +78,7 @@ import {
   type NaveStationId,
   type NaveViewMode,
 } from "@/lib/nave/ship-graph";
+import { STATION_PREVIEWS } from "@/lib/nave/station-previews";
 import {
   ACADEMY_STORAGE_KEY,
   ALIEN_EASTER_EGG_MISSIONS,
@@ -92,6 +95,7 @@ const CosmosGameScene = dynamic(
 const STARS_STORAGE_KEY = "cosmos:stars-v5";
 const WELCOME_STORAGE_KEY = "cosmos:welcome-seen-v1";
 const ALBUM_STORAGE_KEY = "cosmos:telescope-album-v1";
+let nextShipMountSeq = 0;
 
 interface CosmosGameHubProps {
   initialView?: NaveViewMode;
@@ -102,7 +106,17 @@ export function CosmosGameHub({
   initialView = "hall",
   initialStation = "ponte",
 }: CosmosGameHubProps) {
+  const router = useRouter();
+  const { isPanelOpen } = useShipPanel();
   const { liteMode, toggleLiteMode, reducedMotion } = useObservatory();
+  const [shipMountId, setShipMountId] = useState("ship-init");
+  useEffect(() => {
+    const seq = ++nextShipMountSeq;
+    const rafId = window.requestAnimationFrame(() => {
+      setShipMountId(`ship-${seq}`);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
   const [viewMode, setViewMode] = useState<GameViewMode>(initialView);
   const [solarMode, setSolarMode] = useState<UnifiedSolarMode>(
     initialView === "solar" ? "foguete" : "foguete"
@@ -297,6 +311,19 @@ export function CosmosGameHub({
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
+
+  useEffect(() => {
+    if (!isPanelOpen) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setTerminalOpen(false);
+      setMapOpen(false);
+      setSimpleModeOpen(false);
+      setSettingsOpen(false);
+      setAcademyOpen(false);
+      setCultureOpen(false);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPanelOpen]);
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
@@ -772,8 +799,16 @@ export function CosmosGameHub({
     else if (nearby.kind === "toy") exhibits.handleActivateToy(nearby.toy.id);
     else if (nearby.kind === "station") {
       cosmosSound.playUiClick();
-      setActiveStation(nearby.station.id);
-      setTerminalOpen(true);
+      if (nearby.station.id === "ponte") {
+        setActiveStation("ponte");
+        setTerminalOpen(true);
+      } else if (nearby.station.id === "orrery") {
+        setViewMode("solar");
+        setSolarMode("orrery");
+        setRocketFlightMode(false);
+      } else {
+        router.push(nearby.station.route);
+      }
     }
   }, [
     viewMode,
@@ -785,6 +820,7 @@ export function CosmosGameHub({
     nearby,
     handleRequestWarp,
     exhibits,
+    router,
   ]);
 
   const cycleCameraMode = useCallback(() => {
@@ -839,6 +875,7 @@ export function CosmosGameHub({
     albumOpen,
     mapOpen,
     terminalOpen,
+    externalPanelOpen: isPanelOpen,
     surfaceDetailsOpen,
     selectedDestinationId,
     nearbyDestinationId,
@@ -1044,6 +1081,8 @@ export function CosmosGameHub({
       className="relative h-screen w-full overflow-hidden bg-cosmos-bg text-cosmos-text select-none"
       data-fps={fps}
       data-view-mode={viewMode}
+      data-ship-mount-id={shipMountId}
+      data-ship-paused={String(tabHidden || isPanelOpen)}
     >
       <div
         className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
@@ -1124,7 +1163,7 @@ export function CosmosGameHub({
           liteMode={liteMode || autoLiteTriggered}
           performanceProfile={performanceProfile}
           effectsReduced={reducedMotion}
-          paused={tabHidden}
+          paused={tabHidden || isPanelOpen}
           solarAlert={live.solarAlert}
           asteroidCount={live.asteroids?.totalCount ?? 0}
           flareCount={live.spaceWeather?.flares.length ?? 0}
@@ -1340,7 +1379,7 @@ export function CosmosGameHub({
             setCultureOpen(false);
             setSettingsOpen(false);
             setSimpleModeOpen(false);
-            setAcademyOpen((prev) => !prev);
+            router.push("/academia");
           }}
           onToggleCulture={() => {
             cosmosSound.playUiClick();
@@ -1349,7 +1388,7 @@ export function CosmosGameHub({
             setAcademyOpen(false);
             setSettingsOpen(false);
             setSimpleModeOpen(false);
-            setCultureOpen((prev) => !prev);
+            router.push("/cultura");
           }}
           onToggleSettings={() => {
             cosmosSound.playUiClick();
@@ -1398,11 +1437,26 @@ export function CosmosGameHub({
         rocketFlightMode={rocketFlightMode}
         guidedTourStep={guidedTourStep}
         terminalOpen={terminalOpen}
+        externalPanelOpen={isPanelOpen}
         mapOpen={mapOpen}
         simpleModeOpen={simpleModeOpen}
         settingsOpen={settingsOpen}
         showControlsHint={controlsHintVisible}
         promptLabel={promptLabel}
+        nearbyStationPreview={
+          nearby?.kind === "station"
+            ? STATION_PREVIEWS[nearby.station.id]
+            : null
+        }
+        onOpenQuickTerminal={
+          nearby?.kind === "station"
+            ? () => {
+                cosmosSound.playUiClick();
+                setActiveStation(nearby.station.id);
+                setTerminalOpen(true);
+              }
+            : undefined
+        }
         nearbyDestination={nearbyDestination}
         focusedDestination={focusedDestination}
         surfaceDestination={surfaceDestination}

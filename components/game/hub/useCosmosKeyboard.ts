@@ -20,6 +20,7 @@ interface UseCosmosKeyboardArgs {
   albumOpen?: boolean;
   mapOpen: boolean;
   terminalOpen: boolean;
+  externalPanelOpen?: boolean;
   surfaceDetailsOpen: boolean;
   selectedDestinationId: string | null;
   nearbyDestinationId: string | null;
@@ -67,6 +68,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     albumOpen,
     mapOpen,
     terminalOpen,
+    externalPanelOpen = false,
     surfaceDetailsOpen,
     selectedDestinationId,
     nearbyDestinationId,
@@ -106,6 +108,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     Boolean(albumOpen) ||
     settingsOpen ||
     terminalOpen ||
+    externalPanelOpen ||
     mapOpen ||
     simpleModeOpen;
 
@@ -128,6 +131,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
+      if (externalPanelOpen) return;
       const code = e.code;
 
       if (code === "Escape") {
@@ -291,6 +295,7 @@ export function useCosmosKeyboard(args: UseCosmosKeyboardArgs) {
     albumOpen,
     mapOpen,
     terminalOpen,
+    externalPanelOpen,
     surfaceDetailsOpen,
     selectedDestinationId,
     nearbyDestinationId,
