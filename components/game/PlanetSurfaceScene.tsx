@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RealNasaModel } from "@/components/game/RealNasaModelScene";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
+import { getWorldProfileById } from "@/lib/worlds";
 
 export const SURFACE_SAMPLE_POSITIONS: ReadonlyArray<
   readonly [number, number, number]
@@ -392,12 +393,17 @@ export function PlanetSurfaceScene({
   if (!destination) return null;
 
   const theme = destination.surfaceTheme;
+  const worldProfile = getWorldProfileById(destination.id);
+  const terrainStyle = worldProfile?.environment.terrainStyle;
   const starColor = destination.hostStarColorHex ?? "#FFB830";
+  const isMars = destination.id === "marte";
   const useSaturnV = destination.id === "terra" || Boolean(theme.isGasDeck);
   const useViking =
     destination.id === "venus" ||
     destination.id === "mercurio" ||
     destination.id === "kepler-186-f";
+  const showMarsRover = isMars;
+  const showIngenuity = isMars && !theme.isGasDeck && !liteMode;
 
   return (
     <group visible={visible}>
@@ -739,29 +745,31 @@ export function PlanetSurfaceScene({
         </mesh>
       </group>
 
-      {/* Veículo de Exploração NASA Real: Rover Opportunity ou Sonda Viking Lander */}
-      <group
-        position={[-4.6, 0, -1.6]}
-        rotation={[0, 0.65, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          onInspectPlanet();
-        }}
-      >
-        <RealNasaModel
-          url={
-            useViking
-              ? "/models/nasa-viking-lander.glb"
-              : "/models/nasa-mars-rover.glb"
-          }
-          targetSize={useViking ? 2.6 : 2.35}
-          alignBottom
-          envIntensity={1.5}
-        />
-      </group>
+      {/* Veículo de Exploração NASA Real: Rover Opportunity apenas em Marte; Viking Lander em rochosos extremos */}
+      {(showMarsRover || useViking) && (
+        <group
+          position={[-4.6, 0, -1.6]}
+          rotation={[0, 0.65, 0]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspectPlanet();
+          }}
+        >
+          <RealNasaModel
+            url={
+              showMarsRover
+                ? "/models/nasa-mars-rover.glb"
+                : "/models/nasa-viking-lander.glb"
+            }
+            targetSize={useViking ? 2.6 : 2.35}
+            alignBottom
+            envIntensity={1.5}
+          />
+        </group>
+      )}
 
-      {/* Helicóptero NASA Ingenuity pairando ao lado em planetas rochosos! */}
-      {!theme.isGasDeck && !liteMode && (
+      {/* Helicóptero NASA Ingenuity pairando APENAS em Marte */}
+      {showIngenuity && (
         <group
           ref={ingenuityRef}
           position={[2.4, 2.0, -4.6]}
@@ -776,6 +784,194 @@ export function PlanetSurfaceScene({
             alignBottom={false}
             envIntensity={1.55}
           />
+        </group>
+      )}
+
+      {/* ===== BIOMAS EXCLUSIVOS S4 ===== */}
+      {/* Planeta pai gigante no céu para luas (Terra vista da Lua, Júpiter de Io/Europa/Ganimedes, Saturno de Titã/Encélado, Netuno de Tritão) */}
+      {worldProfile?.environment.parentPlanetInSkyHex && (
+        <group position={[-22, 20, -44]}>
+          <mesh>
+            <sphereGeometry args={[7.5, 28, 28]} />
+            <meshStandardMaterial
+              color={worldProfile.environment.parentPlanetInSkyHex}
+              roughness={0.78}
+            />
+          </mesh>
+          {(destination.id === "tita" || destination.id === "encelado") && (
+            <mesh rotation={[1.3, 0.25, 0.1]}>
+              <ringGeometry args={[10.5, 16.0, 48]} />
+              <meshBasicMaterial
+                color="#EED6A3"
+                transparent
+                opacity={0.55}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+              />
+            </mesh>
+          )}
+        </group>
+      )}
+
+      {/* Mercúrio: cratera polar permanentemente sombreada com depósito de gelo azul-branco */}
+      {terrainStyle === "cratered-polar-ice" && (
+        <group position={[-7.2, 0.04, 3.6]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[2.1, 3.2, 32]} />
+            <meshStandardMaterial color="#374151" roughness={0.95} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+            <circleGeometry args={[2.1, 28]} />
+            <meshStandardMaterial
+              color="#CFEFFF"
+              emissive="#7DD3FC"
+              emissiveIntensity={0.28}
+              roughness={0.22}
+            />
+          </mesh>
+        </group>
+      )}
+
+      {/* Vênus: cúpula baixa de nuvens âmbar sulfúricas */}
+      {terrainStyle === "volcanic-clouds" && (
+        <group>
+          {[
+            [-14, 7.5, -18],
+            [12, 8.2, -16],
+            [0, 9.0, -24],
+          ].map((pos, idx) => (
+            <mesh key={idx} position={pos as [number, number, number]}>
+              <sphereGeometry args={[7.5, 20, 14]} />
+              <meshBasicMaterial
+                color="#D97706"
+                transparent
+                opacity={0.26}
+                depthWrite={false}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
+
+      {/* Terra e Ganimedes: cortinas sutis de aurora no céu */}
+      {worldProfile?.environment.hasAurora && !liteMode && (
+        <mesh position={[0, 17, -34]} rotation={[0.18, 0.12, -0.06]}>
+          <planeGeometry args={[46, 8, 12, 2]} />
+          <meshBasicMaterial
+            color="#4ADE80"
+            transparent
+            opacity={0.2}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+
+      {/* Lua: Refletor laser LRRR prismático e marcas circulares de pegadas */}
+      {terrainStyle === "apollo-mare" && (
+        <group>
+          <group position={[-2.2, 0, 2.2]} rotation={[0, 0.4, 0]}>
+            <mesh position={[0, 0.42, 0]}>
+              <boxGeometry args={[0.9, 0.12, 0.7]} />
+              <meshStandardMaterial
+                color="#E5E7EB"
+                metalness={0.85}
+                roughness={0.18}
+              />
+            </mesh>
+            <mesh position={[0, 0.2, 0]}>
+              <cylinderGeometry args={[0.06, 0.09, 0.4, 8]} />
+              <meshStandardMaterial color="#9CA3AF" metalness={0.7} />
+            </mesh>
+          </group>
+          {[0, 0.8, 1.6, 2.4].map((offset) => (
+            <mesh
+              key={offset}
+              position={[1.5 + offset * 0.55, 0.03, 1.4 - offset * 0.35]}
+              rotation={[-Math.PI / 2, 0, 0.4]}
+            >
+              <circleGeometry args={[0.18, 12]} />
+              <meshBasicMaterial color="#4B5563" />
+            </mesh>
+          ))}
+        </group>
+      )}
+
+      {/* Marte: silhueta vulcânica do Olympus Mons ao fundo */}
+      {terrainStyle === "martian-canyon" && (
+        <mesh position={[-14, 2.2, -32]}>
+          <coneGeometry args={[20, 9.5, 24]} />
+          <meshStandardMaterial color="#9A3B26" roughness={0.95} />
+        </mesh>
+      )}
+
+      {/* Plumas criovulcânicas / gêiseres (Io, Encélado, Tritão) */}
+      {worldProfile?.environment.hasPlumes && (
+        <group>
+          {[-8.5, 7.2].map((px, idx) => (
+            <mesh key={idx} position={[px, 5.2, -11.5]}>
+              <cylinderGeometry args={[1.4, 0.3, 10.5, 14, 1, true]} />
+              <meshBasicMaterial
+                color={
+                  terrainStyle === "sulfur-volcanoes" ? "#FDE047" : "#E0F2FE"
+                }
+                transparent
+                opacity={0.32}
+                depthWrite={false}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
+
+      {/* Europa e Ganimedes: fendas tectônicas brilhantes no gelo */}
+      {(terrainStyle === "cryo-ice-fractures" ||
+        terrainStyle === "magnetosphere-ice") && (
+        <group>
+          {[-5.5, 3.2].map((fx, idx) => (
+            <mesh
+              key={idx}
+              position={[fx, 0.03, 2.5 - idx * 3]}
+              rotation={[-Math.PI / 2, 0, idx === 0 ? 0.42 : -0.55]}
+            >
+              <planeGeometry args={[14, 0.35]} />
+              <meshBasicMaterial
+                color={
+                  terrainStyle === "cryo-ice-fractures" ? "#9A5B3C" : "#7DD3FC"
+                }
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
+
+      {/* Titã: lagos escuros espelhados de metano líquido */}
+      {terrainStyle === "methane-lakes" && (
+        <mesh position={[-6.8, 0.04, 4.4]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[3.6, 32]} />
+          <meshStandardMaterial
+            color="#1E1612"
+            roughness={0.08}
+            metalness={0.82}
+          />
+        </mesh>
+      )}
+
+      {/* Plutão: coração estilizado de gelo de nitrogênio (Sputnik Planitia) */}
+      {terrainStyle === "nitrogen-heart" && (
+        <group position={[-6.5, 0.04, 3.5]} rotation={[-Math.PI / 2, 0, -0.35]}>
+          <mesh position={[-0.95, 0.7, 0]}>
+            <circleGeometry args={[1.65, 24]} />
+            <meshStandardMaterial color="#F8F4EE" roughness={0.62} />
+          </mesh>
+          <mesh position={[0.95, 0.7, 0]}>
+            <circleGeometry args={[1.65, 24]} />
+            <meshStandardMaterial color="#F8F4EE" roughness={0.62} />
+          </mesh>
+          <mesh position={[0, -0.65, 0]} rotation={[0, 0, Math.PI / 4]}>
+            <planeGeometry args={[2.5, 2.5]} />
+            <meshStandardMaterial color="#F8F4EE" roughness={0.62} />
+          </mesh>
         </group>
       )}
 

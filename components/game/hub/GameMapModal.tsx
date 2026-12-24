@@ -1,6 +1,7 @@
 "use client";
 
 import { Compass, FlaskConical, Rocket, Star, Terminal } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { AccessibleDialog } from "@/components/game/hub/AccessibleDialog";
 import { discoverEasterEgg } from "@/lib/game/easter-eggs";
@@ -100,7 +101,7 @@ export function GameMapModal({
       </div>
 
       {onOpenGalacticMap && (
-        <div className="mt-4">
+        <div className="mt-4 space-y-2">
           <button
             type="button"
             onClick={onOpenGalacticMap}
@@ -117,6 +118,22 @@ export function GameMapModal({
             </div>
             <Compass className="h-5 w-5 shrink-0" aria-hidden="true" />
           </button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/universo/lua"
+              onClick={onClose}
+              className="cosmos-toon-btn bg-cosmos-elevated px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-gold hover:bg-cosmos-gold hover:text-cosmos-ink"
+            >
+              Visitar ficha da Lua →
+            </Link>
+            <Link
+              href="/universo/plutao"
+              onClick={onClose}
+              className="cosmos-toon-btn bg-cosmos-elevated px-3 py-1.5 font-mono text-[11px] font-bold text-cosmos-cold hover:bg-cosmos-cold hover:text-cosmos-ink"
+            >
+              Visitar ficha de Plutão →
+            </Link>
+          </div>
         </div>
       )}
 

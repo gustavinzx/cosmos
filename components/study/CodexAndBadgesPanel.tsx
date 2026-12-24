@@ -27,6 +27,12 @@ import {
   MAP_VISITED_STORAGE_KEY,
   UNIVERSE_MAP_NODES,
 } from "@/lib/universe/map-2d-data";
+import {
+  ALL_WORLD_PROFILES,
+  WORLD_COLLECTIBLES_STORAGE_KEY,
+  WORLD_MISSIONS_STORAGE_KEY,
+  WORLD_PROGRESS_EVENT,
+} from "@/lib/worlds";
 
 const SUIT_STORAGE_KEY = "cosmos:suit-theme-v1";
 
@@ -137,9 +143,29 @@ export function CodexAndBadgesPanel({
   const [activeSuit, setActiveSuit] = useState<SuitUnlockSpec["id"]>("classic");
   const [discoveredEggIds, setDiscoveredEggIds] = useState<string[]>([]);
   const [visitedMapCount, setVisitedMapCount] = useState(0);
+  const [worldCollectiblesCount, setWorldCollectiblesCount] = useState(0);
+  const [worldMissionsCount, setWorldMissionsCount] = useState(0);
 
   useEffect(() => {
     const syncEggs = () => setDiscoveredEggIds(loadDiscoveredEasterEggs());
+    const syncWorldProgress = () => {
+      try {
+        const rawCol = window.localStorage.getItem(
+          WORLD_COLLECTIBLES_STORAGE_KEY
+        );
+        if (rawCol) {
+          const parsed = JSON.parse(rawCol);
+          if (Array.isArray(parsed)) setWorldCollectiblesCount(parsed.length);
+        }
+        const rawMis = window.localStorage.getItem(WORLD_MISSIONS_STORAGE_KEY);
+        if (rawMis) {
+          const parsed = JSON.parse(rawMis);
+          if (Array.isArray(parsed)) setWorldMissionsCount(parsed.length);
+        }
+      } catch {
+        // ignora
+      }
+    };
     const syncMap = () => {
       try {
         const raw = window.localStorage.getItem(MAP_VISITED_STORAGE_KEY);
@@ -171,6 +197,7 @@ export function CodexAndBadgesPanel({
         });
         syncEggs();
         syncMap();
+        syncWorldProgress();
         const savedSuit = window.localStorage.getItem(SUIT_STORAGE_KEY) as
           SuitUnlockSpec["id"] | null;
         if (savedSuit) setActiveSuit(savedSuit);
@@ -180,10 +207,12 @@ export function CodexAndBadgesPanel({
     });
     window.addEventListener(EASTER_EGG_FOUND_EVENT, syncEggs);
     window.addEventListener(MAP_VISITED_EVENT, syncMap);
+    window.addEventListener(WORLD_PROGRESS_EVENT, syncWorldProgress);
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener(EASTER_EGG_FOUND_EVENT, syncEggs);
       window.removeEventListener(MAP_VISITED_EVENT, syncMap);
+      window.removeEventListener(WORLD_PROGRESS_EVENT, syncWorldProgress);
     };
   }, []);
 
@@ -336,6 +365,18 @@ export function CodexAndBadgesPanel({
             className="cosmos-toon-btn bg-cosmos-cold px-3 py-1 font-mono text-[11px] font-bold text-cosmos-ink"
           >
             Abrir Mapa 2D →
+          </Link>
+        </div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-cosmos-ink bg-cosmos-bg/90 p-3 text-xs">
+          <span className="font-bold text-cosmos-text">
+            Mundos S4: {worldCollectiblesCount}/{ALL_WORLD_PROFILES.length}{" "}
+            colecionáveis · {worldMissionsCount} missões concluídas
+          </span>
+          <Link
+            href="/universo/mercurio"
+            className="cosmos-toon-btn bg-cosmos-gold px-3 py-1 font-mono text-[11px] font-bold text-cosmos-ink"
+          >
+            Explorar mundos →
           </Link>
         </div>
         <h4 className="mb-2.5 font-display text-lg font-bold text-cosmos-text">

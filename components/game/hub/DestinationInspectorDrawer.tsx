@@ -2,7 +2,9 @@
 
 import { ArrowDownToLine, Compass, Gamepad2, Rocket } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import type { GameViewMode } from "@/components/game/CosmosGameScene";
+import { WorldProfilePanel } from "@/components/universe/WorldProfilePanel";
 import { cosmosSound } from "@/lib/game/sound-fx";
 import type { CosmicDestinationSpec } from "@/lib/game/universe-destinations";
 import type { getCupolaMoonMetadata } from "@/lib/nave/ship-graph";
@@ -10,6 +12,7 @@ import {
   getMinigameMetadata,
   getRecommendedMinigameForDestination,
 } from "@/lib/study/minigame-contract";
+import { getLandingMoonProfiles, getWorldProfileById } from "@/lib/worlds";
 
 interface DestinationInspectorDrawerProps {
   viewMode: GameViewMode;
@@ -38,6 +41,13 @@ export function DestinationInspectorDrawer({
   onNextGalaxyInTour,
   onStopGalaxyTour,
 }: DestinationInspectorDrawerProps) {
+  const [showFullWorld, setShowFullWorld] = useState(false);
+  const worldProfile = getWorldProfileById(destination.id);
+  const landingMoons = getLandingMoonProfiles(destination.id);
+  const isNoSolidSurface =
+    worldProfile?.surfaceMode === "atmospheric-descent" ||
+    worldProfile?.surfaceMode === "solar-flyby";
+
   return (
     <aside
       aria-label={`Ficha científica de ${destination.namePt}`}
@@ -101,7 +111,7 @@ export function DestinationInspectorDrawer({
           <p className="rounded-xl border border-cosmos-ink bg-cosmos-bg/85 px-2.5 py-1.5 font-mono text-[10px] font-bold text-cosmos-cold">
             Arraste para orbitar 360° ao redor · Scroll aproxima/afasta
           </p>
-          {destination.canLandOnSurface && (
+          {destination.canLandOnSurface ? (
             <button
               type="button"
               onClick={() => onLand(destination.id)}
@@ -109,12 +119,30 @@ export function DestinationInspectorDrawer({
             >
               <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
               <span>
-                Pousar em {destination.namePt}!{" "}
-                {destination.surfaceTheme.isGasDeck
-                  ? "(Plataforma Orbital)"
-                  : "[P]"}
+                {isNoSolidSurface
+                  ? `Iniciar descida atmosférica em ${destination.namePt}`
+                  : `Pousar em ${destination.namePt} [P]`}
               </span>
             </button>
+          ) : worldProfile?.surfaceMode === "solar-flyby" ? (
+            <p className="rounded-xl border-2 border-cosmos-ink bg-cosmos-ignition px-3 py-2 font-mono text-[10px] font-bold text-cosmos-ink">
+              Sem superfície sólida — apenas sobrevoo orbital protegido.
+            </p>
+          ) : null}
+
+          {landingMoons.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {landingMoons.map((moon) => (
+                <button
+                  key={moon.id}
+                  type="button"
+                  onClick={() => onLand(moon.id)}
+                  className="cosmos-toon-btn bg-cosmos-surface px-2.5 py-1.5 font-mono text-[10px] font-bold text-cosmos-gold hover:bg-cosmos-gold hover:text-cosmos-ink"
+                >
+                  Pousar na lua: {moon.namePt}
+                </button>
+              ))}
+            </div>
           )}
           <button
             type="button"
@@ -177,6 +205,39 @@ export function DestinationInspectorDrawer({
           <p className="mt-1 text-xs text-cosmos-text-muted">
             {moonMeta.summary}
           </p>
+        </div>
+      )}
+
+      {worldProfile && (
+        <div className="mt-4 space-y-2">
+          <div className="rounded-xl border-2 border-cosmos-ink bg-cosmos-bg p-3 text-xs">
+            <p className="font-mono text-[10px] font-bold uppercase text-cosmos-gold">
+              O que o torna único · {worldProfile.surfaceModeLabelPt}
+            </p>
+            <p className="mt-1 font-display text-sm font-bold text-cosmos-text">
+              {worldProfile.uniqueCard.headlinePt}
+            </p>
+            <p className="mt-1 text-cosmos-text-muted">
+              Perigo: {worldProfile.hazard.namePt} (
+              {worldProfile.hazard.metricLabel})
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowFullWorld((v) => !v)}
+              className="cosmos-toon-btn mt-2 bg-cosmos-elevated px-2.5 py-1 font-mono text-[10px] font-bold text-cosmos-cold hover:bg-cosmos-cold hover:text-cosmos-ink"
+            >
+              {showFullWorld
+                ? "Ocultar missões & linha do tempo"
+                : "Abrir missões, colecionável & linha do tempo"}
+            </button>
+          </div>
+          {showFullWorld && (
+            <WorldProfilePanel
+              worldId={worldProfile.id}
+              compact
+              onLandWorld={onLand}
+            />
+          )}
         </div>
       )}
 

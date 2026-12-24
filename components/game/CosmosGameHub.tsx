@@ -64,6 +64,7 @@ import {
   type CosmicDestinationSpec,
   type CosmicSectorId,
 } from "@/lib/game/universe-destinations";
+import { buildWorldCosmicDestination } from "@/lib/worlds";
 import {
   COSMIC_STARS,
   OBSERVATORY_STATIONS,
@@ -729,7 +730,8 @@ export function CosmosGameHub({
 
   const handleLandOnDestination = useCallback(
     (destId: string) => {
-      const dest = getCosmicDestinationById(destId);
+      const dest =
+        getCosmicDestinationById(destId) ?? buildWorldCosmicDestination(destId);
       if (!dest) return;
       if (!dest.canLandOnSurface) {
         cosmosSound.playUiClick();

@@ -554,3 +554,70 @@ test("Estágio S3: Kit de Mini-Jogos 2D cumpre contrato e valida pontuação no 
   await expect(page.getByText(/O que você aprendeu:/i)).toBeVisible();
   await expect.poll(() => scoreApiStatus, { timeout: 5000 }).toBe(200);
 });
+
+test("Estágio S4: fichas diferenciadas de Mercúrio, Júpiter e Plutão exibem identidade, perigo, missões e luas", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  // Mercúrio: O que o torna único + missão + colecionável + easter egg
+  await page.goto("/universo/mercurio");
+  await expect(page.getByTestId("world-unique-card")).toContainText(
+    /Gelo de água/i
+  );
+  await page.getByRole("button", { name: /Medir gelo polar/i }).click();
+  await expect(
+    page.getByText(/MESSENGER confirmou depósitos de gelo/i)
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Coletar \(\+40 XP\)/i }).click();
+  await expect(page.getByRole("button", { name: "Coletado" })).toBeVisible();
+  await page.getByRole("button", { name: /Investigar \(\+25 XP\)/i }).click();
+  await expect(page.getByText(/Um ano menor que o dia solar/i)).toBeVisible();
+
+  // Júpiter: sem superfície sólida + luas Io, Europa e Ganimedes
+  await page.goto("/universo/jupiter");
+  await expect(page.getByTestId("world-unique-card")).toContainText(
+    /Sem superfície sólida/i
+  );
+  await expect(page.getByText("Io", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Europa", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByText("Ganimedes", { exact: true }).first()
+  ).toBeVisible();
+
+  // Plutão: coração de nitrogênio + New Horizons
+  await page.goto("/universo/plutao");
+  await expect(page.getByTestId("world-unique-card")).toContainText(
+    /Sputnik Planitia/i
+  );
+  await expect(page.getByText(/New Horizons/i).first()).toBeVisible();
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("Estágio S4: luas (Titã) e planetas (Marte) rodam sem overflow em 390px e sincronizam no Códice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/universo/tita");
+  await expect(page.getByTestId("world-unique-card")).toBeVisible();
+  const hasOverflowTita = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1
+  );
+  expect(hasOverflowTita).toBe(false);
+
+  await page.goto("/universo/marte");
+  await expect(page.getByTestId("world-unique-card")).toContainText(
+    /Olympus Mons/i
+  );
+  await page.getByRole("button", { name: /Coletar \(\+40 XP\)/i }).click();
+
+  await page.goto("/academia?tab=codice");
+  await expect(page.getByText(/Mundos S4: 1\/17 colecionáveis/i)).toBeVisible();
+
+  expect(pageErrors).toEqual([]);
+});

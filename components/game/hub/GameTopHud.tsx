@@ -39,6 +39,7 @@ import type {
   CosmosAcademyProgress,
   PlanetFieldChallenge,
 } from "@/lib/study/cosmos-academy";
+import { getWorldProfileById } from "@/lib/worlds";
 
 interface GameTopHudProps {
   viewMode: GameViewMode;
@@ -318,6 +319,20 @@ export function GameTopHud(p: GameTopHudProps) {
         p.activePlanetChallenge && (
           <div className="pointer-events-auto flex justify-start">
             <div className="cosmos-toon-panel flex max-w-[290px] flex-col gap-1.5 bg-cosmos-surface/95 p-2.5 sm:max-w-[330px] sm:p-3">
+              {(() => {
+                const wp = getWorldProfileById(p.surfaceDestination.id);
+                if (!wp) return null;
+                return (
+                  <div className="rounded-lg border border-cosmos-line bg-cosmos-bg/90 px-2 py-1 font-mono text-[9px] text-cosmos-gold">
+                    <span className="block font-bold uppercase">
+                      {wp.surfaceModeLabelPt}
+                    </span>
+                    <span className="text-cosmos-text-muted">
+                      Perigo: {wp.hazard.namePt}
+                    </span>
+                  </div>
+                );
+              })()}
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase text-cosmos-success">
                   <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
